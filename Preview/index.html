@@ -223,7 +223,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(playerMixer)playerMixer.stopAllAction();
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
- const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=Math.PI;hero.position.set(0,0,0);hero.scale.setScalar(1);
+ const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;hero.position.set(0,0,0);hero.scale.setScalar(1);
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);
  setAvatarShowcase(source,gltf.animations||[]);
@@ -360,7 +360,7 @@ function recolorHero(index){
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
 document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
-document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+document.getElementById('enter').onclick=()=>{if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
 preloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
