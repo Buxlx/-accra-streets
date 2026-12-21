@@ -10,6 +10,7 @@ class UAccraAvatarVariationComponent;
 class UAccraFootstepSurfaceComponent;
 class UAccraInteractionComponent;
 class USceneComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
