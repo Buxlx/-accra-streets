@@ -387,6 +387,7 @@ function updateStreetInteractionHud(){
  else if(courierQuest.status==='complete'){title='Errand completed';copy='60 XP earned. You are becoming a familiar face around the neighbourhood.';prompt=prompt||'Explore · Meet more locals';}
  else if(npcIndex>=0){title='Someone has a request';copy='A local resident may need a hand.';}
  else if(nearStop){title='Trotro stop';copy='Routes connect the market, coast and residential blocks.';prompt='E  ·  Check the stop';}
+ if(coastalCacheQuest.status==='active'){title='Coastal supply recovery';copy='Find the hidden supply cache at the far end of the market lane.';prompt='Green beacon · Recover the cache';}
  const value=[title,copy,prompt,neighbourhoodSocial.reputation].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
  document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
 }
