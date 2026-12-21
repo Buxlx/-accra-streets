@@ -339,6 +339,24 @@ const courierBeam=new THREE.Mesh(new THREE.CylinderGeometry(.055,.34,3.2,12,1,tr
 courierBeam.position.y=1.8;courierMarker.add(courierBeam);
 const courierPin=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffa83d,emissiveIntensity:2.2,metalness:.2,roughness:.25}));
 courierPin.position.y=3.45;courierMarker.add(courierPin);courierMarker.position.set(8,0,1.2);courierMarker.visible=false;scene.add(courierMarker);
+const streetInteractionHud=document.createElement('div');
+streetInteractionHud.id='street-interaction-hud';
+streetInteractionHud.innerHTML='<div class="street-hud-kicker">NEIGHBOURHOOD</div><div id="street-hud-title">Listen to the streets</div><div id="street-hud-copy">Meet the people moving through Accra.</div><div id="street-hud-prompt"></div>';
+Object.assign(streetInteractionHud.style,{position:'fixed',right:'22px',top:'22px',width:'260px',padding:'13px 15px',background:'linear-gradient(145deg,rgba(8,18,20,.88),rgba(24,25,22,.82))',border:'1px solid rgba(225,173,104,.36)',borderRadius:'9px',color:'#f4ead8',font:'12px/1.45 Arial,sans-serif',zIndex:'18',boxShadow:'0 8px 28px #0005',pointerEvents:'none',backdropFilter:'blur(8px)'});
+const streetHudStyle=document.createElement('style');streetHudStyle.textContent='#street-interaction-hud .street-hud-kicker{font-size:9px;letter-spacing:.2em;color:#e4b977;font-weight:800;margin-bottom:5px}#street-hud-title{font-size:14px;font-weight:700;margin-bottom:3px}#street-hud-copy{font-size:11px;color:#d2c7b5}#street-hud-prompt{margin-top:8px;color:#ffd38a;font-size:10px;letter-spacing:.05em}';
+document.head.appendChild(streetHudStyle);document.body.appendChild(streetInteractionHud);
+let lastStreetHudText='';
+function updateStreetInteractionHud(){
+ const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
+ const nearStop=Math.hypot(player.position.x-8,player.position.z-1.2)<3.2;
+ let title='Listen to the streets',copy='Meet the people moving through Accra.',prompt=npcIndex>=0?'E  ·  Talk to '+npcRoles[npcIndex%npcRoles.length]:'';
+ if(courierQuest.status==='carrying'){title='Neighbourhood delivery';copy='Take the sealed parcel to the trotro stop. Follow the gold beacon.';prompt=nearStop?'E  ·  Complete delivery':prompt||'Gold beacon · Trotro stop';}
+ else if(courierQuest.status==='complete'){title='Errand completed';copy='60 XP earned. You are becoming a familiar face around the neighbourhood.';prompt=prompt||'Explore · Meet more locals';}
+ else if(npcIndex>=0){title='Someone has a request';copy='A local resident may need a hand.';}
+ else if(nearStop){title='Trotro stop';copy='Routes connect the market, coast and residential blocks.';prompt='E  ·  Check the stop';}
+ const value=[title,copy,prompt].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
+ document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;
+}
 function beginCourierQuest(npcIndex){
  courierQuest.status='carrying';courierQuest.giver=npcIndex;
  courierMarker.visible=true;
@@ -776,7 +794,7 @@ for(const t of traffic){
 }
 
 // Crowd agents follow sidewalk patrol lanes, steer around one another and react to the player/traffic.
-courierMarker.visible=courierQuest.status==='carrying';if(courierMarker.visible){const pulse=1+Math.sin(clock.elapsedTime*3.2)*.12;courierRing.scale.setScalar(pulse);courierPin.rotation.y=clock.elapsedTime*1.1;courierBeam.material.opacity=.12+.07*(.5+.5*Math.sin(clock.elapsedTime*2.4));}
+updateStreetInteractionHud();courierMarker.visible=courierQuest.status==='carrying';if(courierMarker.visible){const pulse=1+Math.sin(clock.elapsedTime*3.2)*.12;courierRing.scale.setScalar(pulse);courierPin.rotation.y=clock.elapsedTime*1.1;courierBeam.material.opacity=.12+.07*(.5+.5*Math.sin(clock.elapsedTime*2.4));}
 for(const p of pedestrians){
  p.phase+=dt*(p.walkRate||1.0);
  const pos=p.mesh.position;
