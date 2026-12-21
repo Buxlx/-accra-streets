@@ -27,13 +27,5 @@ if not player_start:
 player_start.set_actor_label("Accra Streets - Player Spawn")
 unreal.EditorLevelLibrary.save_current_level()
 
-# Persist this map as both the editor startup and standalone game map.
-config = unreal.ConfigParser()
-config.read("Config/DefaultEngine.ini")
-section = "/Script/EngineSettings.GameMapsSettings"
-config.set(section, "EditorStartupMap", MAP_PATH)
-config.set(section, "GameDefaultMap", MAP_PATH)
-config.write("Config/DefaultEngine.ini")
-
-unreal.log("ACCra Streets native preview map created: " + MAP_PATH)
+unreal.log("Accra Streets native preview map created: " + MAP_PATH)
 unreal.log("Press Play. The C++ GameMode builds the coastal street block at runtime.")
