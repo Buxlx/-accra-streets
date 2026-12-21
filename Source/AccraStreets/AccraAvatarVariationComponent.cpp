@@ -1,0 +1,114 @@
+#include "AccraAvatarVariationComponent.h"
+
+#include "Animation/AnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Character.h"
+#include "Net/UnrealNetwork.h"
+
+UAccraAvatarVariationComponent::UAccraAvatarVariationComponent()
+{
+    PrimaryComponentTick.bCanEverTick = false;
+    SetIsReplicatedByDefault(true);
+}
+
+void UAccraAvatarVariationComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!ActiveVariantId.IsNone()) ApplyAppearanceLocally();
+}
+
+bool UAccraAvatarVariationComponent::ApplyVariant(FName VariantId, int32 Seed)
+{
+    AActor* Owner = GetOwner();
+    if (!Owner || !Owner->HasAuthority() || VariantId.IsNone()) return false;
+
+    const bool bExists = StyleDefinitions.ContainsByPredicate(
+        [&VariantId](const FAccraAvatarStyleDefinition& Style) { return Style.VariantId == VariantId; });
+    if (!bExists) return false;
+
+    ActiveVariantId = VariantId;
+    AppearanceSeed = Seed;
+    ApplyAppearanceLocally();
+    return true;
+}
+
+void UAccraAvatarVariationComponent::OnRep_Appearance()
+{
+    ApplyAppearanceLocally();
+}
+
+void UAccraAvatarVariationComponent::ApplyAppearanceLocally()
+{
+    ACharacter* Character = Cast<ACharacter>(GetOwner());
+    if (!Character || ActiveVariantId.IsNone()) return;
+
+    const FAccraAvatarStyleDefinition* Style = StyleDefinitions.FindByPredicate(
+        [this](const FAccraAvatarStyleDefinition& Entry) { return Entry.VariantId == ActiveVariantId; });
+    if (!Style || !Style->SkeletalMesh) return;
+
+    USkeletalMeshComponent* CharacterMesh = Character->GetMesh();
+    if (!CharacterMesh) return;
+
+    CharacterMesh->SetSkeletalMesh(Style->SkeletalMesh);
+    if (Style->AnimationClass) CharacterMesh->SetAnimInstanceClass(Style->AnimationClass);
+
+    FRandomStream Random(AppearanceSeed);
+    if (!Style->MaterialPalette.IsEmpty())
+    {
+        const int32 MaterialCount = CharacterMesh->GetNumMaterials();
+        for (int32 Index = 0; Index < MaterialCount; ++Index)
+        {
+            UMaterialInterface* Material = Style->MaterialPalette[Random.RandRange(0, Style->MaterialPalette.Num() - 1)];
+            if (Material) CharacterMesh->SetMaterial(Index, Material);
+        }
+    }
+
+    for (UStaticMeshComponent* Accessory : SpawnedAccessories)
+    {
+        if (IsValid(Accessory)) Accessory->DestroyComponent();
+    }
+    SpawnedAccessories.Reset();
+
+    for (const FAccraAvatarAccessorySlot& Slot : Style->AccessorySlots)
+    {
+        if (Slot.Options.IsEmpty() || Random.FRand() > Slot.SpawnChance) continue;
+
+        float TotalWeight = 0.0f;
+        for (const FAccraAvatarAccessoryOption& Option : Slot.Options)
+        {
+            if (Option.Mesh && Option.Weight > 0.0f) TotalWeight += Option.Weight;
+        }
+        if (TotalWeight <= 0.0f) continue;
+
+        float Roll = Random.FRandRange(0.0f, TotalWeight);
+        const FAccraAvatarAccessoryOption* Chosen = nullptr;
+        for (const FAccraAvatarAccessoryOption& Option : Slot.Options)
+        {
+            if (!Option.Mesh || Option.Weight <= 0.0f) continue;
+            Roll -= Option.Weight;
+            if (Roll <= 0.0f)
+            {
+                Chosen = &Option;
+                break;
+            }
+        }
+        if (!Chosen || !Chosen->Mesh) continue;
+
+        UStaticMeshComponent* AccessoryComponent = NewObject<UStaticMeshComponent>(Character);
+        if (!AccessoryComponent) continue;
+        AccessoryComponent->SetStaticMesh(Chosen->Mesh);
+        AccessoryComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        AccessoryComponent->SetGenerateOverlapEvents(false);
+        AccessoryComponent->SetupAttachment(CharacterMesh, Slot.AttachSocket);
+        AccessoryComponent->RegisterComponent();
+        SpawnedAccessories.Add(AccessoryComponent);
+    }
+}
+
+void UAccraAvatarVariationComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UAccraAvatarVariationComponent, ActiveVariantId);
+    DOREPLIFETIME(UAccraAvatarVariationComponent, AppearanceSeed);
+}
