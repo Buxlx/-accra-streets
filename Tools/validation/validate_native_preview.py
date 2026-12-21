@@ -58,6 +58,11 @@ assert "SpawnActor<AAccraSpiritEssence>" in spirit_cpp, "Defeated spirits must r
 assert "OnComponentBeginOverlap.AddDynamic" in essence_cpp and "CollectSpiritEssence" in essence_cpp, "Essence must be collectible by player overlap"
 assert "ToggleDayNight" in world_h and "StreetGlows.Add" in world_cpp, "Native day/night lighting must switch street lamps"
 assert "BuildRain" in world_h and "ToggleRain" in world_h and "UpdateInstanceTransform" in world_cpp, "Native tropical rain must use moving pooled instances"
+hud_h = read("Source/AccraStreets/AccraStreetsHUD.h")
+hud_cpp = read("Source/AccraStreets/AccraStreetsHUD.cpp")
+game_mode_cpp = read("Source/AccraStreets/AccraStreetsGameMode.cpp")
+assert "DrawHUD" in hud_h and all(item in hud_cpp for item in ("HEALTH", "STAMINA", "COURIER JOB", "ESSENCE")), "Native HUD is missing gameplay status panels"
+assert "HUDClass = AAccraStreetsHUD::StaticClass()" in game_mode_cpp, "GameMode must activate the native HUD"
 assert "ToggleDistrictRain" in character_h and "EKeys::R" in character_cpp, "Native R key must toggle tropical rain"
 assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
 print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night and launcher are wired.")
