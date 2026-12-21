@@ -393,7 +393,7 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
    for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
   }
  }
- if(window.__ACCRA_DEBUG__){const armBone=playerRigBones?.LeftArm||playerRigBones?.['mixamorig:LeftArm']||playerRigBones?.upperarm_L||playerRigBones?.upperarm_R;const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||forcedPlayerMotion==='Walk');window.__ACCRA_DEBUG__.testRun=forcedPlayerMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
+ if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||forcedPlayerMotion==='Walk');window.__ACCRA_DEBUG__.testRun=forcedPlayerMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third;
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
  const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
