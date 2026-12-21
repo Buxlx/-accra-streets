@@ -119,6 +119,30 @@ parts.append(uv("Watch face",(-.46,-.083,1.055),(.032,.012,.032),white,20,12))
 for side in (-1,1):
  bpy.ops.mesh.primitive_torus_add(major_segments=24,minor_segments=8,location=(side*.46,-.035,1.05),major_radius=.052,minor_radius=.008)
  o=bpy.context.object;o.name="Woven wrist bracelet";o.data.materials.append(shirttrim);parts.append(o)
+# Layered open street jacket: tailored front panels, lapels, zip track and hem.
+jacket=material("Jacket - deep petrol cotton",(.018,.105,.098),.86)
+zipper=material("Zip hardware - aged brass",(.48,.31,.12),.34,.72)
+def panel(name,verts,faces,mat):
+ mesh=bpy.data.meshes.new(name);mesh.from_pydata(verts,[],faces);mesh.materials.append(mat);mesh.update()
+ obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj);parts.append(obj)
+ solid=obj.modifiers.new("Fabric thickness","SOLIDIFY");solid.thickness=.018
+ bevel=obj.modifiers.new("Soft fabric edge","BEVEL");bevel.width=.012;bevel.segments=2
+ obj.modifiers.new("Weighted fabric normals","WEIGHTED_NORMAL")
+ return obj
+panel("Jacket front left",[(-.29,-.125,1.17),(-.025,-.192,1.17),(-.025,-.213,1.66),(-.245,-.15,1.70)],[(0,1,2,3)],jacket)
+panel("Jacket front right",[(.025,-.192,1.17),(.29,-.125,1.17),(.245,-.15,1.70),(.025,-.213,1.66)],[(0,1,2,3)],jacket)
+parts.append(capsule("Jacket zip",(-.006,-.218,1.20),(-.006,-.224,1.64),.009,zipper))
+for z in (1.28,1.38,1.48,1.58):
+ parts.append(uv("Jacket snap",(.19,-.196,z),(.012,.009,.012),zipper,12,8))
+parts.append(capsule("Jacket hem",(-.27,-.15,1.17),(.27,-.15,1.17),.018,shirttrim))
+parts.append(capsule("Left lapel",(-.24,-.18,1.69),(-.04,-.22,1.53),.025,shirttrim))
+parts.append(capsule("Right lapel",(.24,-.18,1.69),(.04,-.22,1.53),.025,shirttrim))
+# Cargo pockets with raised flaps, stitching and snaps.
+for side in (-1,1):
+ px=side*.235
+ panel("Cargo pocket",( (px-.07,-.112,.83),(px+.07,-.112,.83),(px+.065,-.115,.99),(px-.065,-.115,.99) ),[(0,1,2,3)],trouser)
+ parts.append(capsule("Cargo pocket flap",(px-.07,-.137,.98),(px+.07,-.137,.98),.012,shirttrim))
+ parts.append(uv("Cargo pocket snap",(px,-.15,.97),(.012,.008,.012),zipper,12,8))
 # Footwear and tailored garment details improve the close third-person silhouette.
 for side in (-1,1):
  x=side*.14
