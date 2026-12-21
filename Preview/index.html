@@ -331,23 +331,31 @@ if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=t
 if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
 if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
 if(goatActive){goat.position.x+=Math.sin(clock.elapsedTime*1.8)*dt*2.1;goat.position.z=13+Math.sin(clock.elapsedTime*.9)*2.2;goat.rotation.y=Math.sin(clock.elapsedTime*1.8)*.35;goatTimer-=dt;if(goatTimer<=0){goat.visible=false;goatActive=false;goatEventAt=clock.elapsedTime+42+Math.random()*35}}
-if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?10:5)*dt);resolvePlayerMotion(move.x,move.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
+if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?5.6:2.25)*dt);resolvePlayerMotion(move.x,move.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
  const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
  const forced=window.__ACCRA_DEBUG__?.forcedMotion||null;
  const desired=forced||(movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');
- if(desired!==activePlayerAnim){
-  const next=playerActions[desired]||null;
-  if(next){next.reset().fadeIn(.22).play();}
-  if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.22);
-  activePlayerAction=next;activePlayerAnim=desired;
- }
+ let actualSpeed=dt>0?move.length()/dt:0;if(forced==='Walk')actualSpeed=2.25;if(forced==='Run')actualSpeed=5.6;
  playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
- if(playerMixer)playerMixer.update(dt);
- if(!playerUsesAuthoredClips&&playerRigBones){
-  const gait=Math.sin((playerMixer?.time||clock.elapsedTime)*7)*.48*playerGaitBlend;
-  for(const n of ['upperarm_L','upperarm_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=gait*(n.endsWith('L')?-1:1);
-  for(const n of ['thigh_L','thigh_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-gait*(n.endsWith('L')?-1:1);
-  for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
+ if(playerUsesAraRuntime&&playerLegs){
+  playerLegs.speed=actualSpeed;
+  if(playerMixer)playerMixer.update(dt);
+  activeAraCharacter?.update(dt);
+  activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
+ }else{
+  if(desired!==activePlayerAnim){
+   const next=playerActions[desired]||null;
+   if(next){next.reset().fadeIn(.22).play();}
+   if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.22);
+   activePlayerAction=next;activePlayerAnim=desired;
+  }
+  if(playerMixer)playerMixer.update(dt);
+  if(!playerUsesAuthoredClips&&playerRigBones){
+   const gait=Math.sin((playerMixer?.time||clock.elapsedTime)*7)*.48*playerGaitBlend;
+   for(const n of ['upperarm_L','upperarm_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=gait*(n.endsWith('L')?-1:1);
+   for(const n of ['thigh_L','thigh_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-gait*(n.endsWith('L')?-1:1);
+   for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
+  }
  }
  if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=Math.sin((playerMixer?.time||playerGaitTime)*6)*playerGaitBlend*.14;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||testKeys.KeyW);window.__ACCRA_DEBUG__.testRun=!!testKeys.Run;window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third;const target=player.position.clone().add(new THREE.Vector3(0,third?2.1:1.7,0));const offset=third?new THREE.Vector3(Math.sin(yaw)*6,2.1,Math.cos(yaw)*6):new THREE.Vector3(0,0,0);camera.position.lerp(target.clone().add(offset),.16);const look=target.clone().add(forward.clone().multiplyScalar(10));look.y+=pitch*5;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
