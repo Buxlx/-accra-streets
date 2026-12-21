@@ -8,6 +8,7 @@ class UStaticMesh;
 class UStaticMeshComponent;
 class UMaterialInterface;
 class UTextRenderComponent;
+class USceneComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsPreviewWorld : public AActor
