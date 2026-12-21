@@ -28,9 +28,9 @@ bool UAccraAvatarVariationComponent::ApplyVariant(FName VariantId, int32 Seed)
         return true;
     }
 
-    const bool bExists = StyleDefinitions.ContainsByPredicate(
+    const FAccraAvatarStyleDefinition* RequestedStyle = StyleDefinitions.FindByPredicate(
         [&VariantId](const FAccraAvatarStyleDefinition& Style) { return Style.VariantId == VariantId; });
-    if (!bExists) return false;
+    if (!RequestedStyle || !RequestedStyle->SkeletalMesh) return false;
 
     ActiveVariantId = VariantId;
     AppearanceSeed = Seed;
