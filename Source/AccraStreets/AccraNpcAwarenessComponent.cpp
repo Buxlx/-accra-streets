@@ -72,10 +72,10 @@ bool UAccraNpcAwarenessComponent::TryApplyStimulus(FName StimulusId, AActor* Ins
         return false;
     }
 
-    if (!ActiveReactionId.IsNone())
+    if (!ActiveReactionState.ReactionId.IsNone())
     {
         const FAccraNpcStimulusRule* ActiveRule = StimulusRules.FindByPredicate(
-            [this](const FAccraNpcStimulusRule& Entry) { return Entry.ReactionId == ActiveReactionId; });
+            [this](const FAccraNpcStimulusRule& Entry) { return Entry.ReactionId == ActiveReactionState.ReactionId; });
         if (ActiveRule && ActiveRule->Priority > Rule->Priority) return false;
     }
 
@@ -109,36 +109,39 @@ bool UAccraNpcAwarenessComponent::HasClearLineOfSight(AActor* InstigatorActor) c
 
 void UAccraNpcAwarenessComponent::SetReaction(FName NewReactionId, AActor* InstigatorActor)
 {
-    ActiveReactionId = NewReactionId;
-    ActiveStimulusInstigator = InstigatorActor;
-    OnReactionStarted.Broadcast(ActiveReactionId, ActiveStimulusInstigator);
+    ActiveReactionState.ReactionId = NewReactionId;
+    ActiveReactionState.FocusLocation = InstigatorActor
+        ? InstigatorActor->GetActorLocation()
+        : (GetOwner() ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
+    OnReactionStarted.Broadcast(ActiveReactionState.ReactionId, ActiveReactionState.FocusLocation);
 }
 
 void UAccraNpcAwarenessComponent::HandleReactionExpired()
 {
     if (!GetOwner() || !GetOwner()->HasAuthority()) return;
 
-    const FName PreviousReaction = ActiveReactionId;
-    ActiveReactionId = NAME_None;
-    ActiveStimulusInstigator = nullptr;
-    OnReactionEnded.Broadcast(PreviousReaction, nullptr);
+    const FAccraNpcReactionState PreviousState = ActiveReactionState;
+    ActiveReactionState = FAccraNpcReactionState();
+    OnRep_ActiveReactionState(PreviousState);
 }
 
-void UAccraNpcAwarenessComponent::OnRep_ActiveReaction(FName PreviousReactionId)
+void UAccraNpcAwarenessComponent::OnRep_ActiveReactionState(FAccraNpcReactionState PreviousState)
 {
-    if (ActiveReactionId.IsNone())
+    if (ActiveReactionState.ReactionId.IsNone())
     {
-        if (!PreviousReactionId.IsNone()) OnReactionEnded.Broadcast(PreviousReactionId, nullptr);
+        if (!PreviousState.ReactionId.IsNone())
+        {
+            OnReactionEnded.Broadcast(PreviousState.ReactionId, PreviousState.FocusLocation);
+        }
     }
     else
     {
-        OnReactionStarted.Broadcast(ActiveReactionId, ActiveStimulusInstigator);
+        OnReactionStarted.Broadcast(ActiveReactionState.ReactionId, ActiveReactionState.FocusLocation);
     }
 }
 
 void UAccraNpcAwarenessComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(UAccraNpcAwarenessComponent, ActiveReactionId);
-    DOREPLIFETIME(UAccraNpcAwarenessComponent, ActiveStimulusInstigator);
+    DOREPLIFETIME(UAccraNpcAwarenessComponent, ActiveReactionState);
 }
