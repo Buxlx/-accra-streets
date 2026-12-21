@@ -55,7 +55,7 @@ jobs:
               footballer) label=Football ;;
             esac
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats fbx --out "Exports/Characters/$label-High"
-            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail medium --animations idle,walk,run --formats glb --out "Exports/Characters/$label-Medium"
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail low --animations idle,walk --formats glb --out "Exports/Characters/$label-Crowd"
           done
           copy_glb() {
@@ -76,13 +76,13 @@ jobs:
             test -n "$fbx"
             cp "$fbx" "Content/Characters/${stem}.fbx"
           }
-          copy_glb Exports/Characters/Streetwear-High Accra_Player_Streetwear 2048
+          copy_glb Exports/Characters/Streetwear-Medium Accra_Player_Streetwear 1024
           copy_fbx Exports/Characters/Streetwear-High Accra_Player_Streetwear_High
-          copy_glb Exports/Characters/Campus-High Accra_Player_Campus 2048
+          copy_glb Exports/Characters/Campus-Medium Accra_Player_Campus 1024
           copy_fbx Exports/Characters/Campus-High Accra_Player_Campus_High
-          copy_glb Exports/Characters/Workshop-High Accra_Player_Workshop 2048
+          copy_glb Exports/Characters/Workshop-Medium Accra_Player_Workshop 1024
           copy_fbx Exports/Characters/Workshop-High Accra_Player_Workshop_High
-          copy_glb Exports/Characters/Football-High Accra_Player_Football 2048
+          copy_glb Exports/Characters/Football-Medium Accra_Player_Football 1024
           copy_fbx Exports/Characters/Football-High Accra_Player_Football_High
           copy_glb Exports/Characters/Streetwear-Crowd Accra_Crowd_Streetwear 512
           copy_glb Exports/Characters/Campus-Crowd Accra_Crowd_Campus 512
