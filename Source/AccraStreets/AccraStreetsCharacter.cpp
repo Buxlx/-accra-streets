@@ -55,21 +55,6 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
 
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> StreetwearMesh(TEXT("/Game/Accra/Characters/Accra_Player_Streetwear_High.Accra_Player_Streetwear_High"));
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> CampusMesh(TEXT("/Game/Accra/Characters/Accra_Player_Campus_High.Accra_Player_Campus_High"));
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> WorkshopMesh(TEXT("/Game/Accra/Characters/Accra_Player_Workshop_High.Accra_Player_Workshop_High"));
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> FootballMesh(TEXT("/Game/Accra/Characters/Accra_Player_Football_High.Accra_Player_Football_High"));
-    PreviewAvatarMeshes.SetNum(4);
-    PreviewAvatarMeshes[0] = StreetwearMesh.Succeeded() ? StreetwearMesh.Object : nullptr;
-    PreviewAvatarMeshes[1] = CampusMesh.Succeeded() ? CampusMesh.Object : nullptr;
-    PreviewAvatarMeshes[2] = WorkshopMesh.Succeeded() ? WorkshopMesh.Object : nullptr;
-    PreviewAvatarMeshes[3] = FootballMesh.Succeeded() ? FootballMesh.Object : nullptr;
-    if (PreviewAvatarMeshes[0])
-    {
-        GetMesh()->SetSkeletalMesh(PreviewAvatarMeshes[0]);
-        GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -92.0f));
-    }
-
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -271,7 +256,15 @@ void AAccraStreetsCharacter::SelectFootballAvatar() { SetNativeAvatarPreset(3); 
 
 void AAccraStreetsCharacter::SetNativeAvatarPreset(int32 PresetIndex)
 {
-    if (!PreviewAvatarMeshes.IsValidIndex(PresetIndex) || !PreviewAvatarMeshes[PresetIndex])
+    static const TCHAR* AvatarPaths[] = {
+        TEXT("/Game/Accra/Characters/Accra_Player_Streetwear_High.Accra_Player_Streetwear_High"),
+        TEXT("/Game/Accra/Characters/Accra_Player_Campus_High.Accra_Player_Campus_High"),
+        TEXT("/Game/Accra/Characters/Accra_Player_Workshop_High.Accra_Player_Workshop_High"),
+        TEXT("/Game/Accra/Characters/Accra_Player_Football_High.Accra_Player_Football_High")
+    };
+    if (!PreviewAvatarMeshes.IsValidIndex(PresetIndex)) PreviewAvatarMeshes.SetNum(4);
+    if (!PreviewAvatarMeshes[PresetIndex]) PreviewAvatarMeshes[PresetIndex] = LoadObject<USkeletalMesh>(nullptr, AvatarPaths[PresetIndex]);
+    if (!PreviewAvatarMeshes[PresetIndex])
     {
         if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.8f, FColor::Silver, TEXT("Avatar preset not imported yet. Run the native preview setup script."));
         return;
