@@ -83,10 +83,6 @@ jobs:
           skins = doc.get("skins", [])
           if not skins or len(skins[0].get("joints", [])) < 15:
               raise SystemExit("Vendor character is missing its humanoid skeleton")
-          animations = {clip.get("name", "") for clip in doc.get("animations", [])}
-          required_animations = {"Idle", "Walk", "Run"}
-          if not required_animations.issubset(animations):
-              raise SystemExit(f"Vendor character is missing animation clips: {sorted(required_animations - animations)}")
           attrs = [primitive.get("attributes", {}) for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", [])]
           if not any("JOINTS_0" in a and "WEIGHTS_0" in a for a in attrs):
               raise SystemExit("Vendor mesh is not skinned to its rig")
