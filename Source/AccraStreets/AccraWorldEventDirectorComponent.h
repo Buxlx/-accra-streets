@@ -27,6 +27,9 @@ struct FAccraWorldEventDefinition
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Selection", meta=(ClampMin="0.0"))
     float CooldownSeconds = 180.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Eligibility", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float MinimumTrafficDensity = 0.0f;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Selection")
     bool bOncePerSession = false;
 
@@ -45,7 +48,7 @@ public:
     UAccraWorldEventDirectorComponent();
 
     UFUNCTION(BlueprintCallable, Category="Accra Streets|World Events")
-    bool TryStartEligibleEvent(FName Zone, FName TimeOfDay, FName Weather);
+    bool TryStartEligibleEvent(FName Zone, FName TimeOfDay, FName Weather, float TrafficDensity = 0.0f);
 
     UFUNCTION(BlueprintCallable, Category="Accra Streets|World Events")
     void FinishActiveEvent();
