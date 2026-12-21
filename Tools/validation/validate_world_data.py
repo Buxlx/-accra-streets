@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DB_SCHEMA = ROOT / "Database" / "schema.sql"
 EVENTS = ROOT / "Database" / "world_events.json"
 AVATARS = ROOT / "Database" / "avatar_mesh_animation_catalogue.json"
+WEATHER = ROOT / "Database" / "weather_profiles.json"
 
 REQUIRED_TABLES = {
     "schema_migrations", "player_profiles", "avatar_loadouts", "inventory_items", "inventory_ledger",
@@ -116,6 +117,19 @@ def main():
     if not avatar_catalogue.get("animation_tags"):
         raise SystemExit("Animation tag catalogue is empty")
     print(f"PASS: {len(families)} avatar rig families and {len(avatar_catalogue['animation_tags'])} animation tags")
+
+    weather_catalogue = load_json(WEATHER)
+    profiles = weather_catalogue.get("weather_profiles", [])
+    weather_ids = [profile.get("id") for profile in profiles]
+    if not profiles or len(set(weather_ids)) != len(weather_ids):
+        raise SystemExit("Weather catalogue is empty or has duplicate profile IDs")
+    for profile in profiles:
+        duration = profile.get("duration_seconds", [])
+        if len(duration) != 2 or duration[0] <= 0 or duration[1] < duration[0]:
+            raise SystemExit(f"Weather profile {profile.get('id')} has invalid duration")
+        if profile.get("selection_weight", 0) < 0 or not profile.get("sky"):
+            raise SystemExit(f"Weather profile {profile.get('id')} has invalid weight or sky")
+    print(f"PASS: {len(profiles)} unique weather profiles")
 
     connection.close()
 
