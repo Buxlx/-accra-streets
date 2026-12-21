@@ -2,6 +2,7 @@
 
 #include "AccraNpcAwarenessComponent.h"
 #include "AccraNpcRoutineComponent.h"
+#include "AccraFootstepSurfaceComponent.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -22,4 +23,5 @@ AAccraStreetNpcCharacter::AAccraStreetNpcCharacter()
 
     Routine = CreateDefaultSubobject<UAccraNpcRoutineComponent>(TEXT("DailyRoutine"));
     Awareness = CreateDefaultSubobject<UAccraNpcAwarenessComponent>(TEXT("StreetAwareness"));
+    FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
 }
