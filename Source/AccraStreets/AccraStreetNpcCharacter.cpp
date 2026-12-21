@@ -8,10 +8,11 @@
 #include "GameFramework/Actor.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 
 AAccraStreetNpcCharacter::AAccraStreetNpcCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     bReplicates = true;
     SetReplicateMovement(true);
 
@@ -49,4 +50,16 @@ bool AAccraStreetNpcCharacter::CanInteract_Implementation(AActor* InteractingAct
 {
     if (!IsValid(InteractingActor)) return false;
     return FVector::DistSquared(GetActorLocation(), InteractingActor->GetActorLocation()) <= FMath::Square(350.0f);
+}
+
+void AAccraStreetNpcCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (!GetMesh() || GetMesh()->GetNumBones() == 0) return;
+    const float SpeedAlpha = FMath::Clamp(GetVelocity().Size2D() / 260.0f, 0.0f, 1.0f);
+    const float Gait = FMath::Sin(GetWorld()->GetTimeSeconds() * 7.5f + GetUniqueID() * 0.01f) * SpeedAlpha * 30.0f;
+    GetMesh()->SetBoneRotationByName(TEXT("upperarm_L"), FRotator(0.0f, 0.0f, Gait), EBoneSpaces::ComponentSpace);
+    GetMesh()->SetBoneRotationByName(TEXT("upperarm_R"), FRotator(0.0f, 0.0f, -Gait), EBoneSpaces::ComponentSpace);
+    GetMesh()->SetBoneRotationByName(TEXT("thigh_L"), FRotator(0.0f, 0.0f, -Gait), EBoneSpaces::ComponentSpace);
+    GetMesh()->SetBoneRotationByName(TEXT("thigh_R"), FRotator(0.0f, 0.0f, Gait), EBoneSpaces::ComponentSpace);
 }
