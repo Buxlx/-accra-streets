@@ -879,6 +879,19 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&conversationPanel.
 
 document.addEventListener('keydown',e=>{
  if(e.repeat)return;
+ if(e.code==='KeyH'){
+  if(!conqueredCompanions.length){say('No conquered allies yet. Weaken a spirit and press G to bind it.');return;}
+  companionCommandTarget=null;
+  if(companionStance==='hold'){companionStance='follow';say('ALLIES FOLLOW · Your spirits regroup around you.');}
+  else{companionStance='hold';companionHoldPoint={x:player.position.x,z:player.position.z};say('ALLIES HOLD · Your spirits guard this position until recalled.');}
+  return;
+ }
+ if(e.code==='KeyT'){
+  if(!conqueredCompanions.length){say('No conquered allies available to command.');return;}
+  const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<22).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
+  if(!target){say('No hostile spirit in command range. Move closer to a visible threat.');return;}
+  companionCommandTarget=target;companionStance='attack';say('ALLIES ATTACK · '+target.kind+' marked. Your bound spirits are closing in.');return;
+ }
  if(e.code==='KeyJ'){toggleJournal();return;}
  if(e.code==='Escape'&&journalPanel.style.display==='block'){journalPanel.style.display='none';return;}
  if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.8,target.mesh.position.z,0xffb75d);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;if(target.kind==='Mmoatia')raiseTerritoryAlarm(target.mesh.position.x,target.mesh.position.z);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');}}}else if(target)say('Too far away to strike.');}
@@ -977,7 +990,7 @@ for(let i=0;i<conqueredCompanions.length;i++){
  const followZ=attackTarget?attackTarget.mesh.position.z+Math.sin(angle)*(1.5+i*.45):anchor.z+Math.sin(angle)*(2.1+i*.35);
  c.mesh.position.x=THREE.MathUtils.damp(c.mesh.position.x,followX,attackTarget?4.8:3.2,dt);c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,followZ,attackTarget?4.8:3.2,dt);
  c.mesh.position.y=c.kind==='Adze'?2.0+Math.sin(clock.elapsedTime*2+ally.phase)*.3:0;
- c.mesh.rotation.y=Math.atan2((attackTarget||player).position?.x??(attackTarget||player).mesh?.position.x-c.mesh.position.x,(attackTarget||player).position?.z??(attackTarget||player).mesh?.position.z-c.mesh.position.z);
+ const focus=attackTarget?attackTarget.mesh.position:player.position;c.mesh.rotation.y=Math.atan2(focus.x-c.mesh.position.x,focus.z-c.mesh.position.z);
  const prey=attackTarget||folkloreCreatures.filter(e=>e.alive&&e.mesh.visible).sort((a,b)=>Math.hypot(c.mesh.position.x-a.mesh.position.x,c.mesh.position.z-a.mesh.position.z)-Math.hypot(c.mesh.position.x-b.mesh.position.x,c.mesh.position.z-b.mesh.position.z))[0];
  if(prey&&Math.hypot(c.mesh.position.x-prey.mesh.position.x,c.mesh.position.z-prey.mesh.position.z)<5.2&&ally.cooldown<=0){
   ally.cooldown=c.kind==='Sasabonsam'?.95:c.kind==='Adze'?1.15:1.35;
