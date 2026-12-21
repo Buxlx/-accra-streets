@@ -53,7 +53,8 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodyMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    auto MakePart = [this, &BodyMaterial](const TCHAR* Name, UStaticMesh* Shape, const FVector& Offset, const FVector& Scale, const FLinearColor& Tint)
+    PreviewBodyMaterial = BodyMaterial.Succeeded() ? BodyMaterial.Object : nullptr;
+    auto MakePart = [this](const TCHAR* Name, UStaticMesh* Shape, const FVector& Offset, const FVector& Scale, const FLinearColor& Tint)
     {
         UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(FName(Name));
         Part->SetupAttachment(RootComponent);
@@ -61,13 +62,7 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
         Part->SetRelativeLocation(Offset);
         Part->SetRelativeScale3D(Scale);
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        if (BodyMaterial.Succeeded())
-        {
-            UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(BodyMaterial.Object, this);
-            Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
-            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
-            Part->SetMaterial(0, Dynamic);
-        }
+        if (PreviewBodyMaterial) Part->SetMaterial(0, PreviewBodyMaterial);
         return Part;
     };
     PreviewTorso = MakePart(TEXT("PreviewTorso"), Cube.Succeeded() ? Cube.Object : nullptr, FVector(0.0f, 0.0f, 2.0f), FVector(0.52f, 0.34f, 0.70f), FLinearColor(0.12f, 0.25f, 0.34f));
@@ -84,6 +79,20 @@ void AAccraStreetsCharacter::BeginPlay()
 {
     Super::BeginPlay();
     CurrentStamina = MaxStamina;
+    auto TintPart = [this](UStaticMeshComponent* Part, const FLinearColor& Tint)
+    {
+        if (!Part || !PreviewBodyMaterial) return;
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(PreviewBodyMaterial, this);
+        Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
+        Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
+        Part->SetMaterial(0, Dynamic);
+    };
+    TintPart(PreviewTorso, FLinearColor(0.12f, 0.25f, 0.34f));
+    TintPart(PreviewHead, FLinearColor(0.36f, 0.22f, 0.15f));
+    TintPart(PreviewLeftArm, FLinearColor(0.36f, 0.22f, 0.15f));
+    TintPart(PreviewRightArm, FLinearColor(0.36f, 0.22f, 0.15f));
+    TintPart(PreviewLeftLeg, FLinearColor(0.08f, 0.09f, 0.11f));
+    TintPart(PreviewRightLeg, FLinearColor(0.08f, 0.09f, 0.11f));
     UpdateMovementSpeed();
 }
 
