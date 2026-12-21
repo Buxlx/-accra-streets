@@ -59,6 +59,8 @@ box(doorX-doorW/2-.09,1.18,frontZ+.10,.16,2.36,.25,cream);
 box(doorX+doorW/2+.09,1.18,frontZ+.10,.16,2.36,.25,cream);
 box(doorX,2.38,frontZ+.10,doorW+.34,.18,.25,concrete);
 const doorLeaf=box(doorX,1.08,frontZ-.01,doorW-.12,2.12,.13,mat(0x69432e));
+doorMeshes[i]=doorLeaf;
+const interiorLight=new THREE.PointLight(0xffc987,1.35,13);interiorLight.position.set(x,2.8,z);scene.add(interiorLight);
 box(doorX+.48,1.08,frontZ+.075,.045,.20,.035,metal);
 box(doorX,2.62,frontZ+.32,.48,.13,.28,dark);
 const doorLamp=new THREE.PointLight(0xffc078,1.1,7);doorLamp.position.set(doorX,2.75,frontZ+.72);scene.add(doorLamp);
@@ -220,12 +222,12 @@ document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.00
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
  const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.25);
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
- if(door){const m=door.meta;if(player.position.z>m.z){player.position.set(m.x,m.insideZ,player.position.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{player.position.set(m.x,m.exitZ,player.position.z+1.15);say('Back outside on the street.')}}else if(busDist<8)say('Trotro stop — route board coming soon.');else say('No door or usable object nearby.');
+ if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.insideZ,m.insideZ);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.exitZ,m.exitZ);say('Back outside on the street.')}}else if(busDist<8)say('Trotro stop — route board coming soon.');else say('No door or usable object nearby.');
  }});
 
 document.addEventListener('keyup',e=>keys[e.code]=false);
 // Collision geometry: solid wall segments, props and traffic are physical obstacles.
-const colliders=[];
+const colliders=[];const doorMeshes=[];
 function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
 for(let i=0;i<13;i++){
  const x=-58+i*9.5,w=7.7,d=10+(i%3)*2,z=-23-(i%2)*1.5,doorX=x-w*.25,frontZ=z+d/2;
@@ -235,7 +237,7 @@ for(let i=0;i<13;i++){
  const leftEdge=x-w/2+.32,rightEdge=x+w/2-.32;
  if(doorX-gap>leftEdge)addCollider((leftEdge+doorX-gap)/2,frontZ-.16,(doorX-gap-leftEdge)/2,.16,'wall');
  if(doorX+gap<rightEdge)addCollider((doorX+gap+rightEdge)/2,frontZ-.16,(rightEdge-doorX-gap)/2,.16,'wall');
- addCollider(doorX,frontZ,.78,.20,'door',{x:doorX,z:frontZ,building:i,exitZ:frontZ+.95,insideZ:z});
+ addCollider(doorX,frontZ,.78,.20,'door',{x:doorX,z:frontZ,building:i,exitZ:frontZ+.95,insideZ:z,doorLeaf:doorMeshes[i]});
 }
 // Market stalls, large crates and bins also block movement.
 for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
