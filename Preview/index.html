@@ -226,7 +226,7 @@ async function selectAvatar(index){
 async function preloadAvatarAssets(){
  const results=await Promise.allSettled(avatarAssetPaths.map((_,i)=>getAvatarTemplate(i)));
  const first=results.findIndex(r=>r.status==='fulfilled');
- if(first>=0){await selectAvatar(first===0?0:first);spawnCrowd();return;}
+ if(first>=0){if(selectedAvatarPreset!==4){const wanted=avatarCache[selectedAvatarPreset]?selectedAvatarPreset:first;await selectAvatar(wanted);}spawnCrowd();return;}
  try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail fallback');spawnCrowd();}
  catch(error){console.warn('High-detail player model unavailable; loading authored fallback.',error);try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani fallback');}catch(e){console.warn('Using procedural fallback player.',e);}}
 }
@@ -290,8 +290,8 @@ function recolorHero(index){if(!heroAvatarMesh)return;const look=avatarLooks[ind
 
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
-document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{selectedAvatarPreset=Number(button.dataset.avatar);recolorHero(selectedAvatarPreset);if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=selectedAvatarPreset;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));say('Avatar preset selected: '+button.textContent+'.')}));
-document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};\npreloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
