@@ -1052,14 +1052,6 @@ function drawMinimap(){
  ctx.save();ctx.translate(cx,cy);ctx.rotate(-yaw);ctx.fillStyle='#fff4d8';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle='#e8e3d4';ctx.fillText('LOCALS',10,169);ctx.fillStyle='#e9c17c';ctx.fillText('•',48,169);ctx.fillStyle='#ff6259';ctx.fillText('• THREATS',57,169);
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
-const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
-scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
-sun.intensity=THREE.MathUtils.damp(sun.intensity,nightMode?.12:(raining?1.45:3.2),1.7,dt);
-sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-Math.exp(-dt*1.5));
-const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
-for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
-
 // A dedicated timer drives weather independently of the scene's render/gameplay loop.
 setInterval(()=>{
  if(!raining)return;
@@ -1070,6 +1062,15 @@ setInterval(()=>{
  }
  rainGeo.attributes.position.needsUpdate=true;rainFrame++;
 },16);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
+scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
+sun.intensity=THREE.MathUtils.damp(sun.intensity,nightMode?.12:(raining?1.45:3.2),1.7,dt);
+sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-Math.exp(-dt*1.5));
+const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
+for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
+
+
 // Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
 playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
 playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);folkloreTerritory.alarm=Math.max(0,folkloreTerritory.alarm-dt);
