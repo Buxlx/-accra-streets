@@ -186,6 +186,9 @@ jobs:
           console.log('PASS: player melee attacks, creature defeat, XP and essence drop verified');
           const territory = await page.evaluate(() => window.__ACCRA_DEBUG__.territoryState());
           if(territory.calls < 1 || territory.responders < 1 || territory.alerted < 1) throw new Error('Mmoatia territory alarm did not alert nearby living kin: '+JSON.stringify(territory));
+          const panic = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(!panic.some(p=>p.fleeing)) throw new Error('Nearby pedestrians did not flee from the active folklore alarm: '+JSON.stringify(panic));
+          console.log('PASS: nearby street pedestrians panic and run away from a folklore territory alarm');
           console.log('PASS: defeating a Mmoatia triggers a timed territorial alarm and nearby kin pursue the player');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
