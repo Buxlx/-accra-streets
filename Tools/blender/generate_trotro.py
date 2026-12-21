@@ -180,6 +180,17 @@ if os.path.isfile(district_glb):
         for obj in roots:
             obj.location += offset
 
+    # Add the generated market/street-prop set to the same composition,
+    # positioned along the public sidewalk in front of the shopfronts.
+    props_glb = os.path.join(OUT, "Accra_Street_Dressing.glb")
+    if os.path.isfile(props_glb):
+        scene_objects_before_props = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.gltf(filepath=props_glb)
+        imported_props = [obj for obj in bpy.context.scene.objects if obj not in scene_objects_before_props]
+        props_offset = Vector((-3.5, -10.65, 0.0))
+        for obj in imported_props:
+            obj.location += props_offset
+
     coastal_world = bpy.data.worlds.new("W_Gameplay_Coastal_Haze")
     bpy.context.scene.world = coastal_world
     coastal_world.use_nodes = True
