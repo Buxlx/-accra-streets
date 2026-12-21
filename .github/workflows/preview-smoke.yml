@@ -109,7 +109,7 @@ jobs:
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Walk');});
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
-          if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
+          if (initialClip !== 'Idle' || walkState.forced !== 'Walk' || !walkState.rigDriver || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);d.setPlayerPosition(-65,-35);d.setKey('KeyW',true);});
           await page.waitForTimeout(1000);
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
