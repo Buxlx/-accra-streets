@@ -193,7 +193,7 @@ gltf_opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.glb"),"export_format"
 gltf_op(**{k:v for k,v in gltf_opts.items() if k in gltf_supported})
 # FBX exporter compatibility across Blender minor versions
 op=bpy.ops.export_scene.fbx; supported={p.identifier for p in op.get_rna_type().properties}
-opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":True,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":False}
+opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":True,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":True,"bake_anim_use_nla_strips":True,"bake_anim_use_all_actions":False,"bake_anim_step":1,"bake_anim_simplify_factor":0.0}
 op(**{k:v for k,v in opts.items() if k in supported})
 scene.render.filepath=os.path.join(OUT,"Accra_Vendor_Amani_Preview.png");bpy.ops.render.render(write_still=True)
 print("Generated detailed rigged vendor character")
