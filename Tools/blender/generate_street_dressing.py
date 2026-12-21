@@ -5,6 +5,16 @@ stacked produce crates, metal bin, stool, jerrycans, tyre stack, planter,
 bollards and a drain module. Blender 4.x/5.x.
 """
 import bpy, math, os, random
+
+
+def export_fbx_compat(filepath, **requested):
+    """Call the installed Blender FBX operator using only supported options."""
+    operator = bpy.ops.export_scene.fbx
+    supported = {p.identifier for p in operator.get_rna_type().properties}
+    options = {key: value for key, value in requested.items() if key in supported}
+    options["filepath"] = filepath
+    operator(**options)
+
 from mathutils import Vector
 random.seed(41)
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
@@ -130,5 +140,5 @@ bpy.ops.object.select_all(action="DESELECT")
 for ob in bpy.context.scene.objects:
  if ob.type in {"MESH","CURVE"}:ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Street_Dressing.glb"),export_format="GLB",use_selection=True,export_apply=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Street_Dressing.fbx"),object_types={'MESH'},apply_scale_options="FBX_SCALE_ALL")
+export_fbx_compat(os.path.join(OUT,"Accra_Street_Dressing.fbx"), apply_scale_options="FBX_SCALE_ALL")
 print("Exported Accra_Street_Dressing.glb and .fbx")
