@@ -76,12 +76,12 @@ assert "[Android DeviceProfile]" in android_profile and "r.MobileContentScaleFac
 for feature in ("BindTouch(IE_Pressed", "BindTouch(IE_Released", "HandleTouchPressed", "HandleTouchReleased"):
     assert feature in character_cpp, f"Missing native touch input: {feature}"
 touch_release = character_cpp[character_cpp.find("HandleTouchReleased"):]
-for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", "DodgeSpiritAttack()", "HandleJumpPressed()", "HandleJumpReleased()", "StartSprint()", "StopSprint()"):
+for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", "DodgeSpiritAttack()", "HandleJumpPressed()", "HandleJumpReleased()", "StartSprint()", "StopSprint()", "ToggleDistrictLighting()", "ToggleDistrictRain()", "ToggleCameraMode()"):
     assert action in touch_release, f"Missing mobile touch action: {action}"
-for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE", "SPACE  JUMP", "SHIFT  SPRINT"):
+for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE", "SPACE  JUMP", "SHIFT  SPRINT", "N  NIGHT", "R  RAIN", "V  CAMERA"):
     assert label in hud_cpp, f"Missing Android HUD action pad: {label}"
 assert "BuildCookRun" in android_launcher and "-platform=Android" in android_launcher and "-archivedirectory=" in android_launcher, "Android packaging launcher is incomplete"
-assert "Galaxy A42" in docs and "Android native preview" in docs, "Android device setup documentation is missing"
+assert "Galaxy A42" in docs and "Android native preview" in docs and "Nine native HUD pads" in docs, "Android device setup documentation is missing"
 
 assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
 print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night, Android touch controls and packaging launcher are wired.")
