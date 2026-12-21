@@ -51,9 +51,9 @@ const showcaseHost=document.getElementById('avatar-stage');
 const showcaseScene=new THREE.Scene();
 const showcaseCamera=new THREE.PerspectiveCamera(30,1,.1,40);showcaseCamera.position.set(0,1.2,4.8);showcaseCamera.lookAt(0,.95,0);
 const showcaseRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
-showcaseRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));showcaseRenderer.outputColorSpace=THREE.SRGBColorSpace;showcaseRenderer.toneMapping=THREE.ACESFilmicToneMapping;showcaseRenderer.toneMappingExposure=1.12;showcaseRenderer.shadowMap.enabled=true;showcaseRenderer.shadowMap.type=THREE.PCFSoftShadowMap;showcaseHost.appendChild(showcaseRenderer.domElement);
+const touchDevice=matchMedia('(pointer:coarse)').matches;showcaseRenderer.setPixelRatio(Math.min(devicePixelRatio,touchDevice?1:1.35));showcaseRenderer.outputColorSpace=THREE.SRGBColorSpace;showcaseRenderer.toneMapping=THREE.ACESFilmicToneMapping;showcaseRenderer.toneMappingExposure=1.12;showcaseRenderer.shadowMap.enabled=!touchDevice;showcaseRenderer.shadowMap.type=THREE.PCFSoftShadowMap;showcaseHost.appendChild(showcaseRenderer.domElement);
 showcaseScene.add(new THREE.HemisphereLight(0xdce9e4,0x182321,2.0));
-const showcaseKey=new THREE.DirectionalLight(0xffdfb4,3.1);showcaseKey.position.set(-3,5,4);showcaseKey.castShadow=true;showcaseKey.shadow.mapSize.set(1024,1024);showcaseKey.shadow.camera.left=-3;showcaseKey.shadow.camera.right=3;showcaseKey.shadow.camera.top=4;showcaseKey.shadow.camera.bottom=-1;showcaseScene.add(showcaseKey);
+const showcaseKey=new THREE.DirectionalLight(0xffdfb4,3.1);showcaseKey.position.set(-3,5,4);showcaseKey.castShadow=!touchDevice;showcaseKey.shadow.mapSize.set(touchDevice?512:1024,touchDevice?512:1024);showcaseKey.shadow.camera.left=-3;showcaseKey.shadow.camera.right=3;showcaseKey.shadow.camera.top=4;showcaseKey.shadow.camera.bottom=-1;showcaseScene.add(showcaseKey);
 const showcaseRim=new THREE.DirectionalLight(0x80c8c3,2.2);showcaseRim.position.set(3,3,-3);showcaseScene.add(showcaseRim);
 const showcaseFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.13,64),new THREE.MeshStandardMaterial({color:0x344946,roughness:.72,metalness:.12}));showcaseFloor.position.y=-.08;showcaseFloor.receiveShadow=true;showcaseScene.add(showcaseFloor);
 let showcaseModel=null,showcaseMixer=null;const showcasePivot=new THREE.Group();showcaseScene.add(showcasePivot);
@@ -777,7 +777,7 @@ for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.7,
 const spiritEyes=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshBasicMaterial({color:0xffedbd}));spiritEyes.position.set(0,.38,.54);spirit.add(spiritEyes);const eye2=spiritEyes.clone();eye2.position.x=.2;spiritEyes.position.x=-.2;spirit.add(eye2);
 spirit.visible=false;scene.add(spirit);let spiritAt=68,spiritActive=false,spiritTimer=0;
 // Rain particles are pooled and reused; R switches the tropical shower on/off.
-const rainCount=520,rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*110;rainPositions[i*3+1]=Math.random()*28;rainPositions[i*3+2]=(Math.random()-.5)*75}
+const rainCount=mobileDevice?220:520,rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*110;rainPositions[i*3+1]=Math.random()*28;rainPositions[i*3+2]=(Math.random()-.5)*75}
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc8dce0,size:.095,transparent:true,opacity:.68}));rain.visible=false;scene.add(rain);let raining=false,rainFrame=0;
 // Streetlights become a real night-time lighting network.
 const streetLamps=[];
@@ -1285,7 +1285,7 @@ if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
  camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
- const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
+ const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
