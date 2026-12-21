@@ -145,6 +145,12 @@ jobs:
           const hiddenFolklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
           if(hiddenFolklore.visible !== 0 || hiddenFolklore.adzeLights !== 0) throw new Error('Folklore encounters did not recede at daylight: '+JSON.stringify(hiddenFolklore));
           console.log('PASS: Mmoatia, Sasabonsam and Adze nocturnal encounters verified');
+          const flockBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.adzeSwarmState());
+          await page.waitForTimeout(700);
+          const flockAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.adzeSwarmState());
+          if(flockAfter.length !== 18 || flockAfter.every((f,i)=>Math.hypot(f.x-flockBefore[i].x,f.y-flockBefore[i].y,f.z-flockBefore[i].z)<0.015)) throw new Error('Adze firefly flock is not exhibiting live coordinated motion');
+          if(flockAfter.some(f=>!Number.isFinite(f.v)||f.v>1.36)) throw new Error('Adze flock velocity became unstable');
+          console.log('PASS: 18-firefly boids flock cohesion, motion and velocity bounds verified');
           const mmoatia = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
           await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), mmoatia);
           const hpBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
