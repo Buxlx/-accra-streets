@@ -249,7 +249,7 @@ function buildPlayerAnimationClips(){
     else if(boneName.startsWith('foot_'))rx=-Math.max(0,-swing*side)*.35;
     else if(boneName==='spine_01')rx=Math.abs(swing)*.035;
     else if(boneName==='spine_02')rx=Math.abs(swing)*.018;
-    else if(boneName==='head')rx=Math.sin(phase*.5)*(idle?.012:.018);
+    else if(boneName==='head')rx=Math.sin(phase*.5)*(idle ? 0.012 : 0.018);
     const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0));
     values.push(q.x,q.y,q.z,q.w);
    }
