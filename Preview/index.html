@@ -319,7 +319,7 @@ async function buildCustomAvatar(){
   const seed=Math.floor(Math.random()*1000000000),age=Number(document.getElementById('custom-age').value),build=Number(document.getElementById('custom-build').value),weight=Number(document.getElementById('custom-weight').value),height=Number(document.getElementById('custom-height').value);
   const skin=heritage==='african'?(gender===1?'young_african_male':'young_african_female'):heritage==='asian'?(gender===1?'young_asian_male':'young_asian_female'):heritage==='caucasian'?(gender===1?'young_caucasian_male':'young_caucasian_female'):'auto';
   const garmentStyles={[top]:{pattern:topPattern,color:topColor,color2:'#d4a642'},[bottom]:{pattern:bottomPattern,color:'#354555'}};
-  if(jacket!=='none')garmentStyles[jacket]={pattern:'solid',color:'#183a3c'};
+  if(jacket!=='none')garmentStyles[jacket]={pattern:jacket==='denim_jacket'?'denim':'solid',color:'#183a3c'};
   if(accessory==='shoulder_drape')garmentStyles.shoulder_drape={pattern:'kente',color:'#d4a642',color2:'#173f39'};
   const accessories=accessory==='none'?[]:[accessory];
   const profile={kind:'ara-character',version:1,preset:'The Adventurer',newFace:seed,params:{name:'Custom Accra Avatar',seed,gender,ageYears:age,muscle:build,weight,height,proportions:.55,african:ethnic[0],asian:ethnic[1],caucasian:ethnic[2],skin,skinTint,eyes:'darkbrown',hair,hairColor,facialHair,outfit:'none',top,jacket,bottom,shoes,earrings:gender===0?'small_hoops':'none',accessories,carry,garmentStyles,rig:'game',faceBones:true,faceShapes:true,speechShapes:true,restPose:'A',animations:true,detail:'high',teeth:'teeth_base',tongue:true}};
