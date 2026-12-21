@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "Tools/characters/**"
+      - "Tools/characters/*.json"
       - ".github/workflows/generate-player-avatars.yml"
 
 permissions:
