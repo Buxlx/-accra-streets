@@ -130,10 +130,13 @@ floor=material("Studio floor",(.075,.10,.10),.92)
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.015));bpy.context.object.data.materials.append(floor)
 # output
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"Vendor_Character_Source.blend"))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Vendor_Amani.glb"),export_format='GLB',export_apply=True)
+# Export only the skinned character and armature; keep studio camera/lights/floor out of runtime asset.
+bpy.ops.object.select_all(action='DESELECT')
+body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active=rig
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Vendor_Amani.glb"),export_format='GLB',use_selection=True,export_apply=True)
 # FBX exporter compatibility across Blender minor versions
 op=bpy.ops.export_scene.fbx; supported={p.identifier for p in op.get_rna_type().properties}
-opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":False,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":False}
+opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":True,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":False}
 op(**{k:v for k,v in opts.items() if k in supported})
 scene.render.filepath=os.path.join(OUT,"Accra_Vendor_Amani_Preview.png");bpy.ops.render.render(write_still=True)
 print("Generated detailed rigged vendor character")
