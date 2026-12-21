@@ -41,6 +41,30 @@ struct FAccraAvatarAccessorySlot
 };
 
 USTRUCT(BlueprintType)
+struct FAccraAvatarMaterialPalette
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Materials")
+    FName PaletteId = NAME_None;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Materials")
+    TArray<TObjectPtr<UMaterialInterface>> SlotMaterials;
+};
+
+USTRUCT(BlueprintType)
+struct FAccraAvatarMorphSetting
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Morph")
+    FName MorphTargetName = NAME_None;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Morph", meta=(ClampMin="-1.0", ClampMax="1.0"))
+    float Weight = 0.0f;
+};
+
+USTRUCT(BlueprintType)
 struct FAccraAvatarStyleDefinition
 {
     GENERATED_BODY()
@@ -54,8 +78,11 @@ struct FAccraAvatarStyleDefinition
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Avatar")
     TSubclassOf<UAnimInstance> AnimationClass;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Avatar")
-    TArray<TObjectPtr<UMaterialInterface>> MaterialPalette;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Avatar|Materials")
+    TArray<FAccraAvatarMaterialPalette> MaterialPalettes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Avatar|Morphs")
+    TArray<FAccraAvatarMorphSetting> MorphSettings;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Avatar")
     TArray<FAccraAvatarAccessorySlot> AccessorySlots;
