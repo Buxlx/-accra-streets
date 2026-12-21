@@ -56,5 +56,6 @@ jobs:
           path: |
             Exports/Accra_Coastal_Block.glb
             Exports/Accra_Coastal_Block.fbx
+            Exports/Accra_Coastal_Block_Preview.png
           if-no-files-found: error
           retention-days: 14
