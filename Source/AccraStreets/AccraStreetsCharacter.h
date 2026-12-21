@@ -12,6 +12,7 @@ class UAccraInteractionComponent;
 class USceneComponent;
 class UStaticMeshComponent;
 class UMaterialInterface;
+class AAccraFolkloreCreature;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -29,6 +30,9 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Accra Streets|Vehicle")
     bool IsInVehicle() const { return bIsInVehicle; }
+    void ReceiveFolkloreDamage(float Damage);
+    void AwardFolkloreDefeat(int32 XP);
+    void AwardBoundSpirit(AAccraFolkloreCreature* Spirit);
 
     UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
     bool EnterVehicle(AActor* Vehicle, USceneComponent* SeatPoint, USceneComponent* ExitPoint);
@@ -48,6 +52,9 @@ protected:
     void ToggleCrouch();
     void ToggleCameraMode();
     void TryInteract();
+    void AttackNearestSpirit();
+    void BindNearestSpirit();
+    void DodgeSpiritAttack();
     void HandleJumpPressed();
     void HandleJumpReleased();
     void ApplyVehicleOccupancyState();
@@ -142,4 +149,12 @@ protected:
     TWeakObjectPtr<AActor> CurrentVehicle;
     TWeakObjectPtr<USceneComponent> CurrentVehicleExitPoint;
     bool bIsFirstPerson = false;
+
+    UPROPERTY(EditDefaultsOnly, Category="Combat") float MaxHealth = 100.0f;
+    UPROPERTY(VisibleInstanceOnly, Category="Combat") float CurrentHealth = 100.0f;
+    UPROPERTY(VisibleInstanceOnly, Category="Combat") int32 FolkloreXP = 0;
+    UPROPERTY(VisibleInstanceOnly, Category="Combat") int32 DefeatedSpirits = 0;
+    UPROPERTY() TArray<TObjectPtr<AAccraFolkloreCreature>> BoundSpirits;
+    float DodgeCooldown = 0.0f;
+    float DodgeInvulnerability = 0.0f;
 };

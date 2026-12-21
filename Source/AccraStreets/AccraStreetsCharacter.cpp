@@ -3,6 +3,9 @@
 #include "AccraFootstepSurfaceComponent.h"
 #include "AccraInteractionComponent.h"
 #include "AccraRideableVehicle.h"
+#include "AccraFolkloreCreature.h"
+#include "EngineUtils.h"
+#include "Engine/Engine.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -79,6 +82,7 @@ void AAccraStreetsCharacter::BeginPlay()
 {
     Super::BeginPlay();
     CurrentStamina = MaxStamina;
+    CurrentHealth = MaxHealth;
     auto TintPart = [this](UStaticMeshComponent* Part, const FLinearColor& Tint)
     {
         if (!Part || !PreviewBodyMaterial) return;
@@ -141,6 +145,9 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCrouch);
     PlayerInputComponent->BindAction(TEXT("ToggleCamera"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCameraMode);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AAccraStreetsCharacter::TryInteract);
+    PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &AAccraStreetsCharacter::AttackNearestSpirit);
+    PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &AAccraStreetsCharacter::BindNearestSpirit);
+    PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AAccraStreetsCharacter::DodgeSpiritAttack);
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
@@ -155,6 +162,76 @@ void AAccraStreetsCharacter::MoveRight(float Value)
     if (bIsInVehicle || !Controller || FMath::IsNearlyZero(Value)) return;
     const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), Value);
+}
+
+
+void AAccraStreetsCharacter::AttackNearestSpirit()
+{
+    if (bIsInVehicle || CurrentStamina < 12.0f) return;
+    AAccraFolkloreCreature* Target = nullptr;
+    float BestDistance = 470.0f;
+    for (TActorIterator<AAccraFolkloreCreature> It(GetWorld()); It; ++It)
+    {
+        if (It->IsDefeated() || It->IsBound()) continue;
+        const float Distance = FVector::Dist(GetActorLocation(), It->GetActorLocation());
+        if (Distance < BestDistance) { BestDistance = Distance; Target = *It; }
+    }
+    if (!Target) { if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.2f, FColor::Silver, TEXT("No spirit in striking range")); return; }
+    CurrentStamina -= 12.0f;
+    const bool bDefeated = Target->ReceiveSpiritStrike(Target->GetSpiritName() == TEXT("Sasabonsam") ? 34.0f : Target->GetSpiritName() == TEXT("Adze") ? 38.0f : 29.0f, this);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.4f, bDefeated ? FColor::Green : FColor::Orange, bDefeated ? TEXT("SPIRIT CONQUERED · Essence released") : TEXT("Spirit struck"));
+}
+
+void AAccraStreetsCharacter::BindNearestSpirit()
+{
+    AAccraFolkloreCreature* Target = nullptr;
+    float BestDistance = 430.0f;
+    for (TActorIterator<AAccraFolkloreCreature> It(GetWorld()); It; ++It)
+    {
+        if (It->IsDefeated() || It->IsBound()) continue;
+        const float Distance = FVector::Dist(GetActorLocation(), It->GetActorLocation());
+        if (Distance < BestDistance) { BestDistance = Distance; Target = *It; }
+    }
+    if (Target && Target->TryBind(this))
+    {
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.5f, FColor::Cyan, TEXT("SPIRIT BOUND · Your companion follows you"));
+    }
+    else if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.5f, FColor::Silver, TEXT("Weaken a spirit below 30% health before binding"));
+}
+
+void AAccraStreetsCharacter::DodgeSpiritAttack()
+{
+    if (bIsInVehicle || DodgeCooldown > 0.0f || CurrentStamina < 18.0f) return;
+    CurrentStamina -= 18.0f;
+    DodgeCooldown = 0.85f;
+    DodgeInvulnerability = 0.42f;
+    LaunchCharacter(GetActorForwardVector() * 620.0f + FVector(0.0f, 0.0f, 90.0f), true, true);
+}
+
+void AAccraStreetsCharacter::ReceiveFolkloreDamage(float Damage)
+{
+    if (DodgeInvulnerability > 0.0f || CurrentHealth <= 0.0f) return;
+    CurrentHealth = FMath::Max(0.0f, CurrentHealth - Damage);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.3f, FColor::Red, FString::Printf(TEXT("HEALTH %.0f / %.0f"), CurrentHealth, MaxHealth));
+    if (CurrentHealth <= 0.0f)
+    {
+        CurrentHealth = MaxHealth * 0.55f;
+        CurrentStamina = MaxStamina;
+        SetActorLocation(FVector(0.0f, -520.0f, 190.0f));
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Yellow, TEXT("You recovered at the neighbourhood"));
+    }
+}
+
+void AAccraStreetsCharacter::AwardFolkloreDefeat(int32 XP)
+{
+    FolkloreXP += XP;
+    ++DefeatedSpirits;
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.4f, FColor::Green, FString::Printf(TEXT("+%d XP · %d spirits conquered"), XP, DefeatedSpirits));
+}
+
+void AAccraStreetsCharacter::AwardBoundSpirit(AAccraFolkloreCreature* Spirit)
+{
+    if (Spirit && !BoundSpirits.Contains(Spirit)) BoundSpirits.Add(Spirit);
 }
 
 void AAccraStreetsCharacter::StartSprint()

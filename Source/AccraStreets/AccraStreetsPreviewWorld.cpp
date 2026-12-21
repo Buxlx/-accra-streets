@@ -1,4 +1,5 @@
 #include "AccraStreetsPreviewWorld.h"
+#include "AccraFolkloreCreature.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -203,6 +204,15 @@ void AAccraStreetsPreviewWorld::BuildStreet()
     AddVehicle(900.0f, 430.0f, FLinearColor(0.73f, 0.22f, 0.08f));
     AddVehicle(3900.0f, -420.0f, FLinearColor(0.86f, 0.69f, 0.12f));
     AddSign(0.0f, -900.0f, 320.0f, TEXT("ACCRA  •  COASTAL DISTRICT"), FColor(255, 226, 174));
+
+    auto SpawnSpirit = [this](const FVector& Location, EAccraSpiritKind Kind)
+    {
+        AAccraFolkloreCreature* Spirit = GetWorld()->SpawnActor<AAccraFolkloreCreature>(Location, FRotator::ZeroRotator);
+        if (Spirit) Spirit->Configure(Kind);
+    };
+    SpawnSpirit(FVector(1050.0f, 480.0f, 110.0f), EAccraSpiritKind::Mmoatia);
+    SpawnSpirit(FVector(-3300.0f, 850.0f, 110.0f), EAccraSpiritKind::Adze);
+    SpawnSpirit(FVector(4900.0f, -450.0f, 150.0f), EAccraSpiritKind::Sasabonsam);
 }
 
 void AAccraStreetsPreviewWorld::BuildLighting()

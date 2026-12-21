@@ -1,0 +1,128 @@
+#include "AccraFolkloreCreature.h"
+#include "AccraStreetsCharacter.h"
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+
+AAccraFolkloreCreature::AAccraFolkloreCreature()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    SetRootComponent(SceneRoot);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    CoreMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SpiritCore"));
+    CoreMesh->SetupAttachment(SceneRoot);
+    if (Sphere.Succeeded()) CoreMesh->SetStaticMesh(Sphere.Object);
+    CoreMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AuraMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SpiritAura"));
+    AuraMesh->SetupAttachment(SceneRoot);
+    if (Sphere.Succeeded()) AuraMesh->SetStaticMesh(Sphere.Object);
+    AuraMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AuraMesh->SetRelativeScale3D(FVector(0.85f, 0.85f, 0.14f));
+    SpiritLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("SpiritGlow"));
+    SpiritLight->SetupAttachment(SceneRoot);
+    SpiritLight->SetIntensity(2200.0f);
+    SpiritLight->SetAttenuationRadius(520.0f);
+    SpiritLight->SetCastShadows(false);
+    if (Material.Succeeded())
+    {
+        UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Material.Object, this);
+        Mat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.24f, 0.78f, 0.38f));
+        Mat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.24f, 0.78f, 0.38f));
+        CoreMesh->SetMaterial(0, Mat);
+    }
+}
+void AAccraFolkloreCreature::BeginPlay()
+{
+    Super::BeginPlay();
+    HomeLocation = GetActorLocation();
+    WanderPhase = FMath::FRandRange(0.0f, 6.28318f);
+}
+void AAccraFolkloreCreature::Configure(EAccraSpiritKind Kind)
+{
+    SpiritKind = Kind;
+    FLinearColor Tint(0.24f, 0.78f, 0.38f);
+    switch (Kind)
+    {
+    case EAccraSpiritKind::Adze:
+        Health = MaxHealth = 90.0f; MoveSpeed = 260.0f; AttackDamage = 10.0f; AttackRange = 220.0f; Tint = FLinearColor(1.0f, 0.19f, 0.025f); CoreMesh->SetRelativeScale3D(FVector(0.32f)); break;
+    case EAccraSpiritKind::Sasabonsam:
+        Health = MaxHealth = 260.0f; MoveSpeed = 225.0f; AttackDamage = 18.0f; AttackRange = 275.0f; Tint = FLinearColor(0.36f, 0.12f, 0.58f); CoreMesh->SetRelativeScale3D(FVector(0.95f, 0.78f, 1.25f)); break;
+    default:
+        Health = MaxHealth = 55.0f; MoveSpeed = 180.0f; AttackDamage = 7.0f; AttackRange = 165.0f; CoreMesh->SetRelativeScale3D(FVector(0.42f)); break;
+    }
+    if (UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(CoreMesh->GetMaterial(0)))
+    { Mat->SetVectorParameterValue(TEXT("Color"), Tint); Mat->SetVectorParameterValue(TEXT("BaseColor"), Tint); }
+    SpiritLight->SetLightColor(Tint);
+}
+FString AAccraFolkloreCreature::GetSpiritName() const
+{
+    switch (SpiritKind) { case EAccraSpiritKind::Adze: return TEXT("Adze"); case EAccraSpiritKind::Sasabonsam: return TEXT("Sasabonsam"); default: return TEXT("Mmoatia"); }
+}
+void AAccraFolkloreCreature::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (bDefeated) return;
+    const float Time = GetWorld()->GetTimeSeconds();
+    CoreMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 20.0f + FMath::Sin(Time * 3.1f) * 12.0f));
+    AuraMesh->AddLocalRotation(FRotator(0.0f, 34.0f * DeltaSeconds, 0.0f));
+    AAccraStreetsCharacter* Player = Cast<AAccraStreetsCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
+    if (!Player) return;
+    if (bBound)
+    {
+        const FVector FollowPoint = Player->GetActorLocation() - Player->GetActorForwardVector() * 190.0f;
+        SetActorLocation(FMath::VInterpTo(GetActorLocation(), FollowPoint, DeltaSeconds, 2.8f));
+        return;
+    }
+    AttackCooldown = FMath::Max(0.0f, AttackCooldown - DeltaSeconds);
+    const float Distance = FVector::Dist2D(Player->GetActorLocation(), GetActorLocation());
+    const float AggroRadius = SpiritKind == EAccraSpiritKind::Sasabonsam ? 2200.0f : 1700.0f;
+    if (Distance < AggroRadius)
+    {
+        const FVector ToPlayer = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+        if (Distance > AttackRange)
+        {
+            AddActorWorldOffset(ToPlayer * MoveSpeed * DeltaSeconds, false);
+            SetActorRotation(FMath::RInterpTo(GetActorRotation(), ToPlayer.Rotation(), DeltaSeconds, 5.0f));
+        }
+        else if (AttackCooldown <= 0.0f)
+        {
+            Player->ReceiveFolkloreDamage(AttackDamage);
+            AttackCooldown = 1.45f;
+        }
+    }
+    else
+    {
+        WanderPhase += DeltaSeconds * 0.55f;
+        const FVector Desired = HomeLocation + FVector(FMath::Cos(WanderPhase) * 35.0f, FMath::Sin(WanderPhase) * 35.0f, 0.0f);
+        SetActorLocation(FMath::VInterpTo(GetActorLocation(), Desired, DeltaSeconds, 1.1f));
+    }
+}
+bool AAccraFolkloreCreature::ReceiveSpiritStrike(float Damage, AAccraStreetsCharacter* Attacker)
+{
+    if (bDefeated || bBound) return false;
+    Health = FMath::Max(0.0f, Health - Damage);
+    if (Health <= 0.0f)
+    {
+        bDefeated = true;
+        SetActorHiddenInGame(true);
+        SetActorTickEnabled(false);
+        if (Attacker) Attacker->AwardFolkloreDefeat(SpiritKind == EAccraSpiritKind::Sasabonsam ? 150 : SpiritKind == EAccraSpiritKind::Adze ? 75 : 35);
+        return true;
+    }
+    return false;
+}
+bool AAccraFolkloreCreature::TryBind(AAccraStreetsCharacter* Binder)
+{
+    if (bDefeated || bBound || Health > MaxHealth * 0.30f) return false;
+    bBound = true;
+    SetActorTickEnabled(true);
+    if (Binder) Binder->AwardBoundSpirit(this);
+    return true;
+}
