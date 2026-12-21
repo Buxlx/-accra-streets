@@ -1,0 +1,60 @@
+name: Generate Coastal District Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Tools/blender/**"
+      - ".github/workflows/generate-coastal-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate district mesh exports
+        run: |
+          blender --background --python Tools/blender/generate_coastal_block.py
+
+      - name: Validate generated files
+        run: |
+          python3 - <<'PY'
+          import os, struct
+          root = "Exports"
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx"]
+          for name in files:
+              path = os.path.join(root, name)
+              if not os.path.isfile(path):
+                  raise SystemExit(f"Missing export: {path}")
+              size = os.path.getsize(path)
+              if size < 1024:
+                  raise SystemExit(f"Export suspiciously small: {path} ({size} bytes)")
+              print(f"PASS: {path} ({size:,} bytes)")
+          glb = os.path.join(root, files[0])
+          with open(glb, "rb") as f:
+              magic, version, length = struct.unpack("<4sII", f.read(12))
+          if magic != b"glTF" or version != 2 or length != os.path.getsize(glb):
+              raise SystemExit("GLB header validation failed")
+          print("PASS: GLB v2 header and declared file length")
+          PY
+
+      - name: Upload generated district assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: accra-coastal-block
+          path: |
+            Exports/Accra_Coastal_Block.glb
+            Exports/Accra_Coastal_Block.fbx
+          if-no-files-found: error
+          retention-days: 14
