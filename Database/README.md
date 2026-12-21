@@ -1,6 +1,6 @@
 # Accra Streets Database
 
-The schema is the first persistence contract for a local prototype. It covers profiles, avatar slots, inventory, a currency ledger, owned assets, world state, NPC relationships, missions, discoveries, vehicles, save snapshots and versioned content.
+The schema is the first persistence contract for a local prototype. It covers profiles, avatar slots, inventory, idempotent currency and inventory ledgers, owned assets, world state, NPC relationships, missions, discoveries, vehicles, save snapshots and versioned content.
 
 The world event catalogue is authored content, not a live event service. Runtime code must validate eligibility and select events with cooldowns and repetition protection.
 
