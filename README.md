@@ -48,7 +48,7 @@ The preview is an evolving vertical slice, not a finished AAA game. Street surfa
 
 ## Native Unreal preview
 
-A native Unreal Engine 5.6 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It imports four high-detail player presets, creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`, and sets up a playable street with local courier NPCs and night-gated folklore combat. Press Play. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
+A native Unreal Engine 5.6 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It imports four high-detail player presets, creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`, and sets up a playable street with imported avatars, local courier NPCs, night-gated folklore combat, moving tropical rain and a native gameplay HUD. Press Play. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
 
 ## Unreal Engine foundation
 
