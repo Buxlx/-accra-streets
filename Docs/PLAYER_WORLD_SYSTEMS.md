@@ -15,6 +15,7 @@ Currency and inventory rewards use unique idempotency references. Server validat
 
 ## NPC runtime foundations
 - `UAccraNpcRoutineComponent` evaluates deterministic daily routine windows on the authority and replicates activity, destination zone and animation state. Blueprint listeners must still drive navigation and Animation Blueprint transitions.
+- `AAccraStreetNpcCharacter` is a replicated NPC character base with an AIController, walking movement defaults, daily routine and street-awareness components. Configure a skeletal mesh, Animation Blueprint, NavMesh and a behaviour controller/Blueprint for actual crowd movement.
 - `UAccraNpcAwarenessComponent` accepts server-side stimuli such as nearby players, horns, loud sounds, rain, greetings and dropped items. Rules filter by distance/optional line-of-sight, priority and per-stimulus cooldown; the active reaction is replicated for Blueprint-driven facial/body animation.
 - These are behaviour hooks, not finished NPC AI or authored animation clips. Populate NPC Blueprints with the components, schedule windows, perception/overlap triggers and NavMesh/MoveTo behaviour.
 
