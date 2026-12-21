@@ -11,6 +11,7 @@ class UAccraFootstepSurfaceComponent;
 class UAccraInteractionComponent;
 class USceneComponent;
 class UStaticMeshComponent;
+class UMaterialInterface;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -98,6 +99,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
     TObjectPtr<UStaticMeshComponent> PreviewRightLeg;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> PreviewBodyMaterial;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float WalkSpeed = 500.0f;
