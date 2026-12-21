@@ -1,4 +1,5 @@
 name: Deploy Accra Streets browser preview
+# Fresh deployment run avoids duplicate Pages artifacts left by a rerun attempt.
 
 on:
   push:
