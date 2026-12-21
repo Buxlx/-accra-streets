@@ -24,3 +24,5 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate SQLite schema and catalogues
         run: python3 Tools/validation/validate_world_data.py
+      - name: Validate native Unreal preview wiring
+        run: python3 Tools/validation/validate_native_preview.py
