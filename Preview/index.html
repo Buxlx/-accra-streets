@@ -311,7 +311,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
  say('Loaded '+label+' avatar.');
 }
 async function buildCustomAvatar(){
- const button=document.getElementById('build-custom');button.disabled=true;button.textContent='BUILDING…';
+ const button=document.getElementById('build-custom'),enter=document.getElementById('enter');button.disabled=true;button.textContent='BUILDING…';enter.disabled=true;enter.textContent='BUILDING PLAYER…';
  try{
   const createCharacter=await getAraCreateCharacter();
   const gender=Number(document.getElementById('custom-gender').value),heritage=document.getElementById('custom-heritage').value;
@@ -337,7 +337,7 @@ async function buildCustomAvatar(){
   const character=await createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')});
   installAraCharacter(character,'Ara custom avatar',4);
  }catch(error){console.error('Custom avatar build failed',error);say('Avatar build failed. Check connection and try again.');}
- finally{button.disabled=false;button.textContent='BUILD MY CHARACTER';}
+ finally{button.disabled=false;button.textContent='BUILD MY CHARACTER';enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
 }
 // A small roaming goat can interrupt the market edge — a rare street moment.
 const goat=new THREE.Group();const goatBody=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),mat(0x8b7860));goatBody.scale.set(1.35,.78,.7);goatBody.position.y=.72;goat.add(goatBody);const goatHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),mat(0x9d896e));goatHead.position.set(.52,1.08,0);goat.add(goatHead);for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,7),cream);horn.position.set(.55,1.42,side*.15);horn.rotation.z=-.35;goat.add(horn);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,7),dark);leg.position.set(-.2,.28,side*.22);goat.add(leg);const leg2=leg.clone();leg2.position.x=.38;goat.add(leg2)}goat.position.set(-34,0,13);goat.visible=false;scene.add(goat);let goatEventAt=22,goatActive=false,goatTimer=0;
