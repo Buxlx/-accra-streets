@@ -74,9 +74,9 @@ assert "DefaultVirtualJoysticks" in input_config and "bAlwaysShowTouchInterface=
 for feature in ("BindTouch(IE_Pressed", "BindTouch(IE_Released", "HandleTouchPressed", "HandleTouchReleased"):
     assert feature in character_cpp, f"Missing native touch input: {feature}"
 touch_release = character_cpp[character_cpp.find("HandleTouchReleased"):]
-for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", "DodgeSpiritAttack()"):
+for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", "DodgeSpiritAttack()", "HandleJumpPressed()", "HandleJumpReleased()", "StartSprint()", "StopSprint()"):
     assert action in touch_release, f"Missing mobile touch action: {action}"
-for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE"):
+for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE", "SPACE  JUMP", "SHIFT  SPRINT"):
     assert label in hud_cpp, f"Missing Android HUD action pad: {label}"
 assert "BuildCookRun" in android_launcher and "-platform=Android" in android_launcher and "-archivedirectory=" in android_launcher, "Android packaging launcher is incomplete"
 assert "Galaxy A42" in docs and "Android native preview" in docs, "Android device setup documentation is missing"
