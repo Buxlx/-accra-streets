@@ -30,7 +30,7 @@
     "accessories": ["gold_chains"],
     "carry": "handbag",
     "garmentStyles": {
-      "camp_shirt": {"pattern": "ankara", "color": "#d48b2e", "color2": "#17463e"},
+      "camp_shirt": {"pattern": "tropical", "color": "#d48b2e", "color2": "#17463e"},
       "baggy_jeans": {"pattern": "denim", "color": "#33455a"}
     },
     "detail": "medium",
