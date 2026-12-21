@@ -26,7 +26,8 @@
     "jacket": "none",
     "bottom": "baggy_jeans",
     "shoes": "sneakers",
-    "accessories": ["small_hoops", "gold_chains"],
+    "earrings": "small_hoops",
+    "accessories": ["gold_chains"],
     "carry": "handbag",
     "garmentStyles": {
       "camp_shirt": {"pattern": "ankara", "color": "#d48b2e", "color2": "#17463e"},
