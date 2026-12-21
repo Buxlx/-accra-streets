@@ -26,6 +26,7 @@ map_script = read("Tools/unreal/create_native_preview_map.py")
 launcher = read("Tools/unreal/launch_native_preview_windows.bat")
 config = read("Config/DefaultEngine.ini")
 input_config = read("Config/DefaultInput.ini")
+android_profile = read("Config/DefaultDeviceProfiles.ini")
 android_launcher = read("Tools/unreal/build_android_preview_windows.bat")
 docs = read("Docs/NATIVE_UNREAL_PREVIEW.md")
 spirit_h = read("Source/AccraStreets/AccraFolkloreCreature.h")
@@ -71,6 +72,7 @@ assert "[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]" in config, "And
 for setting in ("PackageName=com.accra.streets", "bBuildForArm64=True", "Orientation=Landscape"):
     assert setting in config, f"Missing Android build setting: {setting}"
 assert "DefaultVirtualJoysticks" in input_config and "bAlwaysShowTouchInterface=True" in input_config, "Android movement/look sticks must be enabled"
+assert "[Android DeviceProfile]" in android_profile and "r.MobileContentScaleFactor=0.85" in android_profile and "r.Shadow.Virtual.Enable=0" in android_profile, "Mid-range Android rendering profile is missing"
 for feature in ("BindTouch(IE_Pressed", "BindTouch(IE_Released", "HandleTouchPressed", "HandleTouchReleased"):
     assert feature in character_cpp, f"Missing native touch input: {feature}"
 touch_release = character_cpp[character_cpp.find("HandleTouchReleased"):]
