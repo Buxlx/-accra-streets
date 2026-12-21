@@ -171,8 +171,111 @@ for x in (-14,-7,-2,6,14):
     cube("SM_Shop_Light_Housing",(x,-8.45,3.0),(.28,.18,.10),DARK,.015)
     cube("SM_Shop_Light_Diffuser",(x,-8.55,2.94),(.22,.05,.035),AMBER,.01)
 
+
+# COASTAL REALISM PASS: weathered PBR, lived-in details and cinematic preview.
+def weathered_surface(material, scale=6.5, strength=.14):
+    nt=material.node_tree; nodes=nt.nodes; links=nt.links
+    bsdf=nodes.get("Principled BSDF")
+    tex=nodes.new("ShaderNodeTexCoord")
+    noise=nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value=scale
+    noise.inputs["Detail"].default_value=5.0
+    noise.inputs["Roughness"].default_value=.72
+    links.new(tex.outputs["Generated"],noise.inputs["Vector"])
+    ramp=nodes.new("ShaderNodeValToRGB")
+    base=bsdf.inputs["Base Color"].default_value
+    ramp.color_ramp.elements[0].color=(base[0]*(1-strength),base[1]*(1-strength),base[2]*(1-strength),1)
+    ramp.color_ramp.elements[1].color=(min(1,base[0]*(1+strength)),min(1,base[1]*(1+strength)),min(1,base[2]*(1+strength)),1)
+    links.new(noise.outputs["Fac"],ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"],bsdf.inputs["Base Color"])
+    bump=nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=.10
+    bump.inputs["Distance"].default_value=.025
+    links.new(noise.outputs["Fac"],bump.inputs["Height"])
+    links.new(bump.outputs["Normal"],bsdf.inputs["Normal"])
+    bsdf.inputs["Roughness"].default_value=.78
+for surface in (PLASTER,CREAM,TEAL,BLUE,DARK,WOOD,RUST,DUST,ASPHALT):
+    weathered_surface(surface,4.2 if surface==ASPHALT else 6.5,.20 if surface in (PLASTER,CREAM) else .12)
+
+# Individual shutter ribs catch highlights instead of reading as flat slabs.
+for bay_x in (-10,0,10):
+    for i in range(19):
+        cube("SM_Shutter_Slat",(bay_x-3.55,-8.025,.34+i*.125),(1.13,.035,.018),DARK,.004)
+
+# Fictional original shop lettering, no real-world trademarks.
+for x,label,ink in [(-10,"COASTAL MART",WHITE),(0,"KASA WORKS",CREAM),(10,"PALM & PEPPER",WHITE)]:
+    font=bpy.data.curves.new("TXT_Fictional_Shop_Sign","FONT")
+    font.body=label; font.align_x='CENTER'; font.size=.34; font.extrude=.002
+    obj=bpy.data.objects.new("TXT_Fictional_Shop_Sign",font)
+    bpy.context.collection.objects.link(obj)
+    obj.location=(x,-8.145,3.06); obj.rotation_euler=(math.pi/2,0,0)
+    obj.data.materials.append(ink)
+
+# Security grille bars and balcony laundry establish lived-in scale.
+for bx in (-10,0,10):
+    for z in (5.0,8.0):
+        for dx in (-3.0,0,3.0):
+            for bar in (-.52,-.26,0,.26,.52):
+                cube("SM_Window_Security_Bar",(bx+dx+bar,-8.015,z),(.022,.035,1.36),DARK,.004)
+    for dx,cloth in [(-2.55,PLASTER),(2.55,BLUE)]:
+        cube("SM_Balcony_Laundry",(bx+dx,-8.92,7.48),(1.0,.035,.72),cloth,.012)
+
+# Asphalt repairs and shallow rain pools.
+for x,y,w,h in [(-13,2,2.4,1.1),(-7,6,1.6,.7),(3,1,3.0,.8),(12,7,2.0,1.0)]:
+    patch=cube("SM_Asphalt_Repair",(x,y,.006),(w,h,.018),DARK,.10)
+    patch.rotation_euler[2]=random.uniform(-.16,.16)
+puddle_mat=mat("M_Rain_Puddle",(.035,.075,.075),.12,.18)
+for x,y,rx,ry in [(-9,4,.9,.34),(2,7,1.2,.42),(11,3,.65,.28)]:
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=12,location=(x,y,.018))
+    puddle=bpy.context.object; puddle.name="SM_Shallow_Rain_Puddle"
+    puddle.scale=(rx,ry,.012)
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    puddle.data.materials.append(puddle_mat)
+
+# Subtle runoff streaks below parapets.
+stain_mat=mat("M_Monsoon_Runoff_Stain",(.20,.16,.12),.98)
+for x in (-14.2,-5.8,4.3,13.8):
+    for j in range(3):
+        cube("SM_Wall_Runoff_Stain",(x+j*.16,-7.765,1.9-random.random()*.35),
+             (.035,.012,random.uniform(.45,1.0)),stain_mat,.012)
+
+# Dusk practicals and humid coastal sky for a high-quality review render.
+for x in (-14,-7,-2,6,14):
+    light_data=bpy.data.lights.new("L_Shop_Warm_Practical","POINT")
+    light_data.energy=85; light_data.color=(1.0,.48,.22); light_data.shadow_soft_size=.55
+    lamp=bpy.data.objects.new("L_Shop_Warm_Practical",light_data)
+    bpy.context.collection.objects.link(lamp); lamp.location=(x,-8.9,2.8)
+world=bpy.data.worlds.new("W_Coastal_Humid_Sky") if not bpy.data.worlds else bpy.data.worlds[0]
+bpy.context.scene.world=world; world.use_nodes=True
+world.node_tree.nodes["Background"].inputs["Color"].default_value=(.19,.29,.36,1)
+world.node_tree.nodes["Background"].inputs["Strength"].default_value=.42
+sun_data=bpy.data.lights.new("L_Tropical_Late_Afternoon","SUN")
+sun_data.energy=2.2; sun_data.angle=math.radians(18)
+sun=bpy.data.objects.new("L_Tropical_Late_Afternoon",sun_data)
+bpy.context.collection.objects.link(sun)
+sun.rotation_euler=(math.radians(28),math.radians(-24),math.radians(-28))
+camera_data=bpy.data.cameras.new("CAM_Coastal_Block_Hero")
+camera=bpy.data.objects.new("CAM_Coastal_Block_Hero",camera_data)
+bpy.context.collection.objects.link(camera)
+camera.location=(25,-39,15.5)
+direction=Vector((0,-4.0,5.0))-Vector(camera.location)
+camera.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
+camera_data.lens=42
+scene=bpy.context.scene; scene.camera=camera
+scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.eevee.taa_render_samples=48
+scene.render.resolution_x=1920; scene.render.resolution_y=1080
+scene.render.resolution_percentage=100
+scene.render.image_settings.file_format='PNG'
+scene.render.filepath=os.path.join(OUT,"Accra_Coastal_Block_Preview.png")
+scene.view_settings.view_transform='AgX'
+bpy.ops.render.render(write_still=True)
+
 # Export all scene geometry as GLB and FBX
-bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.select_all(action='DESELECT')
+for obj in bpy.context.scene.objects:
+    if obj.type in {'MESH','CURVE'}:
+        obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Coastal_Block.glb"),export_format='GLB',use_selection=True,export_apply=True)
 bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Coastal_Block.fbx"),use_selection=True,apply_scale_options='FBX_SCALE_ALL',bake_space_transform=False)
 print("Exported Accra_Coastal_Block.glb and .fbx to", OUT)
