@@ -1,6 +1,6 @@
 # Accra Streets
 
-Accra Streets is an Accra-inspired open-world game project. The repository contains an Unreal Engine 5.6 C++ foundation and an actively developed, browser-playable 3D vertical slice in `Preview/`.
+Accra Streets is an Accra-inspired open-world game project. The repository contains an Unreal Engine 5.8 C++ foundation and an actively developed, browser-playable 3D vertical slice in `Preview/`.
 
 ## Play the browser preview
 
@@ -48,11 +48,11 @@ The preview is an evolving vertical slice, not a finished AAA game. Street surfa
 
 ## Native Unreal preview
 
-A native Unreal Engine 5.6 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It imports four high-detail player presets, creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`, and sets up a playable street with imported avatars, local courier NPCs, night-gated folklore combat, moving tropical rain and a native gameplay HUD. Press Play. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
+A native Unreal Engine 5.8 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It imports four high-detail player presets, creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`, and sets up a playable street with imported avatars, local courier NPCs, night-gated folklore combat, moving tropical rain and a native gameplay HUD. Press Play. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
 
 ## Unreal Engine foundation
 
-The repository also retains the Unreal Engine 5.6 project descriptor, C++ runtime module and starter third-person character. Open `AccraStreets.uproject` with Unreal Engine 5.6 to work on that native project. The browser preview is a separate playable implementation and should not be mistaken for a completed Unreal build.
+The repository also retains the Unreal Engine 5.8 project descriptor, C++ runtime module and starter third-person character. Open `AccraStreets.uproject` with Unreal Engine 5.8 to work on that native project. The browser preview is a separate playable implementation and should not be mistaken for a completed Unreal build.
 
 ## Project layout
 
