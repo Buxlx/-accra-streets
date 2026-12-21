@@ -35,7 +35,7 @@
       "racing_jacket": {"pattern": "solid", "color": "#142a2c"},
       "baggy_jeans": {"pattern": "denim", "color": "#293d54"}
     },
-    "detail": "high",
+    "detail": "medium",
     "rig": "game",
     "faceBones": true,
     "faceShapes": true,
