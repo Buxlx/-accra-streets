@@ -185,6 +185,21 @@ bpy.ops.object.mode_set(mode='OBJECT')
 body.select_set(True);rig.select_set(True);bpy.context.view_layer.objects.active=rig
 try:bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 except Exception as e:print("AUTO WEIGHT WARNING",e)
+# Blender's automatic solver can leave small clavicle/finger bones unweighted.
+# Explicitly bind those regions so GLB exporters retain the complete 30-joint rig.
+def bind_region(bone_name, center, radius, fallback_count=14):
+ group=body.vertex_groups.get(bone_name) or body.vertex_groups.new(name=bone_name)
+ origin=Vector(center)
+ distances=[((body.matrix_world @ vertex.co-origin).length,vertex.index) for vertex in body.data.vertices]
+ selected=[index for distance,index in distances if distance<=radius]
+ if len(selected)<fallback_count:
+  selected=[index for distance,index in sorted(distances)[:fallback_count]]
+ if selected: group.add(selected,.72,'REPLACE')
+for side,name in ((-1,"L"),(1,"R")):
+ bind_region("clavicle_"+name,(side*.19,0,1.60),.19)
+ for finger in range(5):
+  fx=side*(.405+finger*.027)
+  bind_region("finger_"+name+"_"+str(finger),(fx,-.05,.92),.075,10)
 # camera and studio lighting
 world=bpy.context.scene.world or bpy.data.worlds.new("World");bpy.context.scene.world=world;world.use_nodes=True
 world.node_tree.nodes["Background"].inputs[0].default_value=(.22,.28,.27,1);world.node_tree.nodes["Background"].inputs[1].default_value=.45
