@@ -20,10 +20,10 @@ The preview loads Three.js from jsDelivr, so an internet connection is required.
 - Shift: sprint
 - Space: jump
 - V: toggle first-/third-person camera
-- E: interact with the trotro stop prompt
+- E: open/close nearby building doors and use nearby street interactions
 - R: toggle a tropical rain shower
 
-The district has looping trotro traffic, a generated rigged vendor character (when `Preview/assets/Accra_Vendor_Amani.glb` has been published), per-NPC skin/clothing material variants, a rare roaming-goat event, and a rare luminous coastal-spirit encounter. Press R for rain. The current browser scene also adds facade balconies, security grilles, shop-sign panels, AC condensers, rain streaks, shutters, drain details, ACES tone mapping, and high-resolution shadows. A GitHub Actions browser smoke test checks module syntax and catches uncaught runtime errors using headless Chromium.
+Enterable buildings now have solid walls and doors, collision-blocked furniture, warm interior lighting, and distinct furnished layouts: family living rooms, corner shops, and repair workshops. Press E at a doorway to enter or leave; doors swing as you pass through. The district has looping trotro traffic, a generated rigged vendor character (when `Preview/assets/Accra_Vendor_Amani.glb` has been published), per-NPC skin/clothing material variants, a rare roaming-goat event, and a rare luminous coastal-spirit encounter. Press R for rain. The current browser scene also adds facade balconies, security grilles, shop-sign panels, AC condensers, rain streaks, shutters, drain details, ACES tone mapping, and high-resolution shadows. A GitHub Actions browser smoke test checks module syntax and catches uncaught runtime errors using headless Chromium.
 - Esc: release the pointer
 
 ## Scope
