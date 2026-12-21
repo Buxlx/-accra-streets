@@ -305,10 +305,14 @@ jobs:
             let killed = false;
             for(let i=0;i<12&&!killed;i++) killed = window.__ACCRA_DEBUG__.companionStrike(0,'Mmoatia');
             const after = window.__ACCRA_DEBUG__.folkloreState();
-            return {kind:target.kind,killed,remaining:after.types.filter(c=>c.kind==='Mmoatia'&&c.alive).length,beforeDefeated:before.player.defeated,afterDefeated:after.player.defeated,loot:after.loot};
+            const companion = window.__ACCRA_DEBUG__.companionCommandState().alliesState[0];
+            return {kind:target.kind,killed,remaining:after.types.filter(c=>c.kind==='Mmoatia'&&c.alive).length,beforeDefeated:before.player.defeated,afterDefeated:after.player.defeated,loot:after.loot,bond:companion.bond};
           });
-          if(allyFinisher.error||!allyFinisher.killed||allyFinisher.afterDefeated!==allyFinisher.beforeDefeated+1||allyFinisher.loot<1) throw new Error('Conquered ally could not finish a hostile and create a loot drop: '+JSON.stringify(allyFinisher));
+          if(allyFinisher.error||!allyFinisher.killed||allyFinisher.afterDefeated!==allyFinisher.beforeDefeated+1||allyFinisher.loot<1||allyFinisher.bond.xp<15||allyFinisher.bond.kills<1) throw new Error('Conquered ally could not finish a hostile and create a loot drop: '+JSON.stringify(allyFinisher));
           console.log('PASS: conquered ally can finish a hostile, count the defeat and drop collectible essence');
+          const savedBond = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').companionBonds||{});
+          if(!Object.values(savedBond).some(b=>b.xp>=15&&b.kills>=1)) throw new Error('Companion bond experience and kill record did not persist: '+JSON.stringify(savedBond));
+          console.log('PASS: spirit companion gains persistent bond XP and kill progression');
           console.log('PASS: weakened Mmoatia can be conquered, becomes a persistent visible follower and joins companion AI');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
