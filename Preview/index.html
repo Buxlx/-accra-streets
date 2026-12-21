@@ -271,22 +271,26 @@ async function spawnCrowd(){
 }
 async function selectAvatar(index){
  selectedAvatarPreset=index;
+ const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='LOADING CHARACTER…';
  try{
   const gltf=await getAvatarTemplate(index);
   installCharacter(gltf,avatarAssetLabels[index],index);
   document.getElementById('avatar-customizer').style.display='none';
- }catch(error){console.warn('Avatar GLB unavailable:',avatarAssetPaths[index],error);say('That avatar is not ready yet.');}
+  return true;
+ }catch(error){console.warn('Avatar GLB unavailable:',avatarAssetPaths[index],error);say('That avatar is not ready yet.');return false;}
+ finally{enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
 }
 async function preloadAvatarAssets(){
  try{
   const first=await getAvatarTemplate(selectedAvatarPreset);
   installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
+  const enter=document.getElementById('enter');enter.disabled=false;enter.textContent='ENTER DISTRICT';
   await spawnCrowd();
  }catch(error){
   console.warn('Ara3D preset GLBs unavailable; loading bundled fallback.',error);
   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
   catch(e){try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani fallback',0);}catch(err){console.warn('Using procedural fallback player.',err);}}
- }
+ }finally{const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
 }
 function installAraCharacter(character,label='Ara custom avatar',index=4){
  if(playerMixer)playerMixer.stopAllAction();
@@ -378,7 +382,8 @@ function recolorHero(index){
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
 document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
-document.getElementById('enter').onclick=()=>{if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+document.getElementById('enter').disabled=true;document.getElementById('enter').textContent='LOADING CHARACTER…';
+document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
 preloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
