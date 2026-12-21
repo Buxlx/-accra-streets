@@ -57,7 +57,7 @@ jobs:
           const page = await browser.newPage({viewport:{width:1440,height:900}});
           const errors = [];
           page.on('pageerror', e => errors.push(e.message));
-          await page.goto('http://127.0.0.1:8000/Preview/', {waitUntil:'networkidle',timeout:60000});
+          await page.goto('http://127.0.0.1:8000/Preview/?smoke=1', {waitUntil:'networkidle',timeout:60000});
           await page.waitForSelector('canvas', {timeout:30000});
           await page.locator('#avatar-picks [data-avatar="1"]').click();
           await page.locator('#enter').click();
