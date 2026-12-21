@@ -180,7 +180,16 @@ let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthored
 function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
 async function getAvatarTemplate(index){
  if(avatarCache[index])return avatarCache[index];
- if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(g=>{avatarCache[index]=g;return g;});
+ if(!avatarLoadPromises[index])avatarLoadPromises[index]=(async()=>{
+  // The four named preset exports are optional. Always fall back to the bundled
+  // 13 MB high-detail skinned human instead of leaving the selector broken.
+  try{return await loadCharacterGLB(avatarAssetPaths[index]);}
+  catch(presetError){
+   console.warn('Preset export missing; using high-detail base character:',avatarAssetPaths[index],presetError);
+   if(!avatarLoadPromises.highDetail)avatarLoadPromises.highDetail=loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');
+   return await avatarLoadPromises.highDetail;
+  }
+ })().then(g=>{avatarCache[index]=g;return g;});
  return avatarLoadPromises[index];
 }
 function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind));}
@@ -192,6 +201,7 @@ function installCharacter(gltf,assetName){
  const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=Math.PI;hero.position.set(0,0,0);hero.scale.setScalar(1);
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);
+ recolorHero(selectedAvatarPreset);
  playerRigBones={};hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
  playerMixer=new THREE.AnimationMixer(hero);playerLegs=null;playerUsesAraRuntime=false;
  const walkClip=getClip(gltf,'walk'),runClip=getClip(gltf,'run'),idleClip=getClip(gltf,'idle');
@@ -290,7 +300,21 @@ for(let i=0;i<6;i++){const x=-45+i*7.8; cyl(x,.45,7.2,.42,.42,.75,mat(0x9a6440),
 box(0,.03,10.8,150,.12,.3,dark,false);for(let x=-70;x<70;x+=2.2)box(x,.1,10.8,.12,.16,.4,metal,false);
 // player capsule and camera
 const player=makeHuman(mat(0x754b37),weathered(0x354f5a),2);const playerFallbackChildren=[...player.children];player.visible=false;scene.add(player);player.position.set(-4,0,3);let playerRigBones=null;let playerAvatarReady=false;let activePlayerAnim='Idle';let playerGaitTime=0;let forcedPlayerMotion=null;let playerGaitBlend=0;let playerAnimationClips=[];let selectedAvatarPreset=0;let heroAvatarMesh=null;const avatarLooks=[{skin:0x754b37,cloth:0x245b56,trousers:0x292b2b,hair:0x100d0b,height:1,width:1},{skin:0x9b674b,cloth:0x465c78,trousers:0x30343b,hair:0x24160f,height:1.035,width:.96},{skin:0x593c30,cloth:0x8b4f3d,trousers:0x3c3530,hair:0x100d0b,height:.985,width:1.055},{skin:0xb47d5d,cloth:0x526d4c,trousers:0x4a4540,hair:0x1b120e,height:1,width:1.08}];
-function recolorHero(index){if(!heroAvatarMesh)return;const look=avatarLooks[index];heroAvatarMesh.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;if(n.includes('skin -'))m.color.setHex(look.skin);else if(n.includes('skin highlights'))m.color.setHex(new THREE.Color(look.skin).multiplyScalar(1.22));else if(n.includes('cloth - indigo'))m.color.setHex(look.cloth);else if(n.includes('trousers'))m.color.setHex(look.trousers);else if(n.includes('hair -'))m.color.setHex(look.hair);}});heroAvatarMesh.scale.set(look.width,look.height,look.width);}
+function recolorHero(index){
+ if(!heroAvatarMesh)return;const look=avatarLooks[index]||avatarLooks[0];
+ heroAvatarMesh.traverse(o=>{if(!o.isMesh||!o.material)return;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;
+   if(n.includes('skin')||n.includes('body')||n.includes('face'))m.color.setHex(look.skin);
+   else if(n.includes('hair')||n.includes('brow'))m.color.setHex(look.hair);
+   else if(n.includes('shirt')||n.includes('cloth')||n.includes('top')||n.includes('jacket'))m.color.setHex(look.cloth);
+   else if(n.includes('trouser')||n.includes('pant')||n.includes('jean'))m.color.setHex(look.trousers);
+   else if(n.includes('skin -'))m.color.setHex(look.skin);
+   else if(n.includes('skin highlights'))m.color.set(new THREE.Color(look.skin).multiplyScalar(1.22));
+  }
+ });
+ heroAvatarMesh.scale.set(look.width,look.height,look.width);
+}
 
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
