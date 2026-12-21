@@ -5,6 +5,9 @@ on:
   push:
     paths:
       - "Database/**"
+      - "Source/**"
+      - "Config/**"
+      - "AccraStreets.uproject"
       - "Tools/validation/**"
       - ".github/workflows/validate-world-data.yml"
   pull_request:
