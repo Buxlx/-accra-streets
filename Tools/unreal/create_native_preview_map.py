@@ -13,6 +13,9 @@ unreal.EditorAssetLibrary.make_directory(CHARACTER_DIR)
 source_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "Content", "Characters"))
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 shared_skeleton = None
+existing_streetwear = unreal.load_asset(CHARACTER_DIR + "/Accra_Player_Streetwear_High")
+if existing_streetwear:
+    shared_skeleton = existing_streetwear.get_editor_property("skeleton")
 for filename in (
     "Accra_Player_Streetwear_High.fbx",
     "Accra_Player_Campus_High.fbx",
