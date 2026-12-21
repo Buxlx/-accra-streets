@@ -120,7 +120,9 @@ ld=bpy.data.lights.new("L_Props_Key","AREA");ld.energy=2200;ld.size=9
 lo=bpy.data.objects.new("L_Props_Key",ld);bpy.context.collection.objects.link(lo);lo.location=(2,-5,9)
 cd=bpy.data.cameras.new("CAM_Street_Props");cam=bpy.data.objects.new("CAM_Street_Props",cd);bpy.context.collection.objects.link(cam)
 cam.location=(12,-17,10);direction=Vector((1,0,1))-Vector(cam.location);cam.rotation_euler=direction.to_track_quat("-Z","Y").to_euler();cd.lens=48
-scene=bpy.context.scene;scene.camera=cam;scene.render.engine="BLENDER_EEVEE";scene.eevee.taa_render_samples=24
+scene=bpy.context.scene;scene.camera=cam;scene.render.engine="CYCLES";scene.cycles.samples=16
+scene.cycles.device='CPU'
+scene.cycles.use_denoising=True
 scene.render.resolution_x=1440;scene.render.resolution_y=900;scene.render.image_settings.file_format="PNG"
 scene.render.filepath=os.path.join(OUT,"Accra_Street_Dressing_Preview.png");scene.view_settings.view_transform="AgX"
 bpy.ops.render.render(write_still=True)
