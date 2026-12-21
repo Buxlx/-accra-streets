@@ -2,51 +2,45 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "AccraStreetsPreviewWorld.generated.h"
+#include "AccraFolkloreCreature.generated.h"
 
-class UStaticMesh;
 class UStaticMeshComponent;
-class UMaterialInterface;
-class UTextRenderComponent;
-class USceneComponent;
+class UPointLightComponent;
+class AAccraStreetsCharacter;
+
+UENUM(BlueprintType)
+enum class EAccraSpiritKind : uint8 { Mmoatia, Adze, Sasabonsam };
 
 UCLASS()
-class ACCRASTREETS_API AAccraStreetsPreviewWorld : public AActor
+class ACCRASTREETS_API AAccraFolkloreCreature : public AActor
 {
     GENERATED_BODY()
-
 public:
-    AAccraStreetsPreviewWorld();
-
+    AAccraFolkloreCreature();
+    virtual void Tick(float DeltaSeconds) override;
+    void Configure(EAccraSpiritKind Kind);
+    bool ReceiveSpiritStrike(float Damage, AAccraStreetsCharacter* Attacker);
+    bool TryBind(AAccraStreetsCharacter* Binder);
+    bool IsDefeated() const { return bDefeated; }
+    bool IsBound() const { return bBound; }
+    FString GetSpiritName() const;
 protected:
     virtual void BeginPlay() override;
-
 private:
-    UPROPERTY()
-    TObjectPtr<USceneComponent> SceneRoot;
-
-    UPROPERTY()
-    TObjectPtr<UStaticMesh> CubeMesh;
-
-    UPROPERTY()
-    TObjectPtr<UStaticMesh> CylinderMesh;
-
-    UPROPERTY()
-    TObjectPtr<UStaticMesh> SphereMesh;
-
-    UPROPERTY()
-    TObjectPtr<UStaticMesh> ConeMesh;
-
-    UPROPERTY()
-    TObjectPtr<UMaterialInterface> BaseMaterial;
-
-    UStaticMeshComponent* AddBlock(const FVector& Location, const FVector& Scale, const FLinearColor& Color, bool bCollision = true);
-    void AddWindow(const FVector& Location, const FVector& Scale, const FLinearColor& Color);
-    void AddBuilding(float X, float Y, float Width, float Depth, float Height, const FLinearColor& Facade, const FString& Sign);
-    void AddPalm(float X, float Y, float Height);
-    void AddStreetLight(float X, float Y);
-    void AddVehicle(float X, float Y, const FLinearColor& Paint);
-    void AddSign(float X, float Y, float Z, const FString& Text, const FColor& Color);
-    void BuildStreet();
-    void BuildLighting();
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> SceneRoot;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoreMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> AuraMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> SpiritLight;
+    EAccraSpiritKind SpiritKind = EAccraSpiritKind::Mmoatia;
+    float Health = 55.0f;
+    float MaxHealth = 55.0f;
+    float MoveSpeed = 180.0f;
+    float AttackDamage = 7.0f;
+    float AttackRange = 165.0f;
+    float AttackCooldown = 0.0f;
+    float CompanionAttackCooldown = 0.0f;
+    float WanderPhase = 0.0f;
+    FVector HomeLocation = FVector::ZeroVector;
+    bool bDefeated = false;
+    bool bBound = false;
 };

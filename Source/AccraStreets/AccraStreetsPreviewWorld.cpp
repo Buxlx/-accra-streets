@@ -1,5 +1,6 @@
 #include "AccraStreetsPreviewWorld.h"
 #include "AccraFolkloreCreature.h"
+#include "AccraSpiritEssence.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -15,6 +16,7 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Engine/Engine.h"
 
 AAccraStreetsPreviewWorld::AAccraStreetsPreviewWorld()
 {
@@ -220,20 +222,20 @@ void AAccraStreetsPreviewWorld::BuildLighting()
     UWorld* World = GetWorld();
     if (!World) return;
 
-    ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.0f, 0.0f, 3000.0f), FRotator(-42.0f, -32.0f, 0.0f));
-    if (Sun)
+    SunLight = World->SpawnActor<ADirectionalLight>(FVector(0.0f, 0.0f, 3000.0f), FRotator(-42.0f, -32.0f, 0.0f));
+    if (SunLight)
     {
-        Sun->GetLightComponent()->SetIntensity(8.0f);
-        Sun->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.82f, 0.66f));
+        SunLight->GetLightComponent()->SetIntensity(8.0f);
+        SunLight->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.82f, 0.66f));
     }
 
-    ASkyLight* Ambient = World->SpawnActor<ASkyLight>();
-    if (Ambient)
+    AmbientLight = World->SpawnActor<ASkyLight>();
+    if (AmbientLight)
     {
-        Ambient->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-        Ambient->GetLightComponent()->SetIntensity(1.1f);
-        Ambient->GetLightComponent()->SetLightColor(FLinearColor(0.64f, 0.72f, 0.78f));
-        Ambient->GetLightComponent()->RecaptureSky();
+        AmbientLight->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        AmbientLight->GetLightComponent()->SetIntensity(1.1f);
+        AmbientLight->GetLightComponent()->SetLightColor(FLinearColor(0.64f, 0.72f, 0.78f));
+        AmbientLight->GetLightComponent()->RecaptureSky();
     }
 
     AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>();
@@ -243,4 +245,13 @@ void AAccraStreetsPreviewWorld::BuildLighting()
         Fog->GetComponent()->SetFogHeightFalloff(0.22f);
         Fog->GetComponent()->SetFogInscatteringColor(FLinearColor(0.55f, 0.48f, 0.40f));
     }
+}
+
+void AAccraStreetsPreviewWorld::ToggleDayNight()
+{
+    bNight = !bNight;
+    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : 8.0f);
+    if (AmbientLight) AmbientLight->GetLightComponent()->SetIntensity(bNight ? 0.24f : 1.1f);
+    for (APointLight* Glow : StreetGlows) if (Glow) Glow->GetLightComponent()->SetIntensity(bNight ? 2800.0f : 0.0f);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, bNight ? FColor::Cyan : FColor::Yellow, bNight ? TEXT("NIGHT FALLS · Spirits awaken") : TEXT("DAYLIGHT RETURNS"));
 }

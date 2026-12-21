@@ -1,5 +1,6 @@
 #include "AccraFolkloreCreature.h"
 #include "AccraStreetsCharacter.h"
+#include "AccraSpiritEssence.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -128,6 +129,7 @@ bool AAccraFolkloreCreature::ReceiveSpiritStrike(float Damage, AAccraStreetsChar
     if (Health <= 0.0f)
     {
         bDefeated = true;
+        if (GetWorld()) GetWorld()->SpawnActor<AAccraSpiritEssence>(GetActorLocation() + FVector(0.0f, 0.0f, 45.0f), FRotator::ZeroRotator);
         SetActorHiddenInGame(true);
         SetActorTickEnabled(false);
         if (Attacker) Attacker->AwardFolkloreDefeat(SpiritKind == EAccraSpiritKind::Sasabonsam ? 150 : SpiritKind == EAccraSpiritKind::Adze ? 75 : 35);

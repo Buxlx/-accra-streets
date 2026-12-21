@@ -4,6 +4,8 @@
 #include "AccraInteractionComponent.h"
 #include "AccraRideableVehicle.h"
 #include "AccraFolkloreCreature.h"
+#include "AccraSpiritEssence.h"
+#include "AccraStreetsPreviewWorld.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
 
@@ -104,6 +106,13 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!HasAuthority()) return;
+    DodgeCooldown = FMath::Max(0.0f, DodgeCooldown - DeltaSeconds);
+    DodgeInvulnerability = FMath::Max(0.0f, DodgeInvulnerability - DeltaSeconds);
+    if (GEngine)
+    {
+        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  XP %d  |  ESSENCE %d  |  ALLIES %d"), CurrentHealth, CurrentStamina, FolkloreXP, SpiritEssence, BoundSpirits.Num());
+        GEngine->AddOnScreenDebugMessage(-710, 0.0f, FColor::White, Hud);
+    }
 
     if (bIsInVehicle && !CurrentVehicle.IsValid())
     {
@@ -148,6 +157,7 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &AAccraStreetsCharacter::AttackNearestSpirit);
     PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &AAccraStreetsCharacter::BindNearestSpirit);
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AAccraStreetsCharacter::DodgeSpiritAttack);
+    PlayerInputComponent->BindKey(EKeys::N, IE_Pressed, this, &AAccraStreetsCharacter::ToggleDistrictLighting);
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
@@ -227,6 +237,19 @@ void AAccraStreetsCharacter::AwardFolkloreDefeat(int32 XP)
     FolkloreXP += XP;
     ++DefeatedSpirits;
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.4f, FColor::Green, FString::Printf(TEXT("+%d XP · %d spirits conquered"), XP, DefeatedSpirits));
+}
+
+void AAccraStreetsCharacter::ToggleDistrictLighting()
+{
+    for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleDayNight(); break; }
+}
+
+void AAccraStreetsCharacter::CollectSpiritEssence()
+{
+    ++SpiritEssence;
+    CurrentHealth = FMath::Min(MaxHealth, CurrentHealth + 12.0f);
+    CurrentStamina = FMath::Min(MaxStamina, CurrentStamina + 35.0f);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan, TEXT("SPIRIT ESSENCE +1 · Health and stamina restored"));
 }
 
 void AAccraStreetsCharacter::AwardBoundSpirit(AAccraFolkloreCreature* Spirit)
