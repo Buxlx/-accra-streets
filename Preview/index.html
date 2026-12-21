@@ -369,14 +369,54 @@ function finishCourierQuest(){
  say('DELIVERY COMPLETE · +60 XP · ₵20 · +25 stamina. The neighbourhood remembers a reliable courier.');
  return true;
 }
+
+// Clickable conversation panel: choices are real game actions, not decorative prompts.
+const conversationPanel=document.createElement('section');
+conversationPanel.id='accra-conversation';
+conversationPanel.setAttribute('aria-live','polite');
+Object.assign(conversationPanel.style,{position:'fixed',left:'50%',bottom:'8%',transform:'translateX(-50%)',width:'min(460px,calc(100vw - 32px))',padding:'18px',background:'linear-gradient(145deg,rgba(7,17,19,.97),rgba(27,28,24,.96))',border:'1px solid rgba(230,184,116,.62)',borderRadius:'12px',boxShadow:'0 18px 60px #0009',color:'#f6eddf',font:'13px/1.5 Arial,sans-serif',zIndex:'60',display:'none',pointerEvents:'auto',backdropFilter:'blur(12px)'});
+conversationPanel.innerHTML='<div id="accra-conversation-role" style="font-size:9px;letter-spacing:.22em;color:#e8bd7c;font-weight:800;margin-bottom:7px">NEIGHBOURHOOD</div><div id="accra-conversation-line" style="font-size:16px;font-weight:650;margin-bottom:14px"></div><div id="accra-conversation-options" style="display:grid;gap:8px"></div><div style="margin-top:10px;font-size:9px;color:#a99e8e">CLICK A RESPONSE · ESC TO CLOSE</div>';
+document.body.appendChild(conversationPanel);
+let activeConversationNpc=-1;
+function closeConversation(){conversationPanel.style.display='none';activeConversationNpc=-1;}
+function showConversation(index,line,choices){
+ activeConversationNpc=index;
+ document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase();
+ document.getElementById('accra-conversation-line').textContent=line;
+ const box=document.getElementById('accra-conversation-options');box.replaceChildren();
+ choices.forEach((choice,i)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=(i+1)+'.  '+choice.label;
+  Object.assign(button.style,{textAlign:'left',padding:'11px 13px',border:'1px solid rgba(225,173,104,.35)',borderRadius:'7px',background:'rgba(255,255,255,.055)',color:'#f8ead4',font:'600 12px Arial,sans-serif',cursor:'pointer',transition:'background .15s,border-color .15s'});
+  button.addEventListener('mouseenter',()=>{button.style.background='rgba(214,155,81,.2)';button.style.borderColor='#e8bd7c';});
+  button.addEventListener('mouseleave',()=>{button.style.background='rgba(255,255,255,.055)';button.style.borderColor='rgba(225,173,104,.35)';});
+  button.addEventListener('click',()=>{choice.action();if(choice.close!==false)closeConversation();});
+  box.appendChild(button);
+ });
+ conversationPanel.style.display='block';
+}
 function talkToPedestrian(index){
  const p=pedestrians[index];if(!p)return;
- if(courierQuest.status==='available'){beginCourierQuest(index);return;}
- if(courierQuest.status==='carrying'){
-  say(index===courierQuest.giver?'The parcel is still sealed. Take it to the gold beacon by the trotro stop.': 'I heard someone needs a parcel delivered. The trotro stop is marked in gold.');
-  return;
+ const role=npcRoles[index%npcRoles.length];
+ if(courierQuest.status==='available'){
+  showConversation(index,'Could you help me get a sealed parcel to the trotro stop? I can pay you when it gets there.',[
+   {label:'Accept the delivery · Earn 60 XP + ₵20',action:()=>beginCourierQuest(index)},
+   {label:'Ask what is happening nearby',action:()=>say('The market is lively, the workshop is busy, and trotro drivers are calling for passengers.')},
+   {label:'Not right now',action:()=>say('No pressure. I will be around if you change your mind.')}
+  ]);return;
  }
- say(npcDialogue[index%npcDialogue.length][Math.floor(clock.elapsedTime/5)%2]+' ('+npcRoles[index%npcRoles.length]+')');
+ if(courierQuest.status==='carrying'){
+  showConversation(index,index===courierQuest.giver?'You still have my parcel. The gold beacon marks the trotro stop.':'You are carrying a delivery? The trotro stop is just ahead. I would hurry before traffic builds.',[
+   {label:'Ask for directions',action:()=>say('Head for the gold beacon near the trotro stop. Press E when you arrive.')},
+   {label:'I am on my way',action:()=>say('Safe journey. Keep the parcel close.')},
+   {label:'Leave conversation',action:()=>{}}
+  ]);return;
+ }
+ const line=npcDialogue[index%npcDialogue.length][Math.floor(clock.elapsedTime/5)%2];
+ showConversation(index,line+' What would you like to do?',[
+  {label:'Ask about the neighbourhood',action:()=>say('The market, coast and residential streets all have their own rhythm. Walk around and talk to people.')},
+  {label:role==='market trader'?'Ask what is fresh today':'Ask about their day',action:()=>say(npcDialogue[(index+1)%npcDialogue.length][0])},
+  {label:'Wish them well',action:()=>say('You exchange a friendly greeting and continue on your way.')}
+ ]);
 }
 const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
@@ -670,7 +710,7 @@ document.getElementById('enter').onclick=()=>{if(document.getElementById('enter'
 preloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!keys.Space)jumpBuffer=.14;keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyN'){nightMode=!nightMode;say(nightMode?'Night falls over the district':'Daylight returns to the coast')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&conversationPanel.style.display==='block'){closeConversation();return;}if(e.code==='Space'&&!keys.Space)jumpBuffer=.14;keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyN'){nightMode=!nightMode;say(nightMode?'Night falls over the district':'Daylight returns to the coast')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
  const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.25);
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
  const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
