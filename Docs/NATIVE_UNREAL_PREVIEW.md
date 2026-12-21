@@ -62,7 +62,7 @@ The Unreal project now includes an Android ARM64 packaging target and touch inpu
 2. In Unreal's Android settings, install the engine-matched Android SDK, NDK and JDK using the Turnkey setup flow. Do not substitute a random system NDK; Unreal 5.8 expects its supported toolchain.
 3. Install Visual Studio 2022 with the C++ game-development workload and Windows SDK.
 4. Extract the project ZIP to a writable Windows folder and run `Tools/unreal/build_android_preview_windows.bat`.
-5. The script first builds the editor target and runs the map/avatar import script, then cooks and packages the Android ARM64 Development build into `Build/Android`.
+5. The script first runs Unreal Turnkey to verify the matching Android SDK, NDK and JDK. It stops with a specific setup message if they are missing. It then builds the editor target and runs the map/avatar import script, before cooking and packaging the Android ARM64 Development build into `Build/Android`.
 6. Copy the resulting APK to the phone and install it. Android may ask you to allow installation from the file manager used to open it.
 
 ### Native phone controls
