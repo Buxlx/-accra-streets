@@ -54,8 +54,7 @@ jobs:
               workshop-mechanic) label=Workshop ;;
               footballer) label=Football ;;
             esac
-            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats fbx --out "Exports/Characters/$label-High"
-            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb,fbx --out "Exports/Characters/$label-High"
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail medium --animations idle,walk --formats glb --out "Exports/Characters/$label-Crowd"
           done
           copy_glb() {
