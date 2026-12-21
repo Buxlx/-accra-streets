@@ -1,0 +1,139 @@
+"""Accra Streets procedural character foundry.
+Creates a detailed, textured, rigged vendor NPC without paid generation APIs.
+Run with Blender 4.2+: blender --background --python Tools/blender/generate_vendor_character.py
+"""
+import bpy, math, os, random
+from mathutils import Vector
+random.seed(41)
+ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
+OUT=os.path.join(ROOT,"Exports"); os.makedirs(OUT,exist_ok=True)
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+def material(name,color,rough=.72,metal=0):
+ m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
+ p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Roughness"].default_value=rough; p.inputs["Metallic"].default_value=metal
+ if name.startswith("Skin"):
+  p.inputs["Subsurface Weight"].default_value=.08
+ return m
+skin=material("Skin - deep warm umber",(0.20,.075,.035),.48)
+skinlight=material("Skin highlights",(0.29,.12,.065),.52)
+shirt=material("Cloth - indigo teal",(0.025,.17,.16),.88)
+shirttrim=material("Cloth seams",(0.65,.43,.20),.8)
+trouser=material("Trousers - charcoal",(0.055,.065,.06),.9)
+shoe=material("Leather sandals",(0.12,.065,.035),.8)
+hair=material("Hair - tightly curled black",(0.012,.009,.008),.92)
+white=material("Eye whites",(.72,.63,.49),.45); iris=material("Dark iris",(.035,.018,.012),.35)
+def uv(name,loc,scale,mat,seg=32,rings=20):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,radius=1,location=loc)
+ o=bpy.context.object;o.name=name;o.scale=scale;o.data.materials.append(mat)
+ bpy.ops.object.shade_smooth();return o
+def capsule(name,a,b,r,mat,r2=None):
+ a,b=Vector(a),Vector(b);d=b-a
+ bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=r,radius2=r if r2 is None else r2,depth=d.length,location=(a+b)/2)
+ o=bpy.context.object;o.name=name;o.rotation_mode='QUATERNION';o.rotation_quaternion=d.to_track_quat('Z','Y');o.data.materials.append(mat)
+ bevel=o.modifiers.new("Soft anatomical edges","BEVEL");bevel.width=.035;bevel.segments=3
+ o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+ bpy.ops.object.shade_smooth();return o
+parts=[]
+# body anatomy, dimensions in metres, feet at z=0
+parts.append(uv("Pelvis",(0,0,1.02),(.22,.14,.20),trouser))
+parts.append(uv("Torso",(0,0,1.39),(.31,.18,.39),shirt))
+parts.append(uv("Chest",(0,-.006,1.57),(.34,.19,.22),shirt))
+parts.append(capsule("Neck",(0,0,1.68),(0,0,1.82),.085,skin))
+# head, jaw and facial structure
+parts.append(uv("Head",(0,-.012,2.00),(.19,.17,.245),skin,48,32))
+parts.append(uv("Jaw",(0,-.015,1.88),(.15,.15,.12),skin))
+parts.append(uv("Nose",(0,-.178,1.99),(.045,.065,.075),skinlight,24,16))
+parts.append(uv("Mouth",(0,-.169,1.89),(.055,.018,.014),material("Lips",(.105,.025,.018),.55),24,12))
+for side in (-1,1):
+ x=side*.078
+ parts.append(uv("Ear",(side*.184,0,2.00),(.038,.055,.075),skin))
+ parts.append(uv("EyeSocket",(x,-.155,2.045),(.048,.025,.035),hair,24,16))
+ parts.append(uv("Eye",(x,-.176,2.045),(.031,.012,.019),white,24,16))
+ parts.append(uv("Iris",(x,-.187,2.045),(.012,.007,.013),iris,20,12))
+ parts.append(capsule("Eyebrow",(x-side*.035,-.169,2.09),(x+side*.035,-.169,2.10),.012,hair))
+# tightly curled hair cap and short curl clusters
+parts.append(uv("HairCap",(0,.006,2.17),(.197,.178,.115),hair,40,24))
+for i in range(44):
+ a=random.random()*math.tau; z=random.uniform(2.13,2.24); rr=math.sqrt(random.random())
+ x=.19*rr*math.cos(a); y=.17*rr*math.sin(a)
+ parts.append(uv("HairCurl",(x,y,z),(.025,.024,.022),hair,10,8))
+# arms with shoulder, upper arm, elbow, forearm and hands
+for side in (-1,1):
+ x=side
+ parts.append(uv("Shoulder",(x*.30,0,1.59),(.13,.14,.14),shirt))
+ parts.append(capsule("UpperArm",(x*.34,0,1.55),(x*.43,-.005,1.27),.085,skin,.067))
+ parts.append(uv("Elbow",(x*.43,-.005,1.27),(.07,.07,.07),skin))
+ parts.append(capsule("Forearm",(x*.43,-.005,1.27),(x*.46,-.035,1.02),.064,skin,.048))
+ parts.append(uv("Palm",(x*.46,-.045,.98),(.07,.045,.075),skin))
+ for f in range(4):
+  fx=x*(.415+f*.03)
+  parts.append(capsule("Finger",(fx,-.05,.96),(fx,-.055,.88+abs(1.5-f)*.008),.012,skin,.009))
+ parts.append(capsule("Thumb",(x*.40,-.07,.99),(x*.37,-.075,.92),.018,skin,.012))
+ # trousers and articulated legs
+ parts.append(capsule("Thigh",(x*.115,0,1.02),(x*.13,0,.58),.115,trouser,.085))
+ parts.append(uv("Knee",(x*.13,-.004,.57),(.085,.09,.09),trouser))
+ parts.append(capsule("Shin",(x*.13,0,.55),(x*.14,-.015,.14),.072,trouser,.052))
+ parts.append(uv("Foot",(x*.14,-.065,.105),(.085,.16,.045),shoe))
+ parts.append(uv("SandalStrap",(x*.14,-.11,.14),(.075,.035,.018),shirttrim,20,12))
+# shirt collar, buttons, pocket and sleeve cuffs
+parts.append(uv("CollarL",(-.055,-.15,1.69),(.07,.025,.045),shirttrim))
+parts.append(uv("CollarR",(.055,-.15,1.69),(.07,.025,.045),shirttrim))
+for z in (1.59,1.48,1.37,1.26):
+ parts.append(uv("ShirtButton",(0,-.194,z),(.012,.008,.012),shirttrim,12,8))
+parts.append(uv("ChestPocket",(.19,-.173,1.48),(.065,.012,.075),shirttrim,20,12))
+# bracelets
+for side in (-1,1):
+ bpy.ops.mesh.primitive_torus_add(major_segments=24,minor_segments=8,location=(side*.46,-.035,1.05),major_radius=.052,minor_radius=.008)
+ o=bpy.context.object;o.name="Woven wrist bracelet";o.data.materials.append(shirttrim);parts.append(o)
+# Join character meshes for clean single mesh export, retaining material slots
+bpy.ops.object.select_all(action='DESELECT')
+for o in parts:o.select_set(True)
+bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join()
+body=bpy.context.object;body.name="SK_Vendor_Amani_Body"
+# Add humanoid skeleton and automatic weights
+arm=bpy.data.armatures.new("Vendor_Humanoid_Rig");rig=bpy.data.objects.new("SK_Vendor_Amani_Rig",arm);bpy.context.collection.objects.link(rig);rig.show_in_front=True
+bpy.context.view_layer.objects.active=rig;rig.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+def bone(name,head,tail,parent=None):
+ b=arm.edit_bones.new(name);b.head=head;b.tail=tail
+ if parent:b.parent=arm.edit_bones[parent]
+ return b
+bone("root",(0,0,.05),(0,0,.25));bone("pelvis",(0,0,.95),(0,0,1.15),"root")
+bone("spine_01",(0,0,1.15),(0,0,1.42),"pelvis");bone("spine_02",(0,0,1.42),(0,0,1.65),"spine_01")
+bone("neck",(0,0,1.65),(0,0,1.82),"spine_02");bone("head",(0,0,1.82),(0,0,2.16),"neck")
+for s,n in ((-1,"L"),(1,"R")):
+ bone("upperarm_"+n,(s*.25,0,1.59),(s*.43,0,1.27),"spine_02")
+ bone("lowerarm_"+n,(s*.43,0,1.27),(s*.46,0,1.02),"upperarm_"+n)
+ bone("hand_"+n,(s*.46,0,1.02),(s*.46,0,.90),"lowerarm_"+n)
+ bone("thigh_"+n,(s*.11,0,1.03),(s*.13,0,.57),"pelvis")
+ bone("calf_"+n,(s*.13,0,.57),(s*.14,0,.14),"thigh_"+n)
+ bone("foot_"+n,(s*.14,0,.14),(s*.14,-.16,.10),"calf_"+n)
+bpy.ops.object.mode_set(mode='OBJECT')
+# Skin with automatic weights; if Blender's solver fails, retain rig + mesh as separate objects.
+body.select_set(True);rig.select_set(True);bpy.context.view_layer.objects.active=rig
+try:bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+except Exception as e:print("AUTO WEIGHT WARNING",e)
+# camera and studio lighting
+world=bpy.context.scene.world or bpy.data.worlds.new("World");bpy.context.scene.world=world;world.use_nodes=True
+world.node_tree.nodes["Background"].inputs[0].default_value=(.22,.28,.27,1);world.node_tree.nodes["Background"].inputs[1].default_value=.45
+def area(name,loc,power,size,color,target):
+ d=bpy.data.lights.new(name,"AREA");d.energy=power;d.shape='DISK';d.size=size;d.color=color
+ o=bpy.data.objects.new(name,d);bpy.context.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
+area("Large soft key",(3,-5,4),520,4,(1,.78,.60),(0,0,1))
+area("Cool fill",(-3,-3,2.5),300,3,(.55,.75,1),(0,0,1))
+area("Hair rim",(1,2,3.5),650,2,(1,.55,.28),(0,0,1.4))
+bpy.ops.object.camera_add(location=(3,-6,2.2));cam=bpy.context.object;cam.rotation_euler=(Vector((0,0,1.08))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.lens=52
+scene=bpy.context.scene;scene.camera=cam;scene.render.engine='CYCLES';scene.cycles.samples=32
+scene.render.resolution_x=900;scene.render.resolution_y=1100;scene.render.resolution_percentage=100
+scene.view_settings.view_transform='AgX'
+# floor
+floor=material("Studio floor",(.075,.10,.10),.92)
+bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.015));bpy.context.object.data.materials.append(floor)
+# output
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"Vendor_Character_Source.blend"))
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Vendor_Amani.glb"),export_format='GLB',export_apply=True)
+# FBX exporter compatibility across Blender minor versions
+op=bpy.ops.export_scene.fbx; supported={p.identifier for p in op.get_rna_type().properties}
+opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":False,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":False}
+op(**{k:v for k,v in opts.items() if k in supported})
+scene.render.filepath=os.path.join(OUT,"Accra_Vendor_Amani_Preview.png");bpy.ops.render.render(write_still=True)
+print("Generated detailed rigged vendor character")
