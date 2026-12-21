@@ -1,25 +1,55 @@
 @echo off
-setlocal
-set "PROJECT_ROOT=%~dp0..\.."
+setlocal EnableExtensions
+for %%I in ("%~dp0..\..") do set "PROJECT_ROOT=%%~fI"
 
-rem Default to the project's required Unreal Engine 5.8 installation.
-rem Override ACCRA_UE_ROOT if Unreal is installed in a custom location.
+rem Unreal Engine 5.8 is required. Override for a custom installation path.
 if not defined ACCRA_UE_ROOT set "ACCRA_UE_ROOT=C:\Program Files\Epic Games\UE_5.8"
 set "UE_ROOT=%ACCRA_UE_ROOT%"
+set "EDITOR=%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe"
+set "BUILD=%UE_ROOT%\Engine\Build\BatchFiles\Build.bat"
+set "LOG_DIR=%PROJECT_ROOT%\Saved\Logs"
+set "SETUP_SCRIPT=%PROJECT_ROOT%\Tools\unreal\create_native_preview_map.py"
 
-if not exist "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" (
-  echo Unreal Engine 5.8 was not found at:
-  echo %UE_ROOT%
-  echo Set ACCRA_UE_ROOT to your Unreal Engine 5.8 installation folder.
+if not exist "%EDITOR%" (
+  echo [Accra Streets] Unreal Engine 5.8 was not found:
+  echo %EDITOR%
+  echo Set ACCRA_UE_ROOT to the UE_5.8 installation folder.
+  pause
   exit /b 1
 )
+if not exist "%PROJECT_ROOT%\AccraStreets.uproject" (
+  echo [Accra Streets] AccraStreets.uproject is missing from %PROJECT_ROOT%
+  pause
+  exit /b 1
+)
+if not exist "%SETUP_SCRIPT%" (
+  echo [Accra Streets] Native map setup script is missing:
+  echo %SETUP_SCRIPT%
+  pause
+  exit /b 1
+)
+
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 pushd "%PROJECT_ROOT%"
-call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" AccraStreetsEditor Win64 Development "%PROJECT_ROOT%\AccraStreets.uproject" -WaitMutex
+echo [Accra Streets] Building the Unreal Engine 5.8 editor target...
+call "%BUILD%" AccraStreetsEditor Win64 Development "%PROJECT_ROOT%\AccraStreets.uproject" -WaitMutex
 if errorlevel 1 (
-  echo Native Accra Streets editor build failed. Check the compiler output above.
+  echo [Accra Streets] C++ build failed. See the compiler output above.
   popd
+  pause
   exit /b 1
 )
-start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%PROJECT_ROOT%\AccraStreets.uproject" -ExecutePythonScript="%PROJECT_ROOT%\Tools\unreal\create_native_preview_map.py"
+
+echo [Accra Streets] Launching Unreal Editor and generating the native preview map...
+echo [Accra Streets] Setup log: %LOG_DIR%\AccraStreetsNativePreview.log
+"%EDITOR%" "%PROJECT_ROOT%\AccraStreets.uproject" -log -stdout -FullStdOutLogOutput -abslog="%LOG_DIR%\AccraStreetsNativePreview.log" -ExecutePythonScript="%SETUP_SCRIPT%"
+set "EDITOR_EXIT=%ERRORLEVEL%"
+if not "%EDITOR_EXIT%"=="0" (
+  echo [Accra Streets] Unreal Editor exited with code %EDITOR_EXIT%.
+  echo Check %LOG_DIR%\AccraStreetsNativePreview.log for the exact error.
+  popd
+  pause
+  exit /b %EDITOR_EXIT%
+)
 popd
 endlocal
