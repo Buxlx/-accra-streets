@@ -778,7 +778,7 @@ adzeCore.add(adzeOrb);
 for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.12,.018,6,32),new THREE.MeshBasicMaterial({color:0xffb85d,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*1.1,0);adzeCore.add(ring);}
 adzeCore.visible=false;scene.add(adzeCore);
 folkloreCreatures.push({kind:'Adze',mesh:adzeCore,homeX:0,homeZ:0,phase:1.4,hp:90,maxHp:90,attack:10,range:2.0,speed:2.6,alive:true,attackTimer:0,hitFlash:0});
-for(const savedIndex of neighbourhoodSocial.conqueredCreatures){const c=folkloreCreatures[savedIndex];if(c){c.alive=false;c.conquered=true;c.mesh.visible=true;conqueredCompanions.push({creature:c,index:savedIndex,phase:savedIndex*1.73,cooldown:.6});}}
+for(const savedIndex of neighbourhoodSocial.conqueredCreatures){const c=folkloreCreatures[savedIndex];if(c){c.alive=false;c.conquered=true;c.mesh.visible=true;c.mesh.scale.multiplyScalar(.78);conqueredCompanions.push({creature:c,index:savedIndex,phase:savedIndex*1.73,cooldown:.6});}}
  // Living folklore shares territory: defeating a Mmoatia alerts nearby kin.
  const folkloreTerritory={alarm:0,calls:0,lastOrigin:null,responders:0};
  function raiseTerritoryAlarm(x,z){
