@@ -21,6 +21,9 @@ The preview loads Three.js from jsDelivr, so an internet connection is required.
 - Space: jump
 - V: toggle first-/third-person camera
 - E: interact with the trotro stop prompt
+- R: toggle a tropical rain shower
+
+The district also has looping trotro traffic, walking pedestrians and a rare roaming-goat street event.
 - Esc: release the pointer
 
 ## Scope
