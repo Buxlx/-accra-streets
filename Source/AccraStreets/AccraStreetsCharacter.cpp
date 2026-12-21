@@ -189,11 +189,15 @@ void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, F
     const float MobileUI = FMath::Clamp(ViewportSize.Y / 720.0f, 1.0f, 1.65f);
     const float ActionPadWidth = FMath::Clamp(ViewportSize.Y * 0.23f, 180.0f, 280.0f);
     const float ActionPadLeft = ViewportSize.X - ActionPadWidth - 24.0f * MobileUI;
+    const float ActionRow = (NormalizedY - 0.008f) / 0.058f;
+    const int32 ActionIndex = FMath::FloorToInt(ActionRow);
+    const float RowOffset = ActionRow - ActionIndex;
     // Match the visible HUD rectangles exactly; leave both virtual sticks free.
-    if (Location.X < ActionPadLeft || NormalizedY > 0.54f) return;
+    if (Location.X < ActionPadLeft || ActionIndex < 0 || ActionIndex >= 9 || RowOffset > (FMath::Clamp(ViewportSize.Y * 0.05f, 40.0f, 62.0f) / ViewportSize.Y)) return;
+
     MobileActionTouchStarts.Add(static_cast<uint8>(FingerIndex), FVector2D(Location.X, Location.Y));
-    if (NormalizedY >= 0.36f && NormalizedY < 0.45f) HandleJumpPressed();
-    else if (NormalizedY >= 0.45f && NormalizedY < 0.54f) StartSprint();
+    if (ActionIndex == 4) HandleJumpPressed();
+    else if (ActionIndex == 5) StartSprint();
 }
 
 void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, FVector Location)
@@ -211,13 +215,25 @@ void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, 
     GEngine->GameViewport->GetViewportSize(ViewportSize);
     if (ViewportSize.Y <= 0.0f) return;
     const float NormalizedY = StartPosition.Y / ViewportSize.Y;
-    if (NormalizedY >= 0.36f && NormalizedY < 0.45f) { HandleJumpReleased(); return; }
-    if (NormalizedY >= 0.45f && NormalizedY < 0.54f) { StopSprint(); return; }
+    const float ActionRow = (NormalizedY - 0.008f) / 0.058f;
+    const int32 ActionIndex = FMath::FloorToInt(ActionRow);
+    const float RowOffset = ActionRow - ActionIndex;
+    if (ActionIndex < 0 || ActionIndex >= 9 || RowOffset > (FMath::Clamp(ViewportSize.Y * 0.05f, 40.0f, 62.0f) / ViewportSize.Y)) return;
+    if (ActionIndex == 4) { HandleJumpReleased(); return; }
+    if (ActionIndex == 5) { StopSprint(); return; }
     if (Travel > 48.0f) return;
-    if (NormalizedY < 0.09f) TryInteract();
-    else if (NormalizedY < 0.18f) AttackNearestSpirit();
-    else if (NormalizedY < 0.27f) BindNearestSpirit();
-    else DodgeSpiritAttack();
+
+    switch (ActionIndex)
+    {
+        case 0: TryInteract(); break;
+        case 1: AttackNearestSpirit(); break;
+        case 2: BindNearestSpirit(); break;
+        case 3: DodgeSpiritAttack(); break;
+        case 6: ToggleDistrictLighting(); break;
+        case 7: ToggleDistrictRain(); break;
+        case 8: ToggleCameraMode(); break;
+        default: break;
+    }
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
