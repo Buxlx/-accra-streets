@@ -17,6 +17,8 @@ class ACCRASTREETS_API UAccraInteractionComponent : public UActorComponent
 public:
     UAccraInteractionComponent();
 
+    virtual void TickComponent(float DeltaSeconds, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
     UFUNCTION(BlueprintCallable, Category="Accra Streets|Interaction")
     bool RefreshInteractionTarget();
 
