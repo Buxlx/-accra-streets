@@ -301,6 +301,11 @@ void AAccraStreetsCharacter::ToggleDistrictLighting()
     for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleDayNight(); break; }
 }
 
+FText AAccraStreetsCharacter::GetNativeInteractionPrompt() const
+{
+    return Interaction ? Interaction->GetCurrentPrompt() : FText::GetEmpty();
+}
+
 void AAccraStreetsCharacter::AcceptCourierParcel()
 {
     if (bHasCourierParcel) { if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("You already carry the parcel. Find the trotro stop.")); return; }
