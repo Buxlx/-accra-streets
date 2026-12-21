@@ -20,6 +20,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/Engine.h"
+#include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Character.h"
 #include "EngineUtils.h"
@@ -147,16 +148,30 @@ void AAccraStreetsPreviewWorld::AddStreetLight(float X, float Y)
     Lamp->SetupAttachment(SceneRoot);
     Lamp->SetRelativeLocation(FVector(X + 42.0f, Y, 510.0f));
     Lamp->SetRelativeScale3D(FVector(0.22f, 0.22f, 0.10f));
+    if (BaseMaterial)
+    {
+        UMaterialInstanceDynamic* LampMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
+        LampMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.68f, 0.38f));
+        LampMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(1.0f, 0.68f, 0.38f));
+        Lamp->SetMaterial(0, LampMaterial);
+    }
     Lamp->RegisterComponent();
 
-    APointLight* Glow = GetWorld()->SpawnActor<APointLight>(FVector(X + 42.0f, Y, 490.0f), FRotator::ZeroRotator);
-    if (Glow)
+    // Mobile keeps the warm lamp geometry but skips movable point lights;
+    // this avoids a costly per-pixel lighting path on mid-range Android GPUs.
+    const bool bMobilePlatform = FPlatformMisc::GetPlatformName().Equals(TEXT("Android"), ESearchCase::IgnoreCase);
+    if (!bMobilePlatform)
     {
-        StreetGlows.Add(Glow);
-        Glow->GetLightComponent()->SetIntensity(2800.0f);
-        Glow->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.68f, 0.38f));
-        Glow->GetLightComponent()->SetAttenuationRadius(1050.0f);
-        Glow->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        APointLight* Glow = GetWorld()->SpawnActor<APointLight>(FVector(X + 42.0f, Y, 490.0f), FRotator::ZeroRotator);
+        if (Glow)
+        {
+            StreetGlows.Add(Glow);
+            Glow->GetLightComponent()->SetIntensity(2800.0f);
+            Glow->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.68f, 0.38f));
+            Glow->GetLightComponent()->SetAttenuationRadius(1050.0f);
+            Glow->GetLightComponent()->SetCastShadows(false);
+            Glow->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        }
     }
 }
 
