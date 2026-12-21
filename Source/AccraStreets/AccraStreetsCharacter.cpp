@@ -2,6 +2,7 @@
 #include "AccraAvatarVariationComponent.h"
 #include "AccraFootstepSurfaceComponent.h"
 #include "AccraInteractionComponent.h"
+#include "AccraRideableVehicle.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -57,7 +58,14 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (!HasAuthority()) return;
 
-    if (bWantsToSprint && !GetCharacterMovement()->IsCrouching() && CurrentStamina > 0.0f)
+    if (bIsInVehicle && !CurrentVehicle.IsValid())
+    {
+        bIsInVehicle = false;
+        CurrentVehicleExitPoint.Reset();
+        ApplyVehicleOccupancyState();
+    }
+
+    if (!bIsInVehicle && bWantsToSprint && !GetCharacterMovement()->IsCrouching() && CurrentStamina > 0.0f)
     {
         CurrentStamina = FMath::Max(0.0f, CurrentStamina - SprintDrainPerSecond * DeltaSeconds);
         if (CurrentStamina <= 0.0f)
@@ -82,8 +90,9 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &APawn::AddControllerYawInput);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &APawn::AddControllerPitchInput);
 
-    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
-    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &AAccraStreetsCharacter::HandleJumpPressed);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &AAccraStreetsCharacter::HandleJumpReleased);
+    PlayerInputComponent->BindAction(TEXT("ExitVehicle"), IE_Pressed, this, &AAccraStreetsCharacter::ExitVehicle);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Pressed, this, &AAccraStreetsCharacter::StartSprint);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AAccraStreetsCharacter::StopSprint);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCrouch);
@@ -93,21 +102,21 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 
 void AAccraStreetsCharacter::MoveForward(float Value)
 {
-    if (!Controller || FMath::IsNearlyZero(Value)) return;
+    if (bIsInVehicle || !Controller || FMath::IsNearlyZero(Value)) return;
     const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X), Value);
 }
 
 void AAccraStreetsCharacter::MoveRight(float Value)
 {
-    if (!Controller || FMath::IsNearlyZero(Value)) return;
+    if (bIsInVehicle || !Controller || FMath::IsNearlyZero(Value)) return;
     const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), Value);
 }
 
 void AAccraStreetsCharacter::StartSprint()
 {
-    if (CurrentStamina < MinimumSprintStamina || GetCharacterMovement()->IsCrouching()) return;
+    if (bIsInVehicle || CurrentStamina < MinimumSprintStamina || GetCharacterMovement()->IsCrouching()) return;
     bWantsToSprint = true;
     UpdateMovementSpeed();
     if (!HasAuthority()) ServerSetSprinting(true);
@@ -137,11 +146,13 @@ void AAccraStreetsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AAccraStreetsCharacter, bWantsToSprint);
+    DOREPLIFETIME(AAccraStreetsCharacter, bIsInVehicle);
     DOREPLIFETIME_CONDITION(AAccraStreetsCharacter, CurrentStamina, COND_OwnerOnly);
 }
 
 void AAccraStreetsCharacter::ToggleCrouch()
 {
+    if (bIsInVehicle) return;
     if (GetCharacterMovement()->IsCrouching())
     {
         UnCrouch();
@@ -180,5 +191,122 @@ void AAccraStreetsCharacter::TryInteract()
     if (Interaction)
     {
         Interaction->TryInteract();
+    }
+}
+
+void AAccraStreetsCharacter::HandleJumpPressed()
+{
+    if (!bIsInVehicle) Jump();
+}
+
+void AAccraStreetsCharacter::HandleJumpReleased()
+{
+    if (!bIsInVehicle) StopJumping();
+}
+
+bool AAccraStreetsCharacter::EnterVehicle(AActor* Vehicle, USceneComponent* SeatPoint, USceneComponent* ExitPoint)
+{
+    if (!HasAuthority() || bIsInVehicle || !IsValid(Vehicle) || !IsValid(SeatPoint) || !IsValid(ExitPoint))
+    {
+        return false;
+    }
+
+    StopSprint();
+    UnCrouch();
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+
+    CurrentVehicle = Vehicle;
+    CurrentVehicleExitPoint = ExitPoint;
+    bIsInVehicle = true;
+
+    const bool bAttached = AttachToComponent(
+        SeatPoint, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+    if (!bAttached)
+    {
+        bIsInVehicle = false;
+        CurrentVehicle.Reset();
+        CurrentVehicleExitPoint.Reset();
+        ApplyVehicleOccupancyState();
+        return false;
+    }
+
+    SetActorRelativeLocation(FVector::ZeroVector);
+    SetActorRelativeRotation(FRotator::ZeroRotator);
+    ApplyVehicleOccupancyState();
+    ForceNetUpdate();
+    return true;
+}
+
+void AAccraStreetsCharacter::ExitVehicle()
+{
+    if (!bIsInVehicle) return;
+    if (!HasAuthority())
+    {
+        ServerExitVehicle();
+        return;
+    }
+
+    AActor* Vehicle = CurrentVehicle.Get();
+    USceneComponent* ExitPoint = CurrentVehicleExitPoint.Get();
+    FTransform ExitTransform = ExitPoint
+        ? ExitPoint->GetComponentTransform()
+        : (Vehicle ? Vehicle->GetActorTransform() : GetActorTransform());
+
+    if (Vehicle)
+    {
+        if (AAccraRideableVehicle* Rideable = Cast<AAccraRideableVehicle>(Vehicle))
+        {
+            Rideable->ReleaseOccupant(this);
+        }
+    }
+
+    DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    const FVector DesiredLocation = ExitTransform.GetLocation() + FVector(0.0f, 0.0f, 12.0f);
+    const FRotator DesiredRotation(0.0f, ExitTransform.Rotator().Yaw, 0.0f);
+
+    SetActorEnableCollision(true);
+    FHitResult Hit;
+    const bool bPlaced = SetActorLocationAndRotation(
+        DesiredLocation, DesiredRotation, true, &Hit, ETeleportType::TeleportPhysics);
+
+    if (!bPlaced && Vehicle)
+    {
+        const FVector Fallback = Vehicle->GetActorLocation()
+            + Vehicle->GetActorRightVector() * 220.0f
+            + FVector(0.0f, 0.0f, 110.0f);
+        SetActorLocation(Fallback, false, nullptr, ETeleportType::TeleportPhysics);
+    }
+
+    CurrentVehicle.Reset();
+    CurrentVehicleExitPoint.Reset();
+    bIsInVehicle = false;
+    ApplyVehicleOccupancyState();
+    ForceNetUpdate();
+}
+
+void AAccraStreetsCharacter::ServerExitVehicle_Implementation()
+{
+    ExitVehicle();
+}
+
+void AAccraStreetsCharacter::OnRep_IsInVehicle()
+{
+    ApplyVehicleOccupancyState();
+}
+
+void AAccraStreetsCharacter::ApplyVehicleOccupancyState()
+{
+    if (bIsInVehicle)
+    {
+        GetCharacterMovement()->StopMovementImmediately();
+        GetCharacterMovement()->DisableMovement();
+        SetActorEnableCollision(false);
+    }
+    else
+    {
+        SetActorEnableCollision(true);
+        GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        UpdateMovementSpeed();
     }
 }
