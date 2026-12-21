@@ -26,6 +26,10 @@ map_script = read("Tools/unreal/create_native_preview_map.py")
 launcher = read("Tools/unreal/launch_native_preview_windows.bat")
 config = read("Config/DefaultEngine.ini")
 docs = read("Docs/NATIVE_UNREAL_PREVIEW.md")
+spirit_h = read("Source/AccraStreets/AccraFolkloreCreature.h")
+spirit_cpp = read("Source/AccraStreets/AccraFolkloreCreature.cpp")
+essence_h = read("Source/AccraStreets/AccraSpiritEssence.h")
+essence_cpp = read("Source/AccraStreets/AccraSpiritEssence.cpp")
 
 assert "BeginPlay() override" in game_mode_h
 assert "SpawnActor<AAccraStreetsPreviewWorld>" in game_mode_cpp, "GameMode must spawn the native world"
@@ -37,5 +41,13 @@ assert "PlayerStart" in map_script and "save_current_level" in map_script, "Map 
 assert "/Game/Accra/Maps/L_AccraCoastalPreview" in config
 assert "Build.bat" in launcher and "UnrealEditor.exe" in launcher
 assert "not a packaged executable" in docs
-print("PASS: native Unreal preview project, runtime world, player, map generator and launcher are wired.")
+for feature in ("AttackNearestSpirit", "BindNearestSpirit", "DodgeSpiritAttack", "CollectSpiritEssence", "ToggleDistrictLighting"):
+    assert feature in character_h and f"AAccraStreetsCharacter::{feature}" in character_cpp, f"Missing native player feature: {feature}"
+for feature in ("SetNightActive", "ReceiveSpiritStrike", "TryBind", "CompanionAttackCooldown"):
+    assert feature in spirit_h and feature in spirit_cpp, f"Missing native spirit behaviour: {feature}"
+assert "SpawnActor<AAccraSpiritEssence>" in spirit_cpp, "Defeated spirits must release collectible essence"
+assert "OnComponentBeginOverlap.AddDynamic" in essence_cpp and "CollectSpiritEssence" in essence_cpp, "Essence must be collectible by player overlap"
+assert "ToggleDayNight" in world_h and "StreetGlows.Add" in world_cpp, "Native day/night lighting must switch street lamps"
+assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
+print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night and launcher are wired.")
 print("NOTE: this is static integrity validation; Unreal Engine compilation and in-editor playtest are still required.")
