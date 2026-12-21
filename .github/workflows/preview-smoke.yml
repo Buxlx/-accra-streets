@@ -124,6 +124,15 @@ jobs:
           const reacting = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState()[0].reacting);
           if(!reacting) throw new Error('Pedestrian did not react to nearby player');
           console.log('PASS: pedestrian patrol movement and player-awareness avoidance verified');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1100);
+          const night = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
+          if(!night.enabled || night.lamps < 6 || night.active < 6) throw new Error('Night lighting network failed: '+JSON.stringify(night));
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1100);
+          const day = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
+          if(day.enabled) throw new Error('Day/night toggle did not restore daylight');
+          console.log('PASS: dynamic day/night transition and streetlamp illumination verified');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
