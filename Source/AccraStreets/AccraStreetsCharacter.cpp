@@ -1,5 +1,6 @@
 #include "AccraStreetsCharacter.h"
 #include "AccraAvatarVariationComponent.h"
+#include "AccraFootstepSurfaceComponent.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -29,6 +30,7 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
 
     AvatarVariation = CreateDefaultSubobject<UAccraAvatarVariationComponent>(TEXT("AvatarVariation"));
+    FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
