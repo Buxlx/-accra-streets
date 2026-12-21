@@ -204,7 +204,7 @@ void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, 
     if (Travel > 48.0f || !GEngine || !GEngine->GameViewport) return;
 
     FVector2D ViewportSize(0.0f, 0.0f);
-    GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
+    GEngine->GameViewport->GetViewportSize(ViewportSize);
     if (ViewportSize.Y <= 0.0f) return;
     const float NormalizedY = End.Y / ViewportSize.Y;
     if (NormalizedY < 0.135f) TryInteract();
