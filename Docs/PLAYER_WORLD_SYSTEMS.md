@@ -13,6 +13,10 @@ The city notices meaningful choices and continues to move without turning into a
 ## Transaction rules
 Currency and inventory rewards use unique idempotency references. Server validates economy changes. World state uses optimistic revisions. Save snapshots are versioned and checksummed. Client reports are never authoritative for money, items, mission completion or vehicle ownership.
 
+## World clock
+- `UAccraWorldClockComponent` lives on the replicated GameState and advances minute/day state on the server. Weather is also server-owned and replicated; Blueprint listeners can use its minute/weather delegates to update lighting, ambience, NPC schedules and event eligibility.
+- The default clock uses one real second per in-game minute (24-minute in-game day). Tune this value or pause/advance time from trusted server logic for missions and cutscenes.
+
 ## NPC runtime foundations
 - `UAccraNpcRoutineComponent` evaluates deterministic daily routine windows on the authority and replicates activity, destination zone and animation state. Blueprint listeners must still drive navigation and Animation Blueprint transitions.
 - `AAccraStreetNpcCharacter` is a replicated NPC character base with an AIController, walking movement defaults, daily routine and street-awareness components. Configure a skeletal mesh, Animation Blueprint, NavMesh and a behaviour controller/Blueprint for actual crowd movement.
