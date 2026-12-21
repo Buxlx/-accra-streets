@@ -23,3 +23,18 @@ The script creates and saves the actual `.umap` inside the Unreal project. The n
 ## Important scope note
 
 This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The street architecture and character are generated from Unreal's built-in primitive meshes. Imported high-quality environment, vehicle and character assets still need to be added. Unreal Engine 5.6 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
+
+## Native preview controls
+
+| Input | Action |
+| --- | --- |
+| W / A / S / D | Move |
+| Mouse | Rotate camera |
+| Space | Jump |
+| Left Shift | Sprint (uses stamina) |
+| V | Toggle first-person / third-person camera |
+| Left Ctrl | Crouch |
+| E | Interact |
+| F | Exit a vehicle when seated |
+
+The current native scene is a movement and environment preview. The full folklore combat, missions and companion progression remain implemented in the browser vertical slice; they have not yet been ported into the Unreal C++ build.
