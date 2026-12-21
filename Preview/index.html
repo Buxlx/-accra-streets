@@ -194,7 +194,12 @@ function vbox(x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c)
 vbox(0,1.35,0,5.3,2.3,2.35,white);vbox(0,.65,0,5.35,.65,2.4,blue);vbox(0,2.02,0,4.6,.72,2.18,blue);for(let x=-1.7;x<=1.8;x+=1.15)vbox(x,2.02,1.12,.88,.55,.08,mat(0x314d55,.25));vbox(-2.68,1.2,0,.16,.5,2.45,metal);vbox(0,.42,1.22,5.4,.18,.15,metal);for(const x of [-1.75,1.75])for(const z of [-1.18,1.18]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.28,24),dark);w.rotation.x=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;van.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,16),metal);hub.rotation.x=Math.PI/2;hub.position.set(x,.55,z);van.add(hub)}vbox(0,2.78,0,3.4,.12,1.6,metal);for(let x=-1.4;x<=1.4;x+=.45)vbox(x,2.95,0,.07,.28,1.6,metal);
 // Living traffic: cloned trotros circulate through the block on a slow loop.
 const traffic=[];
-for(let i=0;i<2;i++){const bus=van.clone(true);bus.position.set(-48-i*42,.1,i===0?-5.4:5.4);bus.scale.setScalar(i===0?.78:.68);scene.add(bus);traffic.push({mesh:bus,speed:i===0?5.2:-4.1,z:bus.position.z})}
+for(let i=0;i<2;i++){
+ const bus=van.clone(true),scale=i===0?.78:.68;
+ bus.position.set(-48-i*42,.1,i===0?-5.4:5.4);bus.scale.setScalar(scale);scene.add(bus);
+ const wheels=[];bus.traverse(o=>{if(o.isMesh&&o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters?.radiusTop>=.5)wheels.push(o)});
+ traffic.push({mesh:bus,speed:0,targetSpeed:i===0?5.2:-4.1,z:bus.position.z,direction:i===0?1:-1,scale,wheels,phase:i*1.7,steer:0});
+}
 // Pedestrians: small groups walk the market-side footpath and turn at the block ends.
 const pedestrians=[];
 const skinMats=[mat(0x754b37),mat(0x9b674b),mat(0x593c30),mat(0xb47d5d),mat(0x8c5941)];
@@ -409,7 +414,23 @@ for(let i=0;i<13;i++){
 for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
 for(let i=0;i<7;i++)addCollider(-48+i*4.2,11.5,.72,.62,'prop');
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
-function blockedAt(x,z){const r=.38;return colliders.some(c=>{const qx=THREE.MathUtils.clamp(x,c.x-c.hx,c.x+c.hx),qz=THREE.MathUtils.clamp(z,c.z-c.hz,c.z+c.hz),dx=x-qx,dz=z-qz;return dx*dx+dz*dz<r*r})}
+function blockedAt(x,z){
+ const r=.38;
+ const worldBlocked=colliders.some(c=>{
+  const qx=THREE.MathUtils.clamp(x,c.x-c.hx,c.x+c.hx),qz=THREE.MathUtils.clamp(z,c.z-c.hz,c.z+c.hz),dx=x-qx,dz=z-qz;
+  return dx*dx+dz*dz<r*r;
+ });
+ if(worldBlocked)return true;
+ // Moving vehicles are solid obstacles too. Their long axis follows the road;
+ // inflate the footprint slightly so the player cannot clip through a bumper.
+ return traffic.some(t=>{
+  const halfLength=2.15*t.scale+.42,halfWidth=1.12*t.scale+.38;
+  const qx=THREE.MathUtils.clamp(x,t.mesh.position.x-halfLength,t.mesh.position.x+halfLength);
+  const qz=THREE.MathUtils.clamp(z,t.z-halfWidth,t.z+halfWidth);
+  const dx=x-qx,dz=z-qz;
+  return dx*dx+dz*dz<r*r;
+ });
+}
 window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;const next=playerActions[name]||null;if(next){if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.08);next.reset().fadeIn(.08).play();activePlayerAction=next;activePlayerAnim=name;}}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  // Resolve axes independently so the player slides along walls instead of sticking on corners.
@@ -417,7 +438,19 @@ function resolvePlayerMotion(dx,dz){
  const nz=player.position.z+dz;if(!blockedAt(player.position.x,nz))player.position.z=nz;else horizontalVelocity.y=0;
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
-for(const t of traffic){t.mesh.position.x+=t.speed*dt;if(t.mesh.position.x>78)t.mesh.position.x=-78;if(t.mesh.position.x< -78)t.mesh.position.x=78}
+for(const t of traffic){
+ // Traffic eases into motion, gently varies cruise speed and carries visible
+ // wheel rotation instead of teleporting at a constant linear rate.
+ t.speed=THREE.MathUtils.damp(t.speed,t.targetSpeed,1.8,dt);
+ t.mesh.position.x+=t.speed*dt;
+ t.phase+=dt*Math.abs(t.speed)*.32;
+ t.steer=THREE.MathUtils.damp(t.steer,Math.sin(clock.elapsedTime*.38+t.phase)*.018,2.5,dt);
+ t.mesh.rotation.y=t.direction>0?t.steer:Math.PI-t.steer;
+ t.mesh.position.y=.1+Math.sin(t.phase*2)*.018;
+ for(const wheel of t.wheels)wheel.rotation.z+=t.speed*dt/.56;
+ if(t.mesh.position.x>78)t.mesh.position.x=-78;
+ if(t.mesh.position.x< -78)t.mesh.position.x=78;
+}
 
 for(const p of pedestrians){p.phase+=dt*.85;p.mesh.position.x+=Math.sin(p.phase)*dt*.65*p.dir;p.mesh.position.z=p.baseZ+Math.sin(p.phase*.55)*1.4;p.mesh.rotation.y=(p.baseRotationY||0)+Math.cos(p.phase)*.25;if(p.mixer)p.mixer.update(dt);for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2+limb.phase)*.42;}
 if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=true;spiritTimer=18;spirit.position.set(player.position.x+15,8,-18);say('A coastal spirit has appeared above the rooftops…')}
