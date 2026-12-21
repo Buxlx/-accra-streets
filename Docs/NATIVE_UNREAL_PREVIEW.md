@@ -1,10 +1,10 @@
 # Native Unreal preview
 
-This is a real Unreal Engine 5.6 C++ runtime scene, separate from the browser prototype. It generates a playable Accra-inspired coastal street block from native Unreal actors and engine meshes when the game starts.
+This is a real Unreal Engine 5.8 C++ runtime scene, separate from the browser prototype. It generates a playable Accra-inspired coastal street block from native Unreal actors and engine meshes when the game starts.
 
 ## Create the map
 
-1. Open `AccraStreets.uproject` in Unreal Engine **5.6** and allow the C++ project to compile.
+1. Open `AccraStreets.uproject` in Unreal Engine **5.8** and allow the C++ project to compile.
 2. Wait for the editor to finish loading. The project enables Unreal's Python Editor plugin.
 3. In Unreal Editor, choose **Tools → Execute Python Script**.
 4. Run `Tools/unreal/create_native_preview_map.py` from the repository.
@@ -24,7 +24,7 @@ The script imports the four staged high-detail player FBX files into `/Game/Accr
 
 ## Important scope note
 
-This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The player and two local couriers use the staged high-detail skeletal character meshes; buildings, vehicles and folklore spirits are still procedural blockouts. High-quality scanned environment and vehicle assets still need to be integrated. Unreal Engine 5.6 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
+This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The player and two local couriers use the staged high-detail skeletal character meshes; buildings, vehicles and folklore spirits are still procedural blockouts. High-quality scanned environment and vehicle assets still need to be integrated. Unreal Engine 5.8 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
 
 ## Native preview controls
 
