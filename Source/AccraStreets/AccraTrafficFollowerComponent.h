@@ -56,12 +56,14 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void TickComponent(float DeltaSeconds, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
     float ProbeObstacleSpeedScale() const;
     void AdvanceAlongRoute(float DeltaSeconds);
 
     float CurrentDistanceAlongSpline = 0.0f;
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Accra Streets|Traffic")
     float CurrentSpeedCmPerSecond = 0.0f;
     float DensityScale = 1.0f;
     float SeededCruiseScale = 1.0f;
