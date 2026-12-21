@@ -216,7 +216,7 @@ async function getAraCreateCharacter(){
 function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
 async function getAvatarTemplate(index){
  if(avatarCache[index])return avatarCache[index];
- if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;return gltf;});
+ if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.loadedAvatarCount=avatarCache.filter(Boolean).length;return gltf;});
  return avatarLoadPromises[index];
 }
 function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;}
