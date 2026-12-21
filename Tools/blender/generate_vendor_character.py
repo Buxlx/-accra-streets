@@ -81,6 +81,19 @@ parts.append(uv("CollarR",(.055,-.15,1.69),(.07,.025,.045),shirttrim))
 for z in (1.59,1.48,1.37,1.26):
  parts.append(uv("ShirtButton",(0,-.194,z),(.012,.008,.012),shirttrim,12,8))
 parts.append(uv("ChestPocket",(.19,-.173,1.48),(.065,.012,.075),shirttrim,20,12))
+# Tailored clothing details: visible stitching, a cross-body utility strap and wristwatch.
+stitch=material("Tailoring - warm ochre",(.72,.48,.22),.82)
+leather=material("Crossbody bag - dark leather",(.075,.045,.028),.78)
+brass=material("Watch hardware",(.34,.23,.10),.32,.72)
+parts.append(capsule("Shirt hem piping",(-.27,-.145,1.12),(.27,-.145,1.12),.012,stitch))
+parts.append(capsule("Shirt placket seam",(0,-.199,1.66),(0,-.199,1.22),.009,stitch))
+parts.append(capsule("Crossbody strap",(-.22,-.205,1.68),(.22,-.205,1.13),.032,leather))
+parts.append(uv("Strap shoulder pad",(-.20,-.208,1.63),(.075,.025,.12),shirttrim,20,12))
+parts.append(uv("Utility satchel",(.235,-.13,1.13),(.14,.075,.16),leather,28,18))
+parts.append(uv("Satchel clasp",(.235,-.207,1.15),(.035,.012,.025),brass,16,10))
+bpy.ops.mesh.primitive_torus_add(major_segments=24,minor_segments=8,location=(-.46,-.035,1.055),major_radius=.052,minor_radius=.012)
+watch=bpy.context.object;watch.name="Brass wristwatch";watch.data.materials.append(brass);parts.append(watch)
+parts.append(uv("Watch face",(-.46,-.083,1.055),(.032,.012,.032),white,20,12))
 # bracelets
 for side in (-1,1):
  bpy.ops.mesh.primitive_torus_add(major_segments=24,minor_segments=8,location=(side*.46,-.035,1.05),major_radius=.052,minor_radius=.008)
