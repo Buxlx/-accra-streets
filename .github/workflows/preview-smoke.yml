@@ -146,8 +146,9 @@ jobs:
           await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), shop);
           await page.keyboard.press('e');
           const cashAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().player.cash);
-          if(cashAfter!==cashBefore-5) throw new Error('Shop water purchase did not deduct ₵5: '+JSON.stringify({cashBefore,cashAfter}));
-          console.log('PASS: corner-shop water purchase charges cash and executes an in-game transaction');
+          const expectedWaterPrice = await page.evaluate(() => Math.max(3,5-Math.floor(Math.max(0,window.__ACCRA_DEBUG__.neighbourhoodState().reputation)/3)));
+          if(cashAfter!==cashBefore-expectedWaterPrice) throw new Error('Reputation-based shop water price was not charged: '+JSON.stringify({cashBefore,cashAfter,expectedWaterPrice}));
+          console.log('PASS: corner-shop water purchase charges the reputation-adjusted price and executes an in-game transaction');
           await page.keyboard.press('n');
           await page.waitForTimeout(1100);
           const night = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
