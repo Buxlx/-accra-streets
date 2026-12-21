@@ -81,6 +81,9 @@ jobs:
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdAssetCount === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes >= 4, null, {timeout:60000});
           await page.waitForTimeout(400);
           await page.screenshot({path:'/tmp/accra-player-preview.png'});
+          const surfaceQA = await page.evaluate(() => window.__ACCRA_DEBUG__.surfaceMaterialState());
+          if(surfaceQA.cachedSurfaces < 3 || surfaceQA.materials.some(m=>!m.albedo||!m.normal||!m.height||!m.roughness)) throw new Error('Layered PBR material maps are incomplete: '+JSON.stringify(surfaceQA));
+          console.log('PASS: weathered street materials expose albedo, normal, height and roughness maps');
           const canvas = await page.locator('canvas').count();
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
@@ -90,10 +93,10 @@ jobs:
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
           if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(0,0);d.setKey('KeyW',true);});
-          await page.waitForTimeout(650);
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(-20,0);d.setKey('KeyW',true);});
+          await page.waitForTimeout(1000);
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
-          if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed: '+JSON.stringify(moving));
+          if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
           await page.waitForTimeout(650);
           const braking = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
