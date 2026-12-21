@@ -18,10 +18,14 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Install pinned Blender LTS
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y python3-numpy curl xz-utils
+          curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.5-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /opt
+          echo "/opt/blender-4.2.5-linux-x64" >> "$GITHUB_PATH"
+          /opt/blender-4.2.5-linux-x64/blender --version
 
       - name: Generate district mesh exports
         run: |
