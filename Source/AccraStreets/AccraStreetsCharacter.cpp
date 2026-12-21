@@ -191,6 +191,8 @@ void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, F
     // action pads occupy the upper-right edge and trigger only on a short tap.
     if (NormalizedX < 0.86f || NormalizedY > 0.54f) return;
     MobileActionTouchStarts.Add(static_cast<uint8>(FingerIndex), FVector2D(Location.X, Location.Y));
+    if (NormalizedY >= 0.36f && NormalizedY < 0.45f) HandleJumpPressed();
+    else if (NormalizedY >= 0.45f && NormalizedY < 0.54f) StartSprint();
 }
 
 void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, FVector Location)
@@ -198,15 +200,19 @@ void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, 
     const uint8 TouchKey = static_cast<uint8>(FingerIndex);
     const FVector2D* Start = MobileActionTouchStarts.Find(TouchKey);
     if (!Start) return;
+    const FVector2D StartPosition = *Start;
     const FVector2D End(Location.X, Location.Y);
-    const float Travel = FVector2D::Distance(*Start, End);
+    const float Travel = FVector2D::Distance(StartPosition, End);
     MobileActionTouchStarts.Remove(TouchKey);
-    if (Travel > 48.0f || !GEngine || !GEngine->GameViewport) return;
+    if (!GEngine || !GEngine->GameViewport) return;
 
     FVector2D ViewportSize(0.0f, 0.0f);
     GEngine->GameViewport->GetViewportSize(ViewportSize);
     if (ViewportSize.Y <= 0.0f) return;
-    const float NormalizedY = End.Y / ViewportSize.Y;
+    const float NormalizedY = StartPosition.Y / ViewportSize.Y;
+    if (NormalizedY >= 0.36f && NormalizedY < 0.45f) { HandleJumpReleased(); return; }
+    if (NormalizedY >= 0.45f && NormalizedY < 0.54f) { StopSprint(); return; }
+    if (Travel > 48.0f) return;
     if (NormalizedY < 0.135f) TryInteract();
     else if (NormalizedY < 0.27f) AttackNearestSpirit();
     else if (NormalizedY < 0.405f) BindNearestSpirit();
