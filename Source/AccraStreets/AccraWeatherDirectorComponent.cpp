@@ -101,7 +101,7 @@ void UAccraWeatherDirectorComponent::ScheduleNextTransition(float DurationSecond
         FMath::Max(30.0f, DurationSeconds), false);
 }
 
-FName UAccraWeatherDirectorComponent::ChooseNextWeather() const
+FName UAccraWeatherDirectorComponent::ChooseNextWeather()
 {
     if (!WorldClock || WeatherProfiles.IsEmpty()) return NAME_None;
 
@@ -126,7 +126,7 @@ FName UAccraWeatherDirectorComponent::ChooseNextWeather() const
     return WeatherProfiles.Last().WeatherId;
 }
 
-float UAccraWeatherDirectorComponent::ChooseDuration(const FAccraWeatherProfile& Profile) const
+float UAccraWeatherDirectorComponent::ChooseDuration(const FAccraWeatherProfile& Profile)
 {
     const float MinDuration = FMath::Max(30.0f, FMath::Min(Profile.MinimumDurationSeconds, Profile.MaximumDurationSeconds));
     const float MaxDuration = FMath::Max(MinDuration, Profile.MaximumDurationSeconds);
