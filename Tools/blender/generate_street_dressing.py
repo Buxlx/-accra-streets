@@ -130,5 +130,5 @@ bpy.ops.object.select_all(action="DESELECT")
 for ob in bpy.context.scene.objects:
  if ob.type in {"MESH","CURVE"}:ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Street_Dressing.glb"),export_format="GLB",use_selection=True,export_apply=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Street_Dressing.fbx"),use_selection=True,apply_scale_options="FBX_SCALE_ALL")
+bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Street_Dressing.fbx"),object_types={'MESH'},apply_scale_options="FBX_SCALE_ALL")
 print("Exported Accra_Street_Dressing.glb and .fbx")
