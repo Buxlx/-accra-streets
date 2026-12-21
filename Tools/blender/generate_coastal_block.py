@@ -307,6 +307,46 @@ for obj in bpy.context.scene.objects:
     elif name.startswith(("SM_Tropical_Palm", "SM_Palm_")):
         obj.location.y -= 9.4
 
+# STREET SURFACE DETAIL PASS: faded markings, paver joints and a repaired speed hump.
+road_marking = mat("M_Faded_Road_Marking", (0.62, 0.59, 0.50), 0.92)
+for dash_x in range(-17, 18, 4):
+    if -9.0 < dash_x < 4.0:
+        continue
+    cube("SM_Road_Centre_Dash", (dash_x, -19.0, 0.002), (1.75, 0.12, 0.018), road_marking, 0.012)
+
+for stripe_index in range(8):
+    stripe_x = -8.2 + stripe_index * 1.45
+    cube("SM_Pedestrian_Crossing_Stripe", (stripe_x, -19.0, 0.004),
+         (0.72, 10.4, 0.018), road_marking, 0.012)
+
+# Raised speed table with worn alternating paint, separate from collision proxy.
+speed_bump = cube("SM_Speed_Hump_Base", (11.5, -19.0, 0.045), (0.62, 11.8, 0.11), DARK, 0.10)
+for stripe_index in range(10):
+    y = -24.2 + stripe_index * 1.15
+    if stripe_index % 2 == 0:
+        cube("SM_Speed_Hump_Worn_Paint", (11.5, y, 0.108), (0.60, 0.56, 0.025), AMBER, 0.035)
+
+# Sidewalk slab joints add scale and break up the single broad concrete surface.
+for joint_x in range(-17, 18):
+    cube("SM_Sidewalk_Paver_Joint", (joint_x, -10.65, 0.067), (0.022, 2.05, 0.012), DUST, 0.003)
+for crack_x, crack_y in [(-14.4,-10.2),(-4.3,-11.0),(5.7,-10.0),(14.2,-11.1)]:
+    cable("SM_Sidewalk_Hairline_Crack",
+          [(crack_x,crack_y,0.069),(crack_x+0.20,crack_y+0.06,0.069),
+           (crack_x+0.32,crack_y-0.03,0.069)],0.008,DARK)
+
+# Street lamps mounted toward the carriageway on the utility-pole line.
+for lamp_x in (-16, 0, 16):
+    cube("SM_Street_Lamp_Arm", (lamp_x, -14.5, 9.35), (0.12, 2.1, 0.10), DARK, 0.025)
+    cube("SM_Street_Lamp_Housing", (lamp_x, -15.6, 9.28), (0.62, 0.42, 0.16), DARK, 0.06)
+    cube("SM_Street_Lamp_Diffuser", (lamp_x, -15.6, 9.18), (0.48, 0.30, 0.035), AMBER, 0.018)
+    lamp_data = bpy.data.lights.new("L_Street_Lamp_Warm", "POINT")
+    lamp_data.energy = 65
+    lamp_data.color = (1.0, 0.58, 0.31)
+    lamp_data.shadow_soft_size = 1.0
+    lamp_obj = bpy.data.objects.new("L_Street_Lamp_Warm", lamp_data)
+    bpy.context.collection.objects.link(lamp_obj)
+    lamp_obj.location = (lamp_x, -15.6, 8.9)
+
 # Dusk practicals and humid coastal sky for a high-quality review render.
 for x in (-14,-7,-2,6,14):
     light_data=bpy.data.lights.new("L_Shop_Warm_Practical","POINT")
