@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -77,7 +78,23 @@ void AAccraFolkloreCreature::Tick(float DeltaSeconds)
     if (bBound)
     {
         const FVector FollowPoint = Player->GetActorLocation() - Player->GetActorForwardVector() * 190.0f;
-        SetActorLocation(FMath::VInterpTo(GetActorLocation(), FollowPoint, DeltaSeconds, 2.8f));
+        if (FVector::Dist2D(GetActorLocation(), FollowPoint) > 260.0f)
+            SetActorLocation(FMath::VInterpTo(GetActorLocation(), FollowPoint, DeltaSeconds, 2.8f));
+        CompanionAttackCooldown = FMath::Max(0.0f, CompanionAttackCooldown - DeltaSeconds);
+        if (CompanionAttackCooldown <= 0.0f)
+        {
+            for (TActorIterator<AAccraFolkloreCreature> It(GetWorld()); It; ++It)
+            {
+                AAccraFolkloreCreature* Hostile = *It;
+                if (Hostile == this || Hostile->IsDefeated() || Hostile->IsBound()) continue;
+                if (FVector::Dist2D(GetActorLocation(), Hostile->GetActorLocation()) <= 430.0f)
+                {
+                    Hostile->ReceiveSpiritStrike(SpiritKind == EAccraSpiritKind::Sasabonsam ? 18.0f : SpiritKind == EAccraSpiritKind::Adze ? 13.0f : 9.0f, Player);
+                    CompanionAttackCooldown = 1.65f;
+                    break;
+                }
+            }
+        }
         return;
     }
     AttackCooldown = FMath::Max(0.0f, AttackCooldown - DeltaSeconds);
