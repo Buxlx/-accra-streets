@@ -4,14 +4,14 @@ These JSON profiles are the source of truth for the four selectable game avatars
 
 | Profile | Character direction | Detail |
 | --- | --- | --- |
-| `streetwear-hero.json` | African male streetwear runner, cornrows, Kente shoulder accent, jacket and baggy denim | High hero export |
-| `campus-woman.json` | African female campus character, box braids, patterned camp shirt and jeans | Medium |
-| `workshop-mechanic.json` | African female mechanic in workwear and cargo trousers | Medium |
-| `footballer.json` | African male street footballer in a striped jersey and shorts | Medium |
+| `streetwear-hero.json` | African male streetwear runner, cornrows, Kente shoulder accent, racing jacket and baggy denim | High-detail hero + low-detail crowd LOD |
+| `campus-woman.json` | African female campus character, box braids, patterned campus shirt and jeans | High-detail hero + low-detail crowd LOD |
+| `workshop-mechanic.json` | African female mechanic in workwear and cargo trousers | High-detail hero + low-detail crowd LOD |
+| `footballer.json` | African male street footballer in a striped jersey and shorts | High-detail hero + low-detail crowd LOD |
 
 ## Build
 
-The `Generate Accra Player Avatars` GitHub Action runs Ara3D CLI 0.30.0 with the `game` humanoid rig and Idle/Walk/Run clips. It writes optimized GLB assets to `Preview/assets` and FBX assets to `Content/Characters`. The hero also gets a high-detail FBX export for Unreal. Web GLBs are quantized and use WebP textures to keep transfer size manageable.
+The `Generate Accra Player Avatars` GitHub Action runs Ara3D CLI 0.30.0 with the `game` humanoid rig and Idle/Walk/Run clips. Every selectable player now gets a high-detail (HD) GLB with full 2K textures and a matching FBX for Unreal. Separate low-detail, animated GLBs are generated for the pedestrian crowd, with 1K textures, so distant NPCs do not consume hero-level geometry. Both tiers are quantized and use WebP textures. The build fails unless all four HD players and all four crowd LODs contain a valid 60+ joint rig and the expected locomotion clips.
 
 The browser loads the profiles through Ara3D's runtime API so the same data drives the preset selector and custom builder. If the CDN or runtime generation is unavailable, the preview falls back to bundled GLB assets.
 
