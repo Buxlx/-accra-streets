@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Static integrity checks for the native Unreal preview (not a C++ compile)."""
+from pathlib import Path
+import json
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+
+def read(path):
+    target = ROOT / path
+    if not target.is_file():
+        raise AssertionError(f"Missing required native preview file: {path}")
+    return target.read_text(encoding="utf-8")
+
+project = json.loads(read("AccraStreets.uproject"))
+assert project.get("EngineAssociation") == "5.6", "Native preview requires Unreal 5.6"
+assert any(p.get("Name") == "PythonScriptPlugin" and p.get("Enabled") for p in project.get("Plugins", [])), "PythonScriptPlugin must be enabled"
+
+game_mode_h = read("Source/AccraStreets/AccraStreetsGameMode.h")
+game_mode_cpp = read("Source/AccraStreets/AccraStreetsGameMode.cpp")
+world_h = read("Source/AccraStreets/AccraStreetsPreviewWorld.h")
+world_cpp = read("Source/AccraStreets/AccraStreetsPreviewWorld.cpp")
+character_h = read("Source/AccraStreets/AccraStreetsCharacter.h")
+character_cpp = read("Source/AccraStreets/AccraStreetsCharacter.cpp")
+map_script = read("Tools/unreal/create_native_preview_map.py")
+launcher = read("Tools/unreal/launch_native_preview_windows.bat")
+config = read("Config/DefaultEngine.ini")
+docs = read("Docs/NATIVE_UNREAL_PREVIEW.md")
+
+assert "BeginPlay() override" in game_mode_h
+assert "SpawnActor<AAccraStreetsPreviewWorld>" in game_mode_cpp, "GameMode must spawn the native world"
+for feature in ("BuildStreet", "BuildLighting", "AddBuilding", "AddPalm", "AddStreetLight", "AddVehicle"):
+    assert feature in world_h and feature in world_cpp, f"Missing native world feature: {feature}"
+for feature in ("PreviewTorso", "PreviewHead", "PreviewLeftArm", "PreviewRightArm", "PreviewLeftLeg", "PreviewRightLeg"):
+    assert feature in character_h and feature in character_cpp, f"Missing visible native player part: {feature}"
+assert "PlayerStart" in map_script and "save_current_level" in map_script, "Map script must create and save a playable map"
+assert "/Game/Accra/Maps/L_AccraCoastalPreview" in config
+assert "Build.bat" in launcher and "UnrealEditor.exe" in launcher
+assert "not a packaged executable" in docs
+print("PASS: native Unreal preview project, runtime world, player, map generator and launcher are wired.")
+print("NOTE: this is static integrity validation; Unreal Engine compilation and in-editor playtest are still required.")
