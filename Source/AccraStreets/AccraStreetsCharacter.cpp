@@ -8,6 +8,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
 #include "GameFramework/Controller.h"
 #include "InputCoreTypes.h"
 #include "Net/UnrealNetwork.h"
@@ -44,6 +48,34 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodyMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    auto MakePart = [this, &BodyMaterial](const TCHAR* Name, UStaticMesh* Shape, const FVector& Offset, const FVector& Scale, const FLinearColor& Tint)
+    {
+        UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(FName(Name));
+        Part->SetupAttachment(RootComponent);
+        Part->SetStaticMesh(Shape);
+        Part->SetRelativeLocation(Offset);
+        Part->SetRelativeScale3D(Scale);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        if (BodyMaterial.Succeeded())
+        {
+            UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(BodyMaterial.Object, this);
+            Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
+            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
+            Part->SetMaterial(0, Dynamic);
+        }
+        return Part;
+    };
+    PreviewTorso = MakePart(TEXT("PreviewTorso"), Cube.Succeeded() ? Cube.Object : nullptr, FVector(0.0f, 0.0f, 2.0f), FVector(0.52f, 0.34f, 0.70f), FLinearColor(0.12f, 0.25f, 0.34f));
+    PreviewHead = MakePart(TEXT("PreviewHead"), Sphere.Succeeded() ? Sphere.Object : nullptr, FVector(0.0f, 0.0f, 78.0f), FVector(0.34f, 0.34f, 0.36f), FLinearColor(0.36f, 0.22f, 0.15f));
+    PreviewLeftArm = MakePart(TEXT("PreviewLeftArm"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, -39.0f, 0.0f), FVector(0.16f, 0.16f, 0.66f), FLinearColor(0.36f, 0.22f, 0.15f));
+    PreviewRightArm = MakePart(TEXT("PreviewRightArm"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, 39.0f, 0.0f), FVector(0.16f, 0.16f, 0.66f), FLinearColor(0.36f, 0.22f, 0.15f));
+    PreviewLeftLeg = MakePart(TEXT("PreviewLeftLeg"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, -18.0f, -62.0f), FVector(0.19f, 0.19f, 0.62f), FLinearColor(0.08f, 0.09f, 0.11f));
+    PreviewRightLeg = MakePart(TEXT("PreviewRightLeg"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, 18.0f, -62.0f), FVector(0.19f, 0.19f, 0.62f), FLinearColor(0.08f, 0.09f, 0.11f));
 }
 
 void AAccraStreetsCharacter::BeginPlay()
