@@ -102,6 +102,7 @@ void AAccraStreetsCharacter::BeginPlay()
     CurrentStamina = MaxStamina;
     CurrentHealth = MaxHealth;
     if (PreviewAvatarMeshes.IsValidIndex(0) && PreviewAvatarMeshes[0]) SetNativeAvatarPreset(0);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-711, 9.0f, FColor::Yellow, TEXT("WASD move · Mouse look · Shift sprint · Space jump · E talk/deliver · N night · F strike · G bind · Q dodge · 1–4 avatars"));
     auto TintPart = [this](UStaticMeshComponent* Part, const FLinearColor& Tint)
     {
         if (!Part || !PreviewBodyMaterial) return;
@@ -127,7 +128,9 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
     DodgeInvulnerability = FMath::Max(0.0f, DodgeInvulnerability - DeltaSeconds);
     if (GEngine)
     {
-        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  ₵%d  |  XP %d  |  ESSENCE %d  |  ALLIES %d"), CurrentHealth, CurrentStamina, NativeCash, FolkloreXP, SpiritEssence, BoundSpirits.Num());
+        const FString Quest = bHasCourierParcel ? TEXT("DELIVER PARCEL") : TEXT("FIND MARKET COURIER");
+        const FString Prompt = Interaction ? Interaction->GetCurrentPrompt().ToString() : FString();
+        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  ₵%d  |  XP %d  |  ESSENCE %d  |  ALLIES %d  |  %s  |  E: %s"), CurrentHealth, CurrentStamina, NativeCash, FolkloreXP, SpiritEssence, BoundSpirits.Num(), *Quest, *Prompt);
         GEngine->AddOnScreenDebugMessage(-710, 0.0f, FColor::White, Hud);
     }
 
