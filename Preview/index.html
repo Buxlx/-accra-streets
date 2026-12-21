@@ -735,7 +735,7 @@ for(let x=-60;x<60;x+=30)cable(x,-13,x+30,-13,10.3);
 // Ghanaian folklore encounters: designed as respectful, uncanny sightings, not combat enemies.
 const folkloreCreatures=[];
 const fireflySwarm=[];
-let playerCombat={health:100,maxHealth:100,xp:0,stamina:100,cash:30,attackCooldown:0,invulnerable:0,defeated:0,damageReduction:neighbourhoodSocial.coastalShrineBlessing?.2:0};if(neighbourhoodSocial.coastalShrineBlessing){playerCombat.maxHealth=115;playerCombat.health=115;}
+let playerCombat={health:100,maxHealth:100,xp:0,stamina:100,cash:30,attackCooldown:0,invulnerable:0,defeated:0,damageReduction:neighbourhoodSocial.coastalShrineBlessing ? 0.2 : 0};if(neighbourhoodSocial.coastalShrineBlessing){playerCombat.maxHealth=115;playerCombat.health=115;}
 const conqueredCompanions=[];
 let companionStance='follow',companionHoldPoint={x:0,z:0},companionCommandTarget=null;
 const combatParticles=[];
