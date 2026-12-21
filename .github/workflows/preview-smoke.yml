@@ -107,6 +107,14 @@ jobs:
           const landed = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(landed.onGround && landed.y === 0)) throw new Error('Gravity/landing failed: '+JSON.stringify(landed));
           console.log('PASS: player acceleration, friction, jump impulse, gravity and landing verified');
+          const trafficBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
+          await page.waitForTimeout(900);
+          const trafficAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
+          if (trafficBefore.length < 2 || trafficAfter.some((v,i) => Math.abs(v.x-trafficBefore[i].x) < 0.15 || v.wheels < 4 || Math.abs(v.speed) < 0.5)) throw new Error('Vehicle dynamics/wheel setup failed: '+JSON.stringify({trafficBefore,trafficAfter}));
+          const vehicleCollision = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,v=d.trafficState()[0];return d.blockedAt(v.x,v.z);});
+          if (!vehicleCollision) throw new Error('Moving vehicle is not registered as a player collision obstacle');
+          console.log('PASS: moving traffic acceleration, wheel rig and player/vehicle collision verified');
+
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
           console.log('PASS: rigged Ara3D preset player, mesh density, locomotion and world collision/interior registries verified');
