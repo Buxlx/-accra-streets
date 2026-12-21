@@ -24,6 +24,7 @@ public:
     bool TryBind(AAccraStreetsCharacter* Binder);
     bool IsDefeated() const { return bDefeated; }
     bool IsBound() const { return bBound; }
+    void SetNightActive(bool bActive);
     FString GetSpiritName() const;
 protected:
     virtual void BeginPlay() override;
@@ -44,4 +45,5 @@ private:
     FVector HomeLocation = FVector::ZeroVector;
     bool bDefeated = false;
     bool bBound = false;
+    bool bNightActive = false;
 };
