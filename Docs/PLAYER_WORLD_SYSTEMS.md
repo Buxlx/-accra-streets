@@ -20,7 +20,8 @@ Currency and inventory rewards use unique idempotency references. Server validat
 ## World interaction
 - `UAccraInteractable` is a BlueprintNativeEvent interface for prompt text, availability and interaction.
 - The player character owns `UAccraInteractionComponent`; it refreshes the focused target on the locally controlled player and sends interaction requests through a server RPC. The server performs a new view trace and checks target availability before executing it.
-- `AAccraStreetNpcCharacter` implements the interface with a default "Talk" prompt and broadcasts `OnTalkRequested` on the authority. NPC Blueprint classes can bind this event to a dialogue widget, relationship check or mission trigger. Vendors, doors and vehicles can implement the same interface in Blueprint.
+- `AAccraStreetNpcCharacter` implements the interface with a default "Talk" prompt and broadcasts `OnTalkRequested` on the authority. NPC Blueprint classes can bind this event to a dialogue widget, relationship check or mission trigger.
+- `AAccraWorldInteractableActor` is a reusable static-mesh prop base with editable prompt, range and line-of-sight rules plus an `OnInteracted` delegate. Create Blueprint children for shop counters, doors, vehicle entry points, mission objects and pickups.
 - Keyboard interaction is E; controller interaction is the top face button. A mobile touch action still needs to be added to the eventual on-screen HUD.
 
 ## NPC runtime foundations
