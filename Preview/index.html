@@ -199,6 +199,9 @@ function installCharacter(gltf,assetName){
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
  const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=Math.PI;hero.position.set(0,0,0);hero.scale.setScalar(1);
+ // Give this player private material instances so preset edits never recolour the
+ // cached source GLB or every pedestrian that shares its geometry.
+ hero.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);
  recolorHero(selectedAvatarPreset);
@@ -208,7 +211,13 @@ function installCharacter(gltf,assetName){
  playerActions={Idle:idleClip?playerMixer.clipAction(idleClip):null,Walk:walkClip?playerMixer.clipAction(walkClip):null,Run:runClip?playerMixer.clipAction(runClip):null};
  playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='';
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;
- if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;}
+ if(window.__ACCRA_DEBUG__){
+  let skinnedMeshes=0,vertices=0,texturedMaterials=0,materialCount=0;
+  hero.traverse(o=>{if(o.isSkinnedMesh){skinnedMeshes++;if(o.geometry?.attributes?.position)vertices+=o.geometry.attributes.position.count;}
+   if(o.isMesh&&o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material])){materialCount++;if(m.map||m.normalMap||m.roughnessMap)texturedMaterials++;}
+  });
+  Object.assign(window.__ACCRA_DEBUG__,{playerAvatarReady:true,playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:assetName,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertices,playerMaterialCount:materialCount,playerTexturedMaterials:texturedMaterials});
+ }
  say('Loaded '+assetName+' player model.');
 }
 function spawnCrowd(){
@@ -217,6 +226,7 @@ function spawnCrowd(){
  for(let i=0;i<9;i++){
   const index=available[i%available.length],gltf=avatarCache[index],model=cloneSkinned(gltf.scene);
   model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
+  model.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
   const mixer=new THREE.AnimationMixer(model),walk=getClip(gltf,'walk');if(walk)mixer.clipAction(walk).play();
   fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].mixer=mixer;pedestrians[i].baseRotationY=Math.PI;
   pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone});
