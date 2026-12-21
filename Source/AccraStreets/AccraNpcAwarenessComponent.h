@@ -69,9 +69,6 @@ protected:
     UFUNCTION()
     void OnRep_ActiveReaction(FName PreviousReactionId);
 
-    UFUNCTION(Server, Reliable)
-    void ServerReportStimulus(FName StimulusId, AActor* InstigatorActor);
-
     UFUNCTION()
     void HandleReactionExpired();
 
