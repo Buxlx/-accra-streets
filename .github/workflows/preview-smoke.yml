@@ -384,6 +384,26 @@ jobs:
           const progressAfterReload = await page.evaluate(() => {return window.__ACCRA_DEBUG__.progressState();});
           if(JSON.stringify(progressBeforeReload)!==JSON.stringify(progressAfterReload)) throw new Error('Player progression did not persist after reload: '+JSON.stringify({progressBeforeReload,progressAfterReload}));
           console.log('PASS: cash, XP, stamina, max health, spirit ward and creature defeats persist across reloads');
+          const mobile = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+          const mobileErrors=[];
+          mobile.on('pageerror',e=>mobileErrors.push(e.message));
+          await mobile.goto('http://127.0.0.1:8000/Preview/?smoke=1&mobile=1',{waitUntil:'networkidle',timeout:60000});
+          await mobile.waitForSelector('#mobile-controls button[data-hold="ArrowUp"]',{timeout:15000});
+          await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.loadedAvatarCount>=1,null,{timeout:30000});
+          const touchUi=await mobile.evaluate(()=>({controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]'),interact:!!document.querySelector('#mobile-controls [data-tap="KeyE"]'),lookHint:document.querySelector('#mobile-controls .look-hint')?.textContent}));
+          if(touchUi.controls==='none'||!touchUi.forward||!touchUi.interact)throw new Error('Mobile touch controls did not render: '+JSON.stringify(touchUi));
+          await mobile.locator('#enter').tap();
+          await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:30000});
+          const mobileStart=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
+          const forwardPad=mobile.locator('#mobile-controls [data-hold="ArrowUp"]');
+          await forwardPad.hover();await mobile.mouse.down();await mobile.waitForTimeout(650);await mobile.mouse.up();
+          const mobileMoved=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
+          if(Math.hypot(mobileMoved.x-mobileStart.x,mobileMoved.z-mobileStart.z)<.45)throw new Error('Mobile directional touch pad did not move the player: '+JSON.stringify({mobileStart,mobileMoved}));
+          await mobile.locator('#mobile-controls [data-tap="KeyR"]').tap();
+          await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__.weatherState().raining===true,null,{timeout:5000});
+          if(mobileErrors.length)throw new Error('Mobile browser runtime errors: '+mobileErrors.join(' | '));
+          console.log('PASS: mobile viewport renders touch HUD, directional pad moves player, and action buttons invoke game actions');
+          await mobile.close();
           await browser.close();
           JS
 
