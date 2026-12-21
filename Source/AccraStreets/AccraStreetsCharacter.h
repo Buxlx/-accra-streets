@@ -35,6 +35,14 @@ protected:
     void ToggleCameraMode();
     void UpdateMovementSpeed();
 
+    UFUNCTION(Server, Reliable)
+    void ServerSetSprinting(bool bNewSprinting);
+
+    UFUNCTION()
+    void OnRep_SprintState();
+
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Avatar")
     TObjectPtr<UAccraAvatarVariationComponent> AvatarVariation;
 
@@ -65,7 +73,7 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
     float MinimumSprintStamina = 8.0f;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Movement|Stamina")
     float CurrentStamina = 100.0f;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
@@ -74,6 +82,7 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
     FVector FirstPersonOffset = FVector(12.0f, 0.0f, 68.0f);
 
+    UPROPERTY(ReplicatedUsing=OnRep_SprintState, VisibleInstanceOnly, BlueprintReadOnly, Category="Movement")
     bool bWantsToSprint = false;
     bool bIsFirstPerson = false;
 };
