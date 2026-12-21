@@ -30,5 +30,11 @@ For each clothing and prop family target 3 silhouette variants, 4 material/colou
 ## Secondary motion
 Use lightweight cloth only on hero pieces; bones or baked motion for crowds. Restrained hair motion. Vehicle suspension, wheel rotation, steering, brake dive and door motion are separate animation channels. Market parasols, hanging fabric, cables, palm fronds and loose signs respond to wind with bounded motion. Foot IK and contact FX adapt to kerbs, puddles and stairs.
 
+## Surface-aware footstep response
+- `UAccraFootstepSurfaceComponent` traces from left/right foot sockets on Animation Notify calls, reads the hit Physical Material, and broadcasts a Blueprint event with surface type, impact position and normal.
+- Project surface types are reserved for asphalt, concrete, laterite, puddle, grass, metal and wood.
+- Bind the delegate to surface-specific sound, Niagara dust/splash and camera response. Use separate audio variations and pitch/volume randomisation, but keep the footstep timing driven by the animation.
+- Assign Physical Material assets to road, sidewalk, laterite, puddle and vegetation materials in Unreal. The C++ hook does not create those assets or audio clips.
+
 ## Mesh quality gates
 Real-world centimetre scale, consistent pivots, clean normals, UVs, no accidental internal faces, sensible material slots, LODs or measured Nanite suitability, collision plan, and close-up plus gameplay-distance review.
