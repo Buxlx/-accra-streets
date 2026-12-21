@@ -13,7 +13,7 @@ def read(path):
     return target.read_text(encoding="utf-8")
 
 project = json.loads(read("AccraStreets.uproject"))
-assert project.get("EngineAssociation") == "5.6", "Native preview requires Unreal 5.6"
+assert project.get("EngineAssociation") == "5.8", "Native preview requires Unreal 5.8"
 assert any(p.get("Name") == "PythonScriptPlugin" and p.get("Enabled") for p in project.get("Plugins", [])), "PythonScriptPlugin must be enabled"
 
 game_mode_h = read("Source/AccraStreets/AccraStreetsGameMode.h")
