@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: preview-smoke-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: preview-smoke-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
