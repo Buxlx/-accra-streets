@@ -191,6 +191,9 @@ jobs:
           if(territory.calls < 1 || territory.responders < 1 || territory.alerted < 1) throw new Error('Mmoatia territory alarm did not alert nearby living kin: '+JSON.stringify(territory));
           const panic = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
           if(!panic.some(p=>p.fleeing)) throw new Error('Nearby pedestrians did not flee from the active folklore alarm: '+JSON.stringify(panic));
+          const witnessMemory = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState());
+          if(!witnessMemory.npcs.some(n=>n.witnessedFolklore>0&&n.lastMemory==='witnessed_folklore')) throw new Error('Nearby NPCs did not remember witnessing the folklore attack: '+JSON.stringify(witnessMemory));
+          console.log('PASS: nearby NPCs retain a witness memory of the folklore attack');
           console.log('PASS: nearby street pedestrians panic and run away from a folklore territory alarm');
           console.log('PASS: defeating a Mmoatia triggers a timed territorial alarm and nearby kin pursue the player');
 
