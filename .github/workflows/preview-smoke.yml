@@ -61,7 +61,7 @@ jobs:
           await page.waitForSelector('canvas', {timeout:30000});
           await page.locator('#avatar-picks [data-avatar="1"]').click();
           await page.locator('#enter').click();
-          await page.waitForTimeout(8000);
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
           const canvas = await page.locator('canvas').count();
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
