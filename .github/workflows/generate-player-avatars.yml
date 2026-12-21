@@ -36,12 +36,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install glTF optimization tools
+        run: |
+          mkdir -p /tmp/gltf-tools
+          cd /tmp/gltf-tools
+          npm init -y
+          npm install @gltf-transform/cli@4.5.1 sharp
+
       - name: Generate four rigged Accra characters
         run: |
           set -euo pipefail
           mkdir -p Exports/Characters Content/Characters Preview/assets
-          # High-detail hero bodies (130k–170k triangles) with full 2K textures.
-          # Separate low-detail crowd LODs keep the street populated efficiently.
           for profile in streetwear-hero campus-woman workshop-mechanic footballer; do
             case "$profile" in
               streetwear-hero) label=Streetwear ;;
@@ -49,16 +54,21 @@ jobs:
               workshop-mechanic) label=Workshop ;;
               footballer) label=Football ;;
             esac
-            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb,fbx --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats fbx --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail medium --animations idle,walk,run --formats glb --out "Exports/Characters/$label-Medium"
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail low --animations idle,walk --formats glb --out "Exports/Characters/$label-Crowd"
           done
           copy_glb() {
-            local dir="$1" stem="$2" texture_size="$3" glb output
+            local dir="$1" stem="$2" texture_size="$3" glb output resized webp
             glb="$(find "$dir" -maxdepth 2 -type f -name '*.glb' | head -n 1)"
             test -n "$glb"
             output="Preview/assets/${stem}.glb"
-            npx --yes @gltf-transform/cli@4.5.1 optimize "$glb" "$output" --compress quantize --texture-compress webp --texture-size "$texture_size"
-            echo "Optimized ${stem}: $(du -h "$output" | cut -f1)"
+            resized="/tmp/${stem}-resized.glb"
+            webp="/tmp/${stem}-webp.glb"
+            /tmp/gltf-tools/node_modules/.bin/gltf-transform resize "$glb" "$resized" --width "$texture_size" --height "$texture_size"
+            /tmp/gltf-tools/node_modules/.bin/gltf-transform webp "$resized" "$webp" --slots "baseColor"
+            /tmp/gltf-tools/node_modules/.bin/gltf-transform meshopt "$webp" "$output" --level medium
+            echo "Optimized ${stem}: $(du -h "$glb" | cut -f1) -> $(du -h "$output" | cut -f1)"
           }
           copy_fbx() {
             local dir="$1" stem="$2" fbx
@@ -66,18 +76,18 @@ jobs:
             test -n "$fbx"
             cp "$fbx" "Content/Characters/${stem}.fbx"
           }
-          copy_glb Exports/Characters/Streetwear-High Accra_Player_Streetwear 2048
+          copy_glb Exports/Characters/Streetwear-Medium Accra_Player_Streetwear 1024
           copy_fbx Exports/Characters/Streetwear-High Accra_Player_Streetwear_High
-          copy_glb Exports/Characters/Campus-High Accra_Player_Campus 2048
-          copy_fbx Exports/Characters/Campus-High Accra_Player_Campus
-          copy_glb Exports/Characters/Workshop-High Accra_Player_Workshop 2048
-          copy_fbx Exports/Characters/Workshop-High Accra_Player_Workshop
-          copy_glb Exports/Characters/Football-High Accra_Player_Football 2048
-          copy_fbx Exports/Characters/Football-High Accra_Player_Football
-          copy_glb Exports/Characters/Streetwear-Crowd Accra_Crowd_Streetwear 1024
-          copy_glb Exports/Characters/Campus-Crowd Accra_Crowd_Campus 1024
-          copy_glb Exports/Characters/Workshop-Crowd Accra_Crowd_Workshop 1024
-          copy_glb Exports/Characters/Football-Crowd Accra_Crowd_Football 1024
+          copy_glb Exports/Characters/Campus-Medium Accra_Player_Campus 1024
+          copy_fbx Exports/Characters/Campus-High Accra_Player_Campus_High
+          copy_glb Exports/Characters/Workshop-Medium Accra_Player_Workshop 1024
+          copy_fbx Exports/Characters/Workshop-High Accra_Player_Workshop_High
+          copy_glb Exports/Characters/Football-Medium Accra_Player_Football 1024
+          copy_fbx Exports/Characters/Football-High Accra_Player_Football_High
+          copy_glb Exports/Characters/Streetwear-Crowd Accra_Crowd_Streetwear 512
+          copy_glb Exports/Characters/Campus-Crowd Accra_Crowd_Campus 512
+          copy_glb Exports/Characters/Workshop-Crowd Accra_Crowd_Workshop 512
+          copy_glb Exports/Characters/Football-Crowd Accra_Crowd_Football 512
 
       - name: Validate rigged player exports
         run: |
