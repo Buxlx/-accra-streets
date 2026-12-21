@@ -58,6 +58,12 @@ function setAvatarShowcase(source,clips=[]){
  if(idle){showcaseMixer=new THREE.AnimationMixer(showcaseModel);showcaseMixer.clipAction(idle).play();}
 }
 resizeShowcase();
+let showcaseDragging=false,showcaseLastX=0;
+showcaseHost.style.touchAction='pan-y';
+showcaseHost.addEventListener('pointerdown',e=>{showcaseDragging=true;showcaseLastX=e.clientX;showcaseHost.setPointerCapture?.(e.pointerId)});
+showcaseHost.addEventListener('pointermove',e=>{if(!showcaseDragging)return;const dx=e.clientX-showcaseLastX;showcaseLastX=e.clientX;showcasePivot.rotation.y+=dx*.012});
+showcaseHost.addEventListener('pointerup',()=>{showcaseDragging=false});
+showcaseHost.addEventListener('pointercancel',()=>{showcaseDragging=false});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.0075);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
