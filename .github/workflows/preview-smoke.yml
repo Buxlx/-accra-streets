@@ -34,7 +34,7 @@ jobs:
       - name: Install browser test runner
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Check module syntax
         run: |
