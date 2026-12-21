@@ -43,7 +43,7 @@ void UAccraWeatherDirectorComponent::BeginPlay()
 void UAccraWeatherDirectorComponent::ForceWeather(FName WeatherId, float DurationSeconds)
 {
     AActor* Owner = GetOwner();
-    if (!Owner || !Owner->HasAuthority() || !WorldClock || WeatherId.IsNone()) return;
+    if (!Owner || !Owner->HasAuthority() || !WorldClock || !GetWorld() || WeatherId.IsNone()) return;
 
     const bool bConfigured = WeatherProfiles.ContainsByPredicate(
         [&WeatherId](const FAccraWeatherProfile& Profile) { return Profile.WeatherId == WeatherId; });
@@ -60,7 +60,7 @@ void UAccraWeatherDirectorComponent::ForceWeather(FName WeatherId, float Duratio
 void UAccraWeatherDirectorComponent::PauseWeatherChanges(bool bPause)
 {
     AActor* Owner = GetOwner();
-    if (!Owner || !Owner->HasAuthority()) return;
+    if (!Owner || !Owner->HasAuthority() || !GetWorld()) return;
 
     bWeatherChangesPaused = bPause;
     if (bWeatherChangesPaused)
