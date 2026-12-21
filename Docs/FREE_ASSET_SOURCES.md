@@ -14,6 +14,13 @@ This project is not blocked on paid generative AI. Use these sources as optional
 - [CC0 street props pack](https://kkyqr.itch.io/race-track-street-props-low-poly-3d) — public-domain low-poly props; useful for distant/background dressing only, not hero assets.
 - [49 CC0 city props and vehicles](https://agentonair.itch.io/49-low-poly-city-props-free-3d-pack) — free CC0 pack; verify each mesh and upgrade materials before close-up use.
 
+## Character base-mesh candidates
+
+- [Innerscene male base mesh](https://www.innerscene.com/tools/library/3d-parts/male-base-mesh-3d-person-rigged-a-pose-380e6d89) — CC0, adult male A-pose, 163-bone rig with skin weights, approximately 109k triangles; a neutral base for retargeting and outfit construction. The source describes no clothing or hair.
+- [Innerscene female base mesh](https://www.innerscene.com/tools/library/3d-parts/female-base-mesh-3d-person-rigged-a-pose-dba97ed5) — CC0, adult female A-pose, 163-bone rig with skin weights, approximately 109k triangles; a neutral base for retargeting and outfit construction. The source describes no clothing or hair.
+
+These are candidate sources, not imported project assets yet. Download availability and mesh compatibility must be checked in the production workstation before integrating them. Do not display the base bodies as finished game characters; outfit meshes, hair, skin materials and performance LODs are still required.
+
 ## Rules
 
 1. Never bulk-import assets without checking the individual licence and source.
