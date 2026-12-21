@@ -6,6 +6,16 @@ Outputs a modular GLB and FBX into Exports/.
 All geometry/materials are authored procedurally; no external paid service required.
 """
 import bpy, math, os, random
+
+
+def export_fbx_compat(filepath, **requested):
+    """Call the installed Blender FBX operator using only supported options."""
+    operator = bpy.ops.export_scene.fbx
+    supported = {p.identifier for p in operator.get_rna_type().properties}
+    options = {key: value for key, value in requested.items() if key in supported}
+    options["filepath"] = filepath
+    operator(**options)
+
 from mathutils import Vector
 random.seed(27)
 
@@ -312,5 +322,5 @@ for obj in bpy.context.scene.objects:
     if obj.type in {'MESH','CURVE'}:
         obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Coastal_Block.glb"),export_format='GLB',use_selection=True,export_apply=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Coastal_Block.fbx"),object_types={'MESH'},apply_scale_options='FBX_SCALE_ALL',bake_space_transform=False)
+export_fbx_compat(os.path.join(OUT,"Accra_Coastal_Block.fbx"), apply_scale_options='FBX_SCALE_ALL', bake_space_transform=False)
 print("Exported Accra_Coastal_Block.glb and .fbx to", OUT)
