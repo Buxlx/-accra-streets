@@ -68,8 +68,9 @@ showcaseHost.addEventListener('pointerup',()=>{showcaseDragging=false});
 showcaseHost.addEventListener('pointercancel',()=>{showcaseDragging=false});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.0068);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0));const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const mobileDevice=matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.25:1.8));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0));const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(mobileDevice?1024:2048,mobileDevice?1024:2048);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 // Deterministic multi-scale surface maps: broad stains, aggregate grain, pores and
 // directional runoff. Each weathered material now has albedo, height, normal and
 // roughness information instead of a flat colour with random white speckles.
@@ -1053,16 +1054,10 @@ function drawMinimap(){
  ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle='#e8e3d4';ctx.fillText('LOCALS',10,169);ctx.fillStyle='#e9c17c';ctx.fillText('•',48,169);ctx.fillStyle='#ff6259';ctx.fillText('• THREATS',57,169);
 }
 // A dedicated timer drives weather independently of the scene's render/gameplay loop.
-setInterval(()=>{
- if(!raining)return;
- rain.position.set(player.position.x,player.position.y,player.position.z);
- for(let i=0;i<rainCount;i++){
-  const k=i*3;rainPositions[k+1]-=.432;
-  if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}
- }
- rainGeo.attributes.position.needsUpdate=true;rainFrame++;
-},16);
+// Rain is advanced by the same requestAnimationFrame clock as the world. This avoids
+// throttled background timers drifting out of sync with rendering and smoke tests.
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+if(raining){rain.position.set(player.position.x,player.position.y,player.position.z);for(let i=0;i<rainCount;i++){const k=i*3;rainPositions[k+1]-=27*dt;if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}}rainGeo.attributes.position.needsUpdate=true;rainFrame++;}
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
 scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
 sun.intensity=THREE.MathUtils.damp(sun.intensity,nightMode?.12:(raining?1.45:3.2),1.7,dt);
