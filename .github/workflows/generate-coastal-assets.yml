@@ -89,7 +89,12 @@ jobs:
           names = [node.get("name", "") for node in doc.get("nodes", [])]
           if "Plane" in names:
               raise SystemExit("Studio floor leaked into runtime character model")
-          print(f"PASS: {len(skins[0]['joints'])} skeleton joints; skinned mesh; no studio floor")
+          vertex_count = sum(doc.get("accessors", [])[primitive["attributes"]["POSITION"]]["count"] for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", []))
+if vertex_count < 1500:
+    raise SystemExit(f"Vendor character mesh too low density: {vertex_count} vertices")
+if len(doc.get("materials", [])) < 8:
+    raise SystemExit(f"Vendor character lacks distinct material regions: {len(doc.get('materials', []))}")
+print(f"PASS: {len(skins[0]['joints'])} skeleton joints; {vertex_count} vertices; {len(doc.get('materials', []))} materials; skinned mesh; no studio floor")
           PY
 
       - name: Upload generated district assets
