@@ -44,6 +44,7 @@ void AAccraFolkloreCreature::BeginPlay()
 {
     Super::BeginPlay();
     HomeLocation = GetActorLocation();
+    SetActorHiddenInGame(true);
     WanderPhase = FMath::FRandRange(0.0f, 6.28318f);
 }
 void AAccraFolkloreCreature::Configure(EAccraSpiritKind Kind)
@@ -71,6 +72,7 @@ void AAccraFolkloreCreature::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (bDefeated) return;
+    if (!bNightActive && !bBound) return;
     const float Time = GetWorld()->GetTimeSeconds();
     CoreMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 20.0f + FMath::Sin(Time * 3.1f) * 12.0f));
     AuraMesh->AddLocalRotation(FRotator(0.0f, 34.0f * DeltaSeconds, 0.0f));
@@ -141,7 +143,14 @@ bool AAccraFolkloreCreature::TryBind(AAccraStreetsCharacter* Binder)
 {
     if (bDefeated || bBound || Health > MaxHealth * 0.30f) return false;
     bBound = true;
+    SetActorHiddenInGame(false);
     SetActorTickEnabled(true);
     if (Binder) Binder->AwardBoundSpirit(this);
     return true;
+}
+
+void AAccraFolkloreCreature::SetNightActive(bool bActive)
+{
+    bNightActive = bActive;
+    if (!bBound && !bDefeated) SetActorHiddenInGame(!bActive);
 }
