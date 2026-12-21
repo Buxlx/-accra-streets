@@ -84,7 +84,8 @@ jobs:
           python3 - <<'PY'
           import json, struct
           from pathlib import Path
-          for path in sorted(Path("Preview/assets").glob("Accra_Player_*.glb")):
+
+          def inspect(path, expected, min_vertices):
               data=path.read_bytes()
               magic,version,total=struct.unpack_from("<4sII",data,0)
               if magic!=b"glTF" or version!=2 or total!=len(data):
@@ -94,10 +95,19 @@ jobs:
               joints=max((len(s.get("joints",[])) for s in doc.get("skins",[])),default=0)
               clips=[a.get("name","").lower() for a in doc.get("animations",[])]
               verts=sum(doc["accessors"][p["attributes"]["POSITION"]]["count"] for m in doc.get("meshes",[]) for p in m.get("primitives",[]))
-              if joints<60 or not all(any(key in clip for clip in clips) for key in ("idle","walk","run")) or verts<15000:
+              if joints<60 or verts<min_vertices or not all(any(key in clip for clip in clips) for key in expected):
                   raise SystemExit(f"Character gate failed: {path.name}: {joints} joints, {verts} verts, clips={clips}")
               print(f"PASS {path.name}: {verts:,} vertices, {joints} joints, clips={clips}")
-          PY
+
+          players=sorted(Path("Preview/assets").glob("Accra_Player_*.glb"))
+          crowds=sorted(Path("Preview/assets").glob("Accra_Crowd_*.glb"))
+          if len(players)!=4 or len(crowds)!=4:
+              raise SystemExit(f"Expected four HD players and four crowd LODs; found {len(players)} and {len(crowds)}")
+          for path in players:
+              inspect(path,("idle","walk","run"),50000)
+          for path in crowds:
+              inspect(path,("idle","walk"),12000)
+          PYY
 
       - name: Publish generated avatar assets
         run: |
