@@ -127,6 +127,16 @@ jobs:
           const reacting = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState()[0].reacting);
           if(!reacting) throw new Error('Pedestrian did not react to nearby player');
           console.log('PASS: pedestrian patrol movement and player-awareness avoidance verified');
+          const courierBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[0],q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp}));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), courierBefore.p);
+          await page.keyboard.press('e');
+          const courierAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.courierQuestState());
+          if(courierAccepted.status!=='carrying'||!courierAccepted.markerVisible) throw new Error('Pedestrian courier errand did not start: '+JSON.stringify(courierAccepted));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(8,1.2));
+          await page.keyboard.press('e');
+          const courierComplete = await page.evaluate(() => ({q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp}));
+          if(courierComplete.q.status!=='complete'||courierComplete.q.deliveries!==1||courierComplete.xp<courierBefore.xp+60) throw new Error('Trotro parcel delivery failed to award its reward: '+JSON.stringify(courierComplete));
+          console.log('PASS: talk-to-NPC courier quest, gold destination beacon, delivery completion and 60 XP reward verified');
           await page.keyboard.press('n');
           await page.waitForTimeout(1100);
           const night = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
