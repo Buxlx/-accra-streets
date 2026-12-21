@@ -12,7 +12,7 @@
     "muscle": 0.55,
     "weight": 0.47,
     "height": 0.52,
-    "proportions": 0.53,
+    "proportions": 0.55,
     "african": 1,
     "asian": 0,
     "caucasian": 0,
@@ -26,11 +26,20 @@
     "jacket": "none",
     "bottom": "cargo_pants",
     "shoes": "combat_boots",
-    "accessories": ["utility_belt", "watch"],
+    "accessories": [
+      "utility_belt",
+      "watch"
+    ],
     "carry": "none",
     "garmentStyles": {
-      "uniform_camp_shirt": {"pattern": "khaki", "color": "#214a45"},
-      "cargo_pants": {"pattern": "khaki", "color": "#a95d31"}
+      "uniform_camp_shirt": {
+        "pattern": "khaki",
+        "color": "#214a45"
+      },
+      "cargo_pants": {
+        "pattern": "khaki",
+        "color": "#a95d31"
+      }
     },
     "detail": "medium",
     "rig": "game",
@@ -40,6 +49,8 @@
     "restPose": "A",
     "animations": true,
     "teeth": "teeth_base",
-    "tongue": true
+    "tongue": true,
+    "attractiveness": 0.76,
+    "breast": 0.52
   }
 }
