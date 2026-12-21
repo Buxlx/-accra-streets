@@ -184,6 +184,37 @@ for(let i=0;i<13;i++){
  for(let rib=-3;rib<=3;rib++)box(x+rib*.55,3.34,front+.48,.035,.48,.035,rust,false);
  if(i%3===1){box(x+3.25,2.4,front+.22,.45,1.1,.45,white);box(x+3.25,1.85,front+.22,.55,.12,.55,rust)}
 }
+// Realism pass: layered Accra shopfronts, weathering, utility hardware and lived-in balconies.
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,z=-23-(i%2)*1.5,depth=10+(i%3)*2,front=z+depth/2;
+ const trim=mat(i%3===0?0x5d5143:0x786b59,.88),frame=mat(0x343b3b,.42,.35);
+ const windowGlass=new THREE.MeshPhysicalMaterial({color:0x56717a,roughness:.16,metalness:.22,clearcoat:.8,clearcoatRoughness:.12});
+ for(const level of [3.2,5.9])for(const side of [-1,1]){
+  const wx=x+side*2.05,wy=level+(i%2)*.22;
+  box(wx,wy,front+.035,1.42,1.22,.12,frame);
+  box(wx,wy,front+.105,1.18,.94,.045,windowGlass,false);
+  box(wx,wy,front+.14,.055,.98,.05,metal,false);
+  box(wx,wy,front+.145,1.2,.055,.05,metal,false);
+  box(wx,wy-.67,front+.24,1.65,.13,.42,trim);
+  box(wx,wy+.68,front+.18,1.58,.11,.28,cream);
+  for(let k=-2;k<=2;k++)box(wx+k*.23,wy,front+.2,.025,1.02,.035,metal,false);
+ }
+ if(i%2===0){
+  box(x+1.9,4.15,front+.62,3.5,.16,.95,concrete);
+  box(x+1.9,4.68,front+1.02,3.5,.075,.075,metal);
+  for(let k=0;k<=10;k++)box(x+.15+k*.35,4.4,front+1.02,.045,.48,.045,metal);
+  for(const px of [x+.15,x+3.65])box(px,4.4,front+1.02,.09,.55,.09,metal);
+ }
+ const acx=x-2.5,acy=2.7+(i%3)*.35;
+ box(acx,acy,front+.4,.9,.55,.62,mat(0x9b9b8d,.68));
+ box(acx,acy,front+.73,.58,.32,.025,frame,false);
+ for(let k=-2;k<=2;k++)box(acx+k*.105,acy,front+.755,.025,.25,.018,metal,false);
+ cyl(x-3.35,h*.55,front+.2,.055,.055,h*.48,metal,8);
+ box(x,2.9,front+.37,2.7,.38,.16,trim);
+ box(x,2.9,front+.47,2.45,.22,.035,mat(i%2?0xb88b50:0x416a68),false);
+ box(x,h+.09,z,w+.18,.18,depth+.18,concrete,false);
+ cyl(x+w/2-.2,h*.53,front+.18,.045,.045,h*.95,metal,8);
+}
 // rooftop water tanks and antennas
 for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
 // roadside kiosk + market stalls
@@ -429,6 +460,48 @@ adzeCore.add(adzeOrb);
 for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.12,.018,6,32),new THREE.MeshBasicMaterial({color:0xffb85d,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*1.1,0);adzeCore.add(ring);}
 adzeCore.visible=false;scene.add(adzeCore);
 folkloreCreatures.push({kind:'Adze',mesh:adzeCore,homeX:0,homeZ:0,phase:1.4,hp:90,maxHp:90,attack:10,range:2.0,speed:2.6,alive:true,attackTimer:0,hitFlash:0});
+// Creature realism pass: secondary anatomy, membranes, claws, tendons and bioluminescent organs.
+const organicMat=(color,roughness=.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const barkPlate=organicMat(0x594b39),lichen=organicMat(0x53684a),bone=organicMat(0x9b8a70);
+const sasHide=organicMat(0x211c22,.96),sasHide2=organicMat(0x4a2928),sasIron=organicMat(0x7d7770,.3,.8);
+for(const c of folkloreCreatures){
+ if(c.kind==='Mmoatia'){
+  const g=c.mesh;
+  for(const side of [-1,1]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.095,.32,7),spiritSkin);ear.position.set(side*.19,.79,.015);ear.rotation.z=side*-.72;g.add(ear);
+   const cheek=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),barkPlate);cheek.scale.set(1,.65,.45);cheek.position.set(side*.105,.61,.12);g.add(cheek);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),lichen);shoulder.scale.set(1.15,.72,.8);shoulder.position.set(side*.2,.53,-.015);g.add(shoulder);
+   for(let finger=0;finger<3;finger++){const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.105,3,6),spiritSkin);digit.position.set(side*(.29+finger*.025),.28,.04+finger*.035);digit.rotation.z=side*.25;g.add(digit);}
+   for(let toe=0;toe<3;toe++){const digit=new THREE.Mesh(new THREE.ConeGeometry(.018,.09,6),bone);digit.position.set(side*.085+(toe-1)*.035,.045,.085);digit.rotation.x=Math.PI/2;g.add(digit);}
+  }
+  for(let j=0;j<5;j++){const plate=new THREE.Mesh(new THREE.SphereGeometry(.11,9,7),j%2?lichen:barkPlate);plate.scale.set(.72,1.25,.35);plate.position.set((j-2)*.075,.53+Math.sin(j)*.07,-.105);plate.rotation.z=(j-2)*-.13;g.add(plate);}
+  const sash=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.34,4,7),spiritGold);sash.position.set(.09,.38,.07);sash.rotation.z=-.55;g.add(sash);
+  for(let j=0;j<4;j++){const lock=new THREE.Mesh(new THREE.ConeGeometry(.035,.25+(j%2)*.09,6),barkPlate);lock.position.set((j-1.5)*.075,.88,-.07);lock.rotation.z=(j-1.5)*.18;g.add(lock);}
+ }
+ if(c.kind==='Sasabonsam'){
+  const g=c.mesh;
+  for(const side of [-1,1]){
+   for(let r=0;r<4;r++){const rib=new THREE.Mesh(new THREE.CylinderGeometry(.018,.045,1.25,7),bone);rib.position.set(side*(.5+r*.27),2.03-r*.12,-.01);rib.rotation.z=side*(.45+r*.15);g.add(rib);}
+   for(let claw=0;claw<4;claw++){const talon=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,8),sasIron);talon.position.set(side*(.72+claw*.075),1.08,.12+(claw%2)*.055);talon.rotation.z=Math.PI+side*.22;g.add(talon);}
+   const shoulderSpine=new THREE.Mesh(new THREE.ConeGeometry(.13,.52,7),sasHide2);shoulderSpine.position.set(side*.38,2.16,-.3);shoulderSpine.rotation.z=side*.5;g.add(shoulderSpine);
+   const tendon=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.72,5,8),sasHide2);tendon.position.set(side*.48,1.7,.12);tendon.rotation.z=side*.32;g.add(tendon);
+  }
+  for(let j=0;j<7;j++){const spine=new THREE.Mesh(new THREE.ConeGeometry(.075,.3,6),sasHide2);spine.position.set((j-3)*.105,2.18,-.36);spine.rotation.x=-.35;g.add(spine);}
+  const jaw=new THREE.Mesh(new THREE.ConeGeometry(.19,.28,8),bone);jaw.position.set(0,2.31,.34);jaw.rotation.x=-Math.PI/2;g.add(jaw);
+ }
+ if(c.kind==='Adze'){
+  const g=c.mesh,carapace=organicMat(0x58372a,.48,.18),wingMat=new THREE.MeshPhysicalMaterial({color:0xf3a35b,roughness:.18,metalness:.12,transparent:true,opacity:.42,side:THREE.DoubleSide,emissive:0x6c2d10,emissiveIntensity:.3});
+  for(const side of [-1,1]){
+   for(let w=0;w<2;w++){
+    const wing=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),wingMat);wing.scale.set(1.35,.08,.48);wing.position.set(side*(.28+w*.12),.15,w?-.13:.12);wing.rotation.y=side*(.35+w*.4);wing.rotation.z=side*(.18+w*.12);g.add(wing);
+    const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.014,.62,5),bone);vein.position.set(side*.48,.16,w?-.16:.18);vein.rotation.z=side*.18;g.add(vein);
+   }
+   for(let leg=0;leg<3;leg++){const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.25,4,6),carapace);limb.position.set(side*(.19+leg*.06),-.16,-.08+leg*.12);limb.rotation.z=side*(.65+leg*.16);g.add(limb);}
+   const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffe8b0}));eye.position.set(side*.16,.04,.22);g.add(eye);
+  }
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),carapace);shell.scale.set(1,.72,1);g.add(shell);
+ }
+}
 for(const c of folkloreCreatures)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.userData.baseEmissive=o.material.emissive.getHex();});
 for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3});}
 // palms
