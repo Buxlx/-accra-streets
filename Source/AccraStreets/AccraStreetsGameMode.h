@@ -11,4 +11,7 @@ class ACCRASTREETS_API AAccraStreetsGameMode : public AGameModeBase
 
 public:
     AAccraStreetsGameMode();
+
+protected:
+    virtual void BeginPlay() override;
 };
