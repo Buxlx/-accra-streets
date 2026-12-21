@@ -8,6 +8,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UAccraAvatarVariationComponent;
 class UAccraFootstepSurfaceComponent;
+class UAccraInteractionComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -34,6 +35,7 @@ protected:
     void StopSprint();
     void ToggleCrouch();
     void ToggleCameraMode();
+    void TryInteract();
     void UpdateMovementSpeed();
 
     UFUNCTION(Server, Reliable)
@@ -49,6 +51,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
     TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Interaction")
+    TObjectPtr<UAccraInteractionComponent> Interaction;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
