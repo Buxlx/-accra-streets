@@ -82,10 +82,10 @@ jobs:
           if(!radar.minimap) throw new Error('Live local radar canvas was not mounted');
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
-          const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState().dropY);
-          await page.waitForTimeout(220);
+          const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
+          await page.waitForFunction(frame => window.__ACCRA_DEBUG__.weatherState().rainFrame > frame, rainBefore.rainFrame, {timeout:5000});
           const rainAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
-          if(!rainAfter.rainVisible || rainAfter.dropY === rainBefore) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
+          if(!rainAfter.rainVisible || rainAfter.rainMeanY === rainBefore.rainMeanY) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === false);
           console.log('PASS: live local radar is mounted and tropical rain particles move around the player');
