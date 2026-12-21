@@ -3,6 +3,8 @@
 #include "AccraNpcAwarenessComponent.h"
 #include "AccraNpcRoutineComponent.h"
 #include "AccraFootstepSurfaceComponent.h"
+#include "AccraStreetsCharacter.h"
+#include "Engine/Engine.h"
 #include "GameFramework/Actor.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -30,6 +32,11 @@ AAccraStreetNpcCharacter::AAccraStreetNpcCharacter()
 void AAccraStreetNpcCharacter::Interact_Implementation(AActor* InteractingActor)
 {
     if (!HasAuthority() || !CanInteract_Implementation(InteractingActor)) return;
+    if (AAccraStreetsCharacter* Player = Cast<AAccraStreetsCharacter>(InteractingActor))
+    {
+        if (bCourierDropoff) Player->DeliverCourierParcel();
+        else Player->AcceptCourierParcel();
+    }
     OnTalkRequested.Broadcast(InteractingActor);
 }
 
