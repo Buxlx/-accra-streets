@@ -10,7 +10,7 @@ EVENTS = ROOT / "Database" / "world_events.json"
 AVATARS = ROOT / "Database" / "avatar_mesh_animation_catalogue.json"
 
 REQUIRED_TABLES = {
-    "schema_migrations", "player_profiles", "avatar_loadouts", "inventory_items",
+    "schema_migrations", "player_profiles", "avatar_loadouts", "inventory_items", "inventory_ledger",
     "wallet_ledger", "owned_assets", "world_state", "npc_profiles",
     "npc_relationships", "mission_progress", "discovered_events", "vehicle_state",
     "save_snapshots", "content_registry",
@@ -65,6 +65,35 @@ def main():
     else:
         raise SystemExit("Inventory positive-quantity constraint was not enforced")
     print("PASS: foreign keys and key player/inventory constraints")
+
+    connection.execute(
+        "INSERT INTO wallet_ledger(transaction_id, player_id, amount_minor, currency_code, reason_code, idempotency_key) VALUES(?,?,?,?,?,?)",
+        ("wallet-1", "validation-player", 125, "GHS", "mission_reward", "mission:demo:reward"),
+    )
+    try:
+        connection.execute(
+            "INSERT INTO wallet_ledger(transaction_id, player_id, amount_minor, currency_code, reason_code, idempotency_key) VALUES(?,?,?,?,?,?)",
+            ("wallet-2", "validation-player", 125, "GHS", "mission_reward", "mission:demo:reward"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise SystemExit("Wallet idempotency key was not enforced")
+
+    connection.execute(
+        "INSERT INTO inventory_ledger(transaction_id, player_id, item_definition, quantity_delta, reason_code, idempotency_key) VALUES(?,?,?,?,?,?)",
+        ("item-tx-1", "validation-player", "test_item", 1, "mission_reward", "mission:demo:item"),
+    )
+    try:
+        connection.execute(
+            "INSERT INTO inventory_ledger(transaction_id, player_id, item_definition, quantity_delta, reason_code, idempotency_key) VALUES(?,?,?,?,?,?)",
+            ("item-tx-2", "validation-player", "test_item", 1, "mission_reward", "mission:demo:item"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise SystemExit("Inventory idempotency key was not enforced")
+    print("PASS: currency and inventory reward idempotency keys")
 
     event_catalogue = load_json(EVENTS)
     events = event_catalogue.get("events", [])
