@@ -1,0 +1,26 @@
+name: Validate Accra Streets World Data
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Database/**"
+      - "Tools/validation/**"
+      - ".github/workflows/validate-world-data.yml"
+  pull_request:
+    paths:
+      - "Database/**"
+      - "Tools/validation/**"
+      - ".github/workflows/validate-world-data.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Validate SQLite schema and catalogues
+        run: python3 Tools/validation/validate_world_data.py
