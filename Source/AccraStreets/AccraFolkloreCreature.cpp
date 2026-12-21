@@ -54,6 +54,8 @@ AAccraFolkloreCreature::AAccraFolkloreCreature()
         Mat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.24f, 0.78f, 0.38f));
         Mat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.24f, 0.78f, 0.38f));
         CoreMesh->SetMaterial(0, Mat);
+        HeadMesh->SetMaterial(0, Mat); LeftArmMesh->SetMaterial(0, Mat); RightArmMesh->SetMaterial(0, Mat);
+        LeftLegMesh->SetMaterial(0, Mat); RightLegMesh->SetMaterial(0, Mat);
     }
 }
 void AAccraFolkloreCreature::BeginPlay()
