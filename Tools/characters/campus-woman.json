@@ -1,0 +1,57 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "newFace": 2402,
+  "params": {
+    "name": "Campus Creative",
+    "seed": 2402,
+    "gender": 0,
+    "ageYears": 21,
+    "muscle": 0.32,
+    "weight": 0.43,
+    "height": 0.54,
+    "proportions": 0.58,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_female",
+    "eyes": "darkbrown",
+    "hair": "box_braids",
+    "hairColor": "#17110f",
+    "facialHair": "none",
+    "outfit": "none",
+    "top": "camp_shirt",
+    "jacket": "none",
+    "bottom": "baggy_jeans",
+    "shoes": "sneakers",
+    "earrings": "small_hoops",
+    "accessories": [
+      "gold_chains"
+    ],
+    "carry": "handbag",
+    "garmentStyles": {
+      "camp_shirt": {
+        "pattern": "tropical",
+        "color": "#d48b2e",
+        "color2": "#17463e"
+      },
+      "baggy_jeans": {
+        "pattern": "denim",
+        "color": "#33455a"
+      }
+    },
+    "detail": "medium",
+    "rig": "game",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "restPose": "A",
+    "animations": true,
+    "teeth": "teeth_base",
+    "tongue": true,
+    "attractiveness": 0.84,
+    "breastSize": 0.58
+  }
+}

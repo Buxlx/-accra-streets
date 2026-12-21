@@ -6,6 +6,12 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UAccraAvatarVariationComponent;
+class UAccraFootstepSurfaceComponent;
+class UAccraInteractionComponent;
+class USceneComponent;
+class UStaticMeshComponent;
+class UMaterialInterface;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -15,15 +21,60 @@ class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
 public:
     AAccraStreetsCharacter();
 
+    UFUNCTION(BlueprintPure, Category="Movement|Stamina")
+    float GetStaminaFraction() const { return MaxStamina > 0.0f ? CurrentStamina / MaxStamina : 0.0f; }
+
+    UFUNCTION(BlueprintPure, Category="Movement|Stamina")
+    bool IsSprinting() const { return bWantsToSprint && CurrentStamina > 0.0f; }
+
+    UFUNCTION(BlueprintPure, Category="Accra Streets|Vehicle")
+    bool IsInVehicle() const { return bIsInVehicle; }
+
+    UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
+    bool EnterVehicle(AActor* Vehicle, USceneComponent* SeatPoint, USceneComponent* ExitPoint);
+
+    UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
+    void ExitVehicle();
+
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     void MoveForward(float Value);
     void MoveRight(float Value);
     void StartSprint();
     void StopSprint();
+    void ToggleCrouch();
     void ToggleCameraMode();
+    void TryInteract();
+    void HandleJumpPressed();
+    void HandleJumpReleased();
+    void ApplyVehicleOccupancyState();
+    void UpdateMovementSpeed();
+
+    UFUNCTION(Server, Reliable)
+    void ServerSetSprinting(bool bNewSprinting);
+
+    UFUNCTION()
+    void OnRep_SprintState();
+
+    UFUNCTION(Server, Reliable)
+    void ServerExitVehicle();
+
+    UFUNCTION()
+    void OnRep_IsInVehicle();
+
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Avatar")
+    TObjectPtr<UAccraAvatarVariationComponent> AvatarVariation;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
+    TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Interaction")
+    TObjectPtr<UAccraInteractionComponent> Interaction;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -31,11 +82,50 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewTorso;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewHead;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewLeftArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewRightArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewLeftLeg;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewRightLeg;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> PreviewBodyMaterial;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float WalkSpeed = 500.0f;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float SprintSpeed = 800.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
+    float CrouchSpeed = 220.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float MaxStamina = 100.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float SprintDrainPerSecond = 22.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float StaminaRecoveryPerSecond = 16.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float MinimumSprintStamina = 8.0f;
+
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float CurrentStamina = 100.0f;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
     float ThirdPersonArmLength = 320.0f;
@@ -43,5 +133,13 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
     FVector FirstPersonOffset = FVector(12.0f, 0.0f, 68.0f);
 
+    UPROPERTY(ReplicatedUsing=OnRep_SprintState, VisibleInstanceOnly, BlueprintReadOnly, Category="Movement")
+    bool bWantsToSprint = false;
+
+    UPROPERTY(ReplicatedUsing=OnRep_IsInVehicle, VisibleInstanceOnly, BlueprintReadOnly, Category="Vehicle")
+    bool bIsInVehicle = false;
+
+    TWeakObjectPtr<AActor> CurrentVehicle;
+    TWeakObjectPtr<USceneComponent> CurrentVehicleExitPoint;
     bool bIsFirstPerson = false;
 };

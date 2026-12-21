@@ -1,0 +1,120 @@
+name: Generate Coastal District Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Tools/blender/**"
+      - ".github/workflows/generate-coastal-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Blender from Ubuntu package mirror
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import bpy; print('BLENDER_VERSION=' + bpy.app.version_string)"
+          blender --version
+
+      - name: Generate district mesh exports
+        run: |
+          blender --background --python-exit-code 1 --python Tools/blender/generate_coastal_block.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_vendor_character.py
+
+      - name: Publish vendor model for browser preview
+        run: |
+          mkdir -p Preview/assets
+          cp Exports/Accra_Vendor_Amani.glb Preview/assets/Accra_Vendor_Amani.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Preview/assets/Accra_Vendor_Amani.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish generated vendor character to browser preview"
+            git fetch origin "$GITHUB_REF_NAME"
+            git switch -C generated-character HEAD
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Validate generated files
+        run: |
+          python3 - <<'PY'
+          import os, struct
+          root = "Exports"
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png", "Accra_Gameplay_Street_Preview.png"]
+          for name in files:
+              path = os.path.join(root, name)
+              if not os.path.isfile(path):
+                  raise SystemExit(f"Missing export: {path}")
+              size = os.path.getsize(path)
+              if size < 1024:
+                  raise SystemExit(f"Export suspiciously small: {path} ({size} bytes)")
+              print(f"PASS: {path} ({size:,} bytes)")
+          glb = os.path.join(root, files[0])
+          with open(glb, "rb") as f:
+              magic, version, length = struct.unpack("<4sII", f.read(12))
+          if magic != b"glTF" or version != 2 or length != os.path.getsize(glb):
+              raise SystemExit("GLB header validation failed")
+          print("PASS: GLB v2 header and declared file length")
+          PY
+
+      - name: Validate skinned character runtime model
+        run: |
+          python3 - <<'PY'
+          import json, struct
+          p = "Exports/Accra_Vendor_Amani.glb"
+          data = open(p, "rb").read()
+          magic, version, total = struct.unpack_from("<4sII", data, 0)
+          if magic != b"glTF" or version != 2 or total != len(data):
+              raise SystemExit("Vendor GLB header invalid")
+          size, kind = struct.unpack_from("<I4s", data, 12)
+          doc = json.loads(data[20:20+size])
+          skins = doc.get("skins", [])
+          if not skins or len(skins[0].get("joints", [])) < 30:
+              raise SystemExit("Vendor character is missing the full 30-joint humanoid rig")
+          attrs = [primitive.get("attributes", {}) for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", [])]
+          if not any("JOINTS_0" in a and "WEIGHTS_0" in a for a in attrs):
+              raise SystemExit("Vendor mesh is not skinned to its rig")
+          names = [node.get("name", "") for node in doc.get("nodes", [])]
+          if "Plane" in names:
+              raise SystemExit("Studio floor leaked into runtime character model")
+          vertex_count = sum(doc.get("accessors", [])[primitive["attributes"]["POSITION"]]["count"] for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", []))
+          if vertex_count < 1500:
+              raise SystemExit(f"Vendor character mesh too low density: {vertex_count} vertices")
+          if len(doc.get("materials", [])) < 8:
+              raise SystemExit(f"Vendor character lacks distinct material regions: {len(doc.get('materials', []))}")
+          print(f"PASS: {len(skins[0]['joints'])} skeleton joints; {vertex_count} vertices; {len(doc.get('materials', []))} materials; skinned mesh; no studio floor")
+          PY
+
+      - name: Upload generated district assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: accra-coastal-block
+          path: |
+            Exports/Accra_Coastal_Block.glb
+            Exports/Accra_Coastal_Block.fbx
+            Exports/Accra_Coastal_Block_Preview.png
+            Exports/Accra_Trotro_Hero.glb
+            Exports/Accra_Trotro_Hero.fbx
+            Exports/Accra_Trotro_Preview.png
+            Exports/Accra_Street_Dressing.glb
+            Exports/Accra_Street_Dressing.fbx
+            Exports/Accra_Street_Dressing_Preview.png
+            Exports/Accra_Gameplay_Street_Preview.png
+            Exports/Accra_Vendor_Amani.glb
+            Exports/Accra_Vendor_Amani.fbx
+            Exports/Accra_Vendor_Amani_Preview.png
+            Exports/Vendor_Character_Source.blend
+          if-no-files-found: error
+          retention-days: 14

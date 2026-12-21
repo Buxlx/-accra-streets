@@ -1,0 +1,14 @@
+{
+  "catalogue_version": 1,
+  "time_scale": {
+    "default_real_seconds_per_game_minute": 1,
+    "day_length_real_minutes": 24
+  },
+  "weather_profiles": [
+    {"id":"Clear","selection_weight":5.0,"duration_seconds":[360,900],"sky":"bright_coastal","visibility":1.0,"surface_wetness":0.0,"wind_strength":0.25,"ambience":["coastal_birds","street_day_bed"],"npc_tags":["normal_activity"]},
+    {"id":"CoastalMist","selection_weight":1.3,"duration_seconds":[240,540],"sky":"humid_soft_haze","visibility":0.72,"surface_wetness":0.0,"wind_strength":0.15,"ambience":["distant_gulls","soft_wind"],"npc_tags":["coastal"]},
+    {"id":"DustHaze","selection_weight":1.0,"duration_seconds":[300,720],"sky":"warm_dust_haze","visibility":0.62,"surface_wetness":0.0,"wind_strength":0.18,"ambience":["dry_wind","distant_traffic"],"npc_tags":["dry_season"]},
+    {"id":"Rain","selection_weight":1.8,"duration_seconds":[180,480],"sky":"overcast_rain","visibility":0.78,"surface_wetness":0.85,"wind_strength":0.58,"ambience":["rain_roof","rain_road","drain_flow"],"npc_tags":["seek_shelter","slow_traffic","umbrellas"]},
+    {"id":"Thunderstorm","selection_weight":0.25,"duration_seconds":[90,210],"sky":"storm_dark","visibility":0.55,"surface_wetness":1.0,"wind_strength":0.88,"ambience":["heavy_rain","distant_thunder","wind_gusts"],"npc_tags":["shelter","traffic_pause"]}
+  ]
+}

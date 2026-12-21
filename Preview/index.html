@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Accra Streets — playable block preview</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}
+.brand{position:absolute;top:22px;left:24px;font-weight:900;letter-spacing:.16em;font-size:13px}.brand span{display:block;color:#f2b56d;font-size:10px;letter-spacing:.24em;margin-top:5px}
+#mission{position:absolute;left:24px;bottom:26px;background:#101a1ccc;border:1px solid #ffffff28;border-radius:12px;padding:13px 16px;max-width:290px;font-size:12px;line-height:1.5}
+#mission b{display:block;color:#f5c17e;font-size:10px;letter-spacing:.15em;margin-bottom:4px}
+#help{position:absolute;right:22px;top:22px;text-align:right;font-size:11px;line-height:1.8;color:#e8e4d9}
+#help strong{color:#ffd18e}#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#101a1ddd;border:1px solid #ffffff33;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#10232bdd,#10232d88);color:white;z-index:3}
+.card{width:min(440px,calc(100% - 36px));padding:28px;border:1px solid #ffffff35;border-radius:18px;background:#101a1deF;box-shadow:0 20px 80px #0008}
+.card h1{font-size:28px;line-height:1.05;margin:0 0 8px;letter-spacing:-.04em}.card p{color:#c7d0ca;font-size:13px;line-height:1.6}.card button{border:0;border-radius:9px;background:#e7a95f;color:#1a211f;font-weight:900;padding:13px 18px;cursor:pointer;margin-top:8px}#avatar-picks{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0 4px}#avatar-picks button{margin:0;padding:9px 10px;background:#263a3a;color:#dbe4dc;border:1px solid #ffffff26;font-size:10px}#avatar-picks button[aria-pressed=true]{background:#d99a54;color:#1b211e;border-color:#ffd49a}
+#start small{display:block;color:#9eaaa4;margin-top:14px;font-size:10px}
+#start .card{width:min(720px,calc(100vw - 28px));max-height:94vh;overflow:auto}#avatar-stage{height:300px;width:100%;margin:14px 0 10px;border:1px solid #ffffff26;border-radius:14px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 35%,#44615d 0%,#1a2a2a 62%,#101a1d 100%)}#avatar-stage:after{content:'CHARACTER PREVIEW';position:absolute;left:12px;top:10px;font-size:9px;letter-spacing:.2em;color:#d9c6a3;pointer-events:none}#avatar-stage canvas{display:block;width:100%;height:100%}#avatar-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0 10px}#avatar-picks button{min-width:0;padding:9px 5px;font-size:9px;letter-spacing:.04em}#avatar-customizer{display:none;margin:12px 0;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#101b1c;text-align:left}#avatar-customizer .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#avatar-customizer label{display:flex;flex-direction:column;gap:4px;color:#aebbb5;font-size:10px}#avatar-customizer select,#avatar-customizer input{width:100%;min-width:0;border:1px solid #ffffff24;border-radius:7px;background:#223333;color:#f1eee7;padding:7px;font:inherit}#avatar-customizer input[type=range]{padding:0;accent-color:#d99a54}#avatar-customizer input[type=color]{height:32px;padding:2px}#build-custom{width:100%;margin-top:12px;background:#d99a54;color:#1b211e;font-weight:800}#avatar-customizer .hint{font-size:9px;color:#8e9b95;margin:0 0 10px;line-height:1.5}@media(max-width:700px){#avatar-stage{height:260px}}@media(max-width:520px){#avatar-stage{height:240px}#avatar-picks{grid-template-columns:repeat(2,minmax(0,1fr))}#avatar-customizer .fields{grid-template-columns:1fr 1fr}}\n</style>
+</head>
+<body>
+<div id="start"><div class="card"><h1>ACCRA STREETS</h1><p>A first playable slice of the Coastal Neo-Realism district. Walk the block, explore the market edge and find the trotro stop.</p><div id="avatar-stage" aria-label="Rotating 3D character preview"></div><div id="avatar-picks" aria-label="Choose your character"><button type="button" data-avatar="0" aria-pressed="true">STREETWEAR</button><button type="button" data-avatar="1" aria-pressed="false">CAMPUS</button><button type="button" data-avatar="2" aria-pressed="false">WORKSHOP</button><button type="button" data-avatar="3" aria-pressed="false">FOOTBALL</button><button type="button" data-avatar="4" aria-pressed="false">CUSTOM</button></div><div id="avatar-customizer"><p class="hint">Build a new player: change heritage, skin, face, hair, proportions and clothing. The character is generated as a rigged 3D model.</p><div class="fields"><label>Gender<select id="custom-gender"><option value="1">Male</option><option value="0">Female</option></select></label><label>Heritage<select id="custom-heritage"><option value="african">African</option><option value="mixed">Mixed</option><option value="asian">Asian</option><option value="caucasian">Caucasian</option></select></label><label>Skin tone<select id="custom-skin"><option value="deep">Deep brown</option><option value="medium" selected>Medium brown</option><option value="warm">Warm brown</option></select></label><label>Hair<select id="custom-hair"><option value="cornrows">Cornrows</option><option value="box_braids">Box braids</option><option value="afro01">Afro</option><option value="short01">Short textured</option><option value="short02">Short fade</option><option value="buzz">Buzz cut</option><option value="ponytail01">Ponytail</option></select></label><label>Top<select id="custom-top"><option value="oversized_tee">Oversized tee</option><option value="camp_shirt">Camp shirt</option><option value="football_shirt">Football shirt</option><option value="tank_top">Tank top</option><option value="uniform_camp_shirt">Work shirt</option></select></label><label>Bottom<select id="custom-bottom"><option value="baggy_jeans">Baggy jeans</option><option value="cargo_pants">Cargo pants</option><option value="cargo_shorts">Cargo shorts</option><option value="fatigue_pants">Fatigue trousers</option><option value="trousers">Tailored trousers</option></select></label><label>Fabric pattern<select id="custom-pattern"><option value="solid">Solid</option><option value="kente">Kente</option><option value="ankara">Ankara</option><option value="adire">Adire</option><option value="workwear">Workwear</option><option value="stripes">Stripes</option></select></label><label>Top colour<input id="custom-top-color" type="color" value="#1d554d"></label><label>Muscle<input id="custom-build" type="range" min="0.1" max="0.9" step="0.05" value="0.55"></label><label>Body weight<input id="custom-weight" type="range" min="0.1" max="0.9" step="0.05" value="0.48"></label><label>Height<input id="custom-height" type="range" min="0.1" max="0.9" step="0.05" value="0.55"></label><label>Age<input id="custom-age" type="range" min="18" max="55" step="1" value="24"></label><label>Hair colour<input id="custom-hair-color" type="color" value="#17110f"></label><label>Jacket<select id="custom-jacket"><option value="none">No jacket</option><option value="hoodie">Hoodie</option><option value="racing_jacket">Racing jacket</option><option value="denim_jacket">Denim jacket</option><option value="windbreaker">Windbreaker</option><option value="bomber_jacket">Bomber jacket</option></select></label><label>Shoes<select id="custom-shoes"><option value="sneakers">Sneakers</option><option value="high_tops">High-tops</option><option value="boots">Boots</option><option value="combat_boots">Combat boots</option><option value="sandals">Sandals</option></select></label><label>Facial hair<select id="custom-facial-hair"><option value="none">Clean shaven</option><option value="stubble">Stubble</option><option value="short_beard">Short beard</option><option value="goatee">Goatee</option></select></label><label>Carry item<select id="custom-carry"><option value="none">None</option><option value="backpack">Backpack</option><option value="handbag">Handbag</option><option value="duffel_bag">Duffel bag</option><option value="messenger_bag">Messenger bag</option></select></label><label>Accessory<select id="custom-accessory"><option value="none">None</option><option value="watch">Watch</option><option value="gold_chains">Gold chains</option><option value="cuban_chain">Cuban chain</option><option value="shoulder_drape">Kente shoulder drape</option></select></label></div><button id="build-custom">BUILD MY CHARACTER</button></div><button id="enter">ENTER THE STREET</button><small>WASD move · Mouse look · Shift sprint · Space jump · V camera · E interact · F strike · G bind · Q dodge · J journal</small></div></div>
+<div id="hud"><div class="brand">ACCRA STREETS<span>COASTAL DISTRICT / PLAYABLE PREVIEW</span></div><div id="help"><strong>WASD</strong> Move<br><strong>SHIFT</strong> Sprint · <strong>SPACE</strong> Jump<br><strong>V</strong> First / third person<br><strong>E</strong> Interact · collect essence<br><strong>F</strong> Strike · <strong>G</strong> Bind weakened spirit<br><strong>Q</strong> Dodge · <strong>N</strong> Day / night<br><strong>J</strong> Journal<br><strong>T</strong> Allies attack · <strong>H</strong> hold/follow</div><div id="cross"></div><div id="mission"><b>NEIGHBOURHOOD SURVIVAL</b>Build trust with residents, take on local work and explore after dark. Conquer folklore spirits, collect their essence and command them as allies.</div><div id="toast"></div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+const showcaseHost=document.getElementById('avatar-stage');
+const showcaseScene=new THREE.Scene();
+const showcaseCamera=new THREE.PerspectiveCamera(30,1,.1,40);showcaseCamera.position.set(0,1.2,4.8);showcaseCamera.lookAt(0,.95,0);
+const showcaseRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+showcaseRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));showcaseRenderer.outputColorSpace=THREE.SRGBColorSpace;showcaseRenderer.toneMapping=THREE.ACESFilmicToneMapping;showcaseRenderer.toneMappingExposure=1.12;showcaseRenderer.shadowMap.enabled=true;showcaseRenderer.shadowMap.type=THREE.PCFSoftShadowMap;showcaseHost.appendChild(showcaseRenderer.domElement);
+showcaseScene.add(new THREE.HemisphereLight(0xdce9e4,0x182321,2.0));
+const showcaseKey=new THREE.DirectionalLight(0xffdfb4,3.1);showcaseKey.position.set(-3,5,4);showcaseKey.castShadow=true;showcaseKey.shadow.mapSize.set(1024,1024);showcaseKey.shadow.camera.left=-3;showcaseKey.shadow.camera.right=3;showcaseKey.shadow.camera.top=4;showcaseKey.shadow.camera.bottom=-1;showcaseScene.add(showcaseKey);
+const showcaseRim=new THREE.DirectionalLight(0x80c8c3,2.2);showcaseRim.position.set(3,3,-3);showcaseScene.add(showcaseRim);
+const showcaseFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.13,64),new THREE.MeshStandardMaterial({color:0x344946,roughness:.72,metalness:.12}));showcaseFloor.position.y=-.08;showcaseFloor.receiveShadow=true;showcaseScene.add(showcaseFloor);
+let showcaseModel=null,showcaseMixer=null;const showcasePivot=new THREE.Group();showcaseScene.add(showcasePivot);
+function resizeShowcase(){const w=Math.max(1,showcaseHost.clientWidth),h=Math.max(1,showcaseHost.clientHeight);showcaseRenderer.setSize(w,h,false);showcaseCamera.aspect=w/h;showcaseCamera.updateProjectionMatrix();}
+function setAvatarShowcase(source,clips=[]){
+ if(showcaseModel)showcasePivot.remove(showcaseModel);
+ if(showcaseMixer)showcaseMixer.stopAllAction();showcaseMixer=null;
+ showcaseModel=cloneSkinned(source);
+ showcaseModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});
+ // Ara3D GLBs are already authored in metre-scale with the feet at the
+ // origin. Do not rescale from skinned-mesh bind-pose bounds: those bounds can
+ // under-report the deformed body and crop the torso/head in the showcase.
+ showcaseModel.scale.setScalar(.92);
+ showcaseModel.position.set(0,0,0);
+ showcaseModel.rotation.y=0;showcasePivot.rotation.y=-.28;showcasePivot.add(showcaseModel);
+ let skinnedMeshes=0,vertices=0;showcaseModel.traverse(o=>{if(o.isSkinnedMesh){skinnedMeshes++;if(o.geometry?.attributes?.position)vertices+=o.geometry.attributes.position.count;}});
+ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+ Object.assign(window.__ACCRA_DEBUG__,{showcaseReady:skinnedMeshes>0,showcaseSkinnedMeshes:skinnedMeshes,showcaseVertexCount:vertices});
+ const idle=clips.find(c=>c.name.toLowerCase().includes('idle'));
+ if(idle){showcaseMixer=new THREE.AnimationMixer(showcaseModel);showcaseMixer.clipAction(idle).play();}
+}
+resizeShowcase();
+let showcaseDragging=false,showcaseLastX=0;
+showcaseHost.style.touchAction='pan-y';
+showcaseHost.addEventListener('pointerdown',e=>{showcaseDragging=true;showcaseLastX=e.clientX;showcaseHost.setPointerCapture?.(e.pointerId)});
+showcaseHost.addEventListener('pointermove',e=>{if(!showcaseDragging)return;const dx=e.clientX-showcaseLastX;showcaseLastX=e.clientX;showcasePivot.rotation.y+=dx*.012});
+showcaseHost.addEventListener('pointerup',()=>{showcaseDragging=false});
+showcaseHost.addEventListener('pointercancel',()=>{showcaseDragging=false});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.0068);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0));const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+// Deterministic multi-scale surface maps: broad stains, aggregate grain, pores and
+// directional runoff. Each weathered material now has albedo, height, normal and
+// roughness information instead of a flat colour with random white speckles.
+const surfaceCache=new Map();
+function surfaceMaps(base){
+ const key=typeof base==='number'?base:new THREE.Color(base).getHex();if(surfaceCache.has(key))return surfaceCache.get(key);
+ const size=256,baseColor=new THREE.Color(key),data=new Uint8Array(size*size*4),heightData=new Uint8Array(size*size*4),normalData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);
+ const hash=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
+ const smoothNoise=(x,y,scale,seed)=>{const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);const a=hash(ix,iy,seed),b=hash(ix+1,iy,seed),c=hash(ix,iy+1,seed),d=hash(ix+1,iy+1,seed);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,ux),THREE.MathUtils.lerp(c,d,ux),uy)};
+ const heights=new Float32Array(size*size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x,broad=smoothNoise(x,y,82,key),mid=smoothNoise(x,y,23,key+3),grain=smoothNoise(x,y,5,key+7),fine=hash(x,y,key+11);
+  const runoff=Math.pow(Math.max(0,Math.sin((x*.031+y*.017+key)*2.4)),18)*.16;
+  const pock=(fine>.965?-.18:0),h=THREE.MathUtils.clamp(.12+broad*.34+mid*.27+grain*.2+fine*.07-runoff+pock,0,1);
+  heights[i]=h;
+  const tone=THREE.MathUtils.clamp(.78+(broad-.5)*.28+(mid-.5)*.2+(grain-.5)*.11-runoff*.7, .48,1.12);
+  data[i*4]=Math.min(255,baseColor.r*255*tone);data[i*4+1]=Math.min(255,baseColor.g*255*tone);data[i*4+2]=Math.min(255,baseColor.b*255*tone);data[i*4+3]=255;
+  heightData[i*4]=heightData[i*4+1]=heightData[i*4+2]=h*255;heightData[i*4+3]=255;
+  const rough=THREE.MathUtils.clamp(.66+broad*.2+grain*.12+runoff*.15,.48,1);
+  roughData[i*4]=roughData[i*4+1]=roughData[i*4+2]=rough*255;roughData[i*4+3]=255;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x,l=heights[y*size+Math.max(0,x-1)],r=heights[y*size+Math.min(size-1,x+1)],u=heights[Math.max(0,y-1)*size+x],d=heights[Math.min(size-1,y+1)*size+x];
+  let nx=(l-r)*2.6,ny=(u-d)*2.6,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  normalData[i*4]=(nx*.5+.5)*255;normalData[i*4+1]=(ny*.5+.5)*255;normalData[i*4+2]=(nz*.5+.5)*255;normalData[i*4+3]=255;
+ }
+ const texture=(pixels,colour=false)=>{const t=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;if(colour)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+ const maps={map:texture(data,true),bumpMap:texture(heightData),normalMap:texture(normalData),roughnessMap:texture(roughData)};
+ surfaceCache.set(key,maps);return maps;
+}
+function noiseMap(base){return surfaceMaps(base).map}
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const weathered=(c,r=.92)=>new THREE.MeshStandardMaterial({color:0xffffff,...surfaceMaps(c),roughness:r,bumpScale:.045,metalness:0});
+const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>weathered(c));
+const concrete=weathered(0x827f73),road=weathered(0x353b3b),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function ground(){box(0,-.25,0,150,.5,120,mat(0x9b896b),false);box(0,.015,0,150,.12,15,road,false);box(0,.08,8.2,150,.18,2.8,concrete,false);box(0,.08,-8.2,150,.18,2.8,concrete,false);for(let x=-70;x<70;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-70;x<70;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
+ground();
+// Street-surface realism: patched asphalt, worn lane paint, inspection covers,
+// open roadside drains, paving joints and sagging overhead utility cables.
+const asphaltPatch=mat(0x414342,.98),asphaltScar=mat(0x252b2b,.99),pavingJoint=mat(0x716e62,.98),drainMetal=mat(0x343d3b,.62,.55);
+for(let i=0;i<34;i++){
+ const x=-68+i*4.1,z=((i*17)%11)-5.5;
+ const patch=box(x,.083,z,1.2+(i%4)*.45,.012,.45+(i%3)*.2,asphaltPatch,false);
+ patch.rotation.y=(i%5)*.12;
+ if(i%3===0){const scar=box(x+.35,.091,z+.16,.55,.008,.045,asphaltScar,false);scar.rotation.y=patch.rotation.y+.18;}
+}
+for(let x=-68;x<69;x+=3.2){
+ box(x,.17,9.53,.025,.018,1.55,pavingJoint,false);
+ box(x,.17,-9.53,.025,.018,1.55,pavingJoint,false);
+}
+for(const z of [-7.05,7.05]){
+ box(0,.12,z,150,.12,.16,mat(0x8c897d),false);
+ box(0,.16,z+(z>0?.22:-.22),150,.08,.12,mat(0x555b56),false);
+ for(let x=-69;x<70;x+=1.35){
+  box(x,.105,z+(z>0?.42:-.42),.86,.025,.42,drainMetal,false);
+  for(let k=0;k<4;k++)box(x-.32+k*.21,.124,z+(z>0?.42:-.42),.035,.012,.34,metal,false);
+ }
+}
+for(const [x,z,r] of [[-42,-2.8,.68],[-11,3.7,.48],[24,-4.1,.72],[53,1.9,.55]]){
+ const pit=new THREE.Mesh(new THREE.CircleGeometry(r,20),asphaltScar);pit.rotation.x=-Math.PI/2;pit.position.set(x,.083,z);pit.receiveShadow=true;scene.add(pit);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.035,5,24),asphaltPatch);rim.rotation.x=Math.PI/2;rim.position.set(x,.087,z);scene.add(rim);
+}
+for(const x of [-62,-31,0,31,62]){
+ const pole=cyl(x,5.4,-12,.12,.16,10.8,mat(0x4d514b),10);
+ cyl(x,10.95,-12,.055,.055,1.3,metal,8);
+ box(x,10.25,-12,1.25,.08,.08,metal,false);
+ const lampHead=box(x+.58,10.18,-12,.48,.1,.22,mat(0x4a514e,.45,.45),false);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xffd69b}));bulb.position.set(x+.58,10.1,-12);scene.add(bulb);
+}
+const wireMat=new THREE.LineBasicMaterial({color:0x292f2c,transparent:true,opacity:.78});
+for(const z of [-12,-13.2]){
+ const points=[];for(let x=-62;x<=62;x+=4)points.push(new THREE.Vector3(x,10.4-Math.sin((x+62)/124*Math.PI)*.85,z));
+ const wire=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),wireMat);scene.add(wire);
+}
+const manholeMat=mat(0x4a514e,.72,.5);
+for(const [x,z] of [[-55,5.9],[-5,-5.8],[44,5.8]]){
+ const cover=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.055,32),manholeMat);cover.position.set(x,.12,z);cover.receiveShadow=true;scene.add(cover);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;const groove=box(x+Math.cos(a)*.27,.151,z+Math.sin(a)*.27,.035,.009,.16,drainMetal,false);groove.rotation.y=-a;}
+}
+const colliders=[];const doorMeshes=[];const interactables=[];
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
+const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
+function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
+// mixed-use shopfronts, with varied heights and layered facade details
+for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
+const wallMat=plaster[i%plaster.length],doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
+box(x-w/2+wallT/2,h/2,z,wallT,h,d,wallMat);
+box(x+w/2-wallT/2,h/2,z,wallT,h,d,wallMat);
+box(x,h/2,z-d/2+wallT/2,w,h,wallT,wallMat);
+const leftW=(doorX-(doorW/2)-(x-w/2+wallT));
+const rightStart=doorX+doorW/2,rightW=(x+w/2-wallT)-rightStart;
+if(leftW>0)box((x-w/2+wallT+doorX-doorW/2)/2,h/2,frontZ-wallT/2,leftW,h,wallT,wallMat);
+if(rightW>0)box((rightStart+x+w/2-wallT)/2,h/2,frontZ-wallT/2,rightW,h,wallT,wallMat);
+box(x,.02,z,w-wallT*2,.04,d-wallT*2,weathered(0x8d806a),false);
+box(x,h-.12,z,w-wallT*2,.24,d-wallT*2,concrete,false);
+// A real lintelled doorway with timber leaf, metal handle and a warm practical lamp.
+box(doorX-doorW/2-.09,1.18,frontZ+.10,.16,2.36,.25,cream);
+box(doorX+doorW/2+.09,1.18,frontZ+.10,.16,2.36,.25,cream);
+box(doorX,2.38,frontZ+.10,doorW+.34,.18,.25,concrete);
+const doorLeaf=box(doorX,1.08,frontZ-.01,doorW-.12,2.12,.13,mat(0x69432e));
+doorMeshes[i]=doorLeaf;
+const interiorLight=new THREE.PointLight(0xffc987,1.35,13);interiorLight.position.set(x,2.8,z);scene.add(interiorLight);
+box(doorX+.48,1.08,frontZ+.075,.045,.20,.035,metal);
+box(doorX,2.62,frontZ+.32,.48,.13,.28,dark);
+const doorLamp=new THREE.PointLight(0xffc078,1.1,7);doorLamp.position.set(doorX,2.75,frontZ+.72);scene.add(doorLamp);
+// Interior fit-out: alternating shop, family room and workshop layouts.
+const insideFloor=z+d/2-wallT-2.1;
+const warmWood=mat(0x76513a),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c)][i%3],tile=mat(0xb8a78a);
+box(x,.035,z,w-1.0,.03,d-1.0,tile,false);
+if(i%3===0){
+ // Family room: sofa, low table, rug, TV console and wall-mounted television.
+ box(x,0.48,z-1.1,3.0,.55,1.0,fabric);box(x,0.95,z-1.55,3.0,.55,.22,fabric);
+ for(let q=-1;q<=1;q++)box(x+q*.95,.82,z-.95,.12,.48,.82,fabric);
+ box(x,0.34,z+.95,1.65,.16,.95,mat(0x8a5b37));
+ box(x,0.08,z+.95,2.1,.035,1.25,mat(0x9b7552),false);
+ box(x,1.35,z-d/2+.55,1.55,.95,.12,dark);
+ box(x,1.36,z-d/2+.47,1.32,.72,.035,glass);
+ addCollider(x,z-1.1,1.55,.58,'furniture');addCollider(x,z+.95,.9,.55,'furniture');interactables.push({x,z:z+.95,label:'Sit down and rest for a moment.'});
+}else if(i%3===1){
+ // Corner shop: counter, shelving, stock boxes and a glass-front drinks chiller.
+ box(x-.55,.65,z-1.15,2.5,.95,.72,warmWood);
+ box(x-.55,1.18,z-1.15,2.5,.12,.78,cream);
+ for(let shelf=0;shelf<3;shelf++){
+  box(x+2.45,.72+shelf*.72,z-1.0,.18,.08,2.9,warmWood);
+  for(let item=0;item<5;item++)box(x+2.45,.95+shelf*.72,z-1.0+(item-2)*.48,.28,.38,.3,[orange,blue,cream,leaf2][(item+shelf)%4]);
+ }
+ box(x-2.55,1.0,z-2.0,.8,1.8,.8,white);box(x-2.55,1.0,z-1.57,.68,1.45,.04,glass);
+ addCollider(x-.55,z-1.15,1.3,.42,'furniture');addCollider(x+2.45,z-1,.16,1.5,'furniture');interactables.push({x:x-.55,z:z-1.15,label:'Shop counter: browse local goods.'});
+}else{
+ // Workshop: heavy workbench, tool pegboard, tyre stack and metal storage cabinet.
+ box(x-.45,.62,z-1.05,2.9,.88,.95,warmWood);
+ box(x-.45,1.28,z-1.65,3.0,1.1,.12,rust);
+ for(let tool=0;tool<5;tool++)box(x-1.45+tool*.48,1.4,z-1.55,.10,.52,.12,metal);
+ for(let tyre=0;tyre<2;tyre++){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.36,.13,10,22),dark);wheel.position.set(x+2.45,.43,z-.85+tyre*.9);wheel.rotation.y=Math.PI/2;scene.add(wheel)}
+ box(x+2.6,.9,z+1.15,.85,1.65,.85,metal);
+ addCollider(x-.45,z-1.05,1.5,.52,'furniture');addCollider(x+2.6,z+1.15,.48,.48,'furniture');interactables.push({x:x-.45,z:z-1.05,label:'Workshop bench: inspect the mechanic tools.'});
+}
+for(let corner=0;corner<2;corner++){
+ const px=x+(corner?2.9:-2.9),pz=z+2.4;
+ box(px,.42,pz,.42,.82,.42,mat(0x665b43));
+ cyl(px,.88,pz,.18,.18,.10,leaf2,10);
+}
+
+box(x,h+.18,z,w+.2,.35,d+.2,mat(0x665d50));box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
+// Facade dressing pass: balconies, security grilles, shop signs, AC condensers and rain staining.
+const signBoards=[mat(0x263d3b),mat(0x6a3527),mat(0x304d62),mat(0x76502c)];
+const signInk=[mat(0xe6c58b),mat(0xf0dfbd),mat(0xd9b66f)];
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2,front=-23-(i%2)*1.5+d/2;
+ // deep-set shop sign and individual lettering-like raised bars
+ box(x,3.05,front+.22,w*.76,.72,.18,signBoards[i%signBoards.length]);
+ for(let k=0;k<3+(i%3);k++)box(x-w*.28+k*w*.18,3.06,front+.34,.48,.055,.025,signInk[(i+k)%signInk.length],false);
+ // window security bars, sill ledges and projecting concrete shades
+ for(let floor=0;floor<Math.floor(h/3.1);floor++)for(let side=0;side<2;side++){
+  const wx=x+(side-.5)*w*.48,wy=4.2+floor*2.65;
+  box(wx,wy-.72,front+.34,1.58,.09,.35,cream);
+  for(let b=-2;b<=2;b++)box(wx+b*.25,wy,front+.32,.035,1.24,.06,rust,false);
+  box(wx,wy+.7,front+.25,1.62,.12,.42,concrete);
+  // balcony platform and rail with corner posts
+  if((i+floor)%3!==0){
+   box(wx,wy-1.02,front+.78,1.95,.12,1.05,concrete);
+   box(wx,wy-.52,front+1.26,1.95,.07,.07,metal,false);
+   for(let q=-4;q<=4;q++)box(wx+q*.22,wy-.78,front+1.26,.045,.48,.045,metal,false);
+   for(const q of [-.94,.94])box(wx+q,wy-.78,front+.82,.075,.5,.075,rust,false);
+  }
+  // wall-mounted AC condenser and pipework
+  if((i+side+floor)%4===0){
+   box(wx+.95,wy-.15,front+.22,.62,.5,.32,white);
+   cyl(wx+.95,wy-.15,front+.395,.16,.16,.025,metal,16).rotation.x=Math.PI/2;
+   box(wx+1.25,wy-.52,front+.2,.035,.75,.035,rust,false);
+  }
+ }
+ // rain streaks and patched plaster under parapet
+ for(let streak=0;streak<5;streak++){
+  const sx=x-w*.42+streak*w*.2;
+  box(sx,h*.56,front+.09,.035,1.1+(streak%3)*.35,.025,mat(0x756958),false);
+ }
+ box(x,h+.55,-23-(i%2)*1.5,w+.35,.18,d+.35,concrete);
+}
+// street-level detail: shutters, door lintels, drain downpipes and varied awning ribs
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,d=10+(i%3)*2,front=-23-(i%2)*1.5+d/2;
+ box(x,1.62,front+.32,2.35,2.55,.16,metal);
+ for(let slat=0;slat<11;slat++)box(x,0.55+slat*.2,front+.42,2.18,.035,.035,cream,false);
+ for(let rib=-3;rib<=3;rib++)box(x+rib*.55,3.34,front+.48,.035,.48,.035,rust,false);
+ if(i%3===1){box(x+3.25,2.4,front+.22,.45,1.1,.45,white);box(x+3.25,1.85,front+.22,.55,.12,.55,rust)}
+}
+// Realism pass: layered Accra shopfronts, weathering, utility hardware and lived-in balconies.
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,z=-23-(i%2)*1.5,depth=10+(i%3)*2,front=z+depth/2;
+ const trim=mat(i%3===0?0x5d5143:0x786b59,.88),frame=mat(0x343b3b,.42,.35);
+ const windowGlass=new THREE.MeshPhysicalMaterial({color:0x56717a,roughness:.16,metalness:.22,clearcoat:.8,clearcoatRoughness:.12});
+ for(const level of [3.2,5.9])for(const side of [-1,1]){
+  const wx=x+side*2.05,wy=level+(i%2)*.22;
+  box(wx,wy,front+.035,1.42,1.22,.12,frame);
+  box(wx,wy,front+.105,1.18,.94,.045,windowGlass,false);
+  box(wx,wy,front+.14,.055,.98,.05,metal,false);
+  box(wx,wy,front+.145,1.2,.055,.05,metal,false);
+  box(wx,wy-.67,front+.24,1.65,.13,.42,trim);
+  box(wx,wy+.68,front+.18,1.58,.11,.28,cream);
+  for(let k=-2;k<=2;k++)box(wx+k*.23,wy,front+.2,.025,1.02,.035,metal,false);
+ }
+ if(i%2===0){
+  box(x+1.9,4.15,front+.62,3.5,.16,.95,concrete);
+  box(x+1.9,4.68,front+1.02,3.5,.075,.075,metal);
+  for(let k=0;k<=10;k++)box(x+.15+k*.35,4.4,front+1.02,.045,.48,.045,metal);
+  for(const px of [x+.15,x+3.65])box(px,4.4,front+1.02,.09,.55,.09,metal);
+ }
+ const acx=x-2.5,acy=2.7+(i%3)*.35;
+ box(acx,acy,front+.4,.9,.55,.62,mat(0x9b9b8d,.68));
+ box(acx,acy,front+.73,.58,.32,.025,frame,false);
+ for(let k=-2;k<=2;k++)box(acx+k*.105,acy,front+.755,.025,.25,.018,metal,false);
+ cyl(x-3.35,h*.55,front+.2,.055,.055,h*.48,metal,8);
+ box(x,2.9,front+.37,2.7,.38,.16,trim);
+ box(x,2.9,front+.47,2.45,.22,.035,mat(i%2?0xb88b50:0x416a68),false);
+ box(x,h+.09,z,w+.18,.18,depth+.18,concrete,false);
+ cyl(x+w/2-.2,h*.53,front+.18,.045,.045,h*.95,metal,8);
+}
+// rooftop water tanks and antennas
+for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
+// roadside kiosk + market stalls
+for(let i=0;i<5;i++){const x=-35+i*16;box(x,1.3,15,4.4,2.6,3.2,mat(i%2?0x8b6246:0x4e6c5c));box(x,2.75,15,4.8,.22,3.6,awning);box(x,1.6,13.35,3.5,1.1,.12,dark);for(let j=0;j<3;j++)cyl(x-1+j,1.2,13.2,.28,.28,.35,orange)}
+// trotro: blue/cream minibus with windows, bumper, wheels and roof rack
+const van=new THREE.Group();van.position.set(8,.1,1.2);scene.add(van);
+function vbox(x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;van.add(o);return o}
+vbox(0,1.35,0,5.3,2.3,2.35,white);vbox(0,.65,0,5.35,.65,2.4,blue);vbox(0,2.02,0,4.6,.72,2.18,blue);for(let x=-1.7;x<=1.8;x+=1.15)vbox(x,2.02,1.12,.88,.55,.08,mat(0x314d55,.25));vbox(-2.68,1.2,0,.16,.5,2.45,metal);vbox(0,.42,1.22,5.4,.18,.15,metal);for(const x of [-1.75,1.75])for(const z of [-1.18,1.18]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.28,24),dark);w.rotation.x=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;van.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,16),metal);hub.rotation.x=Math.PI/2;hub.position.set(x,.55,z);van.add(hub)}vbox(0,2.78,0,3.4,.12,1.6,metal);for(let x=-1.4;x<=1.4;x+=.45)vbox(x,2.95,0,.07,.28,1.6,metal);
+// Living traffic: cloned trotros circulate through the block on a slow loop.
+const traffic=[];let activeVehicle=null;
+for(let i=0;i<2;i++){
+ const bus=van.clone(true),scale=i===0?.78:.68;
+ bus.position.set(-48-i*42,.1,i===0?-5.4:5.4);bus.scale.setScalar(scale);scene.add(bus);
+ const wheels=[];bus.traverse(o=>{if(o.isMesh&&o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters?.radiusTop>=.5)wheels.push(o)});
+ traffic.push({mesh:bus,speed:0,targetSpeed:i===0?5.2:-4.1,z:bus.position.z,direction:i===0?1:-1,scale,wheels,phase:i*1.7,steer:0});
+}
+// Pedestrians: small groups walk the market-side footpath and turn at the block ends.
+const pedestrians=[];
+const skinMats=[mat(0x754b37),mat(0x9b674b),mat(0x593c30),mat(0xb47d5d),mat(0x8c5941)];
+const clothMats=[weathered(0x9b5942),weathered(0x476c61),weathered(0xd2ad67),weathered(0x53627b),weathered(0x8c4c57)];
+function makeHuman(skin,cloth,variant=0){
+ const g=new THREE.Group(),swing=[],shirt=cloth;
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.55,8,16),shirt);torso.position.y=1.05;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),skin);head.position.y=1.72;g.add(head);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),mat(0x171514));eye.position.set(side*.07,1.75,.17);g.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.42,6,10),skin);arm.position.set(side*.3,1.05,0);g.add(arm);swing.push({part:arm,phase:side*Math.PI});const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.42,6,10),mat(0x292b2b));leg.position.set(side*.12,.38,0);g.add(leg);swing.push({part:leg,phase:side===-1?0:Math.PI})}
+ g.userData.swing=swing;return g;
+}
+const fallbackPedestrians=[];
+for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i%clothMats.length],i);npc.position.set(-52+i*12,0,i%2?10.1:-10.2);scene.add(npc);fallbackPedestrians.push(npc);pedestrians.push({mesh:npc,phase:i*.9,baseZ:npc.position.z,dir:i%2?1:-1,heading:i%2?1:-1,walkSpeed:.85+(i%4)*.14,walkRate:.82+(i%3)*.17})}
+
+// Street-life interactions: named roles, contextual dialogue and a small courier errand.
+const npcRoles=['market trader','apprentice mechanic','university student','commuter','street-food seller','delivery rider','shop assistant','fisher','tailor'];
+const npcDialogue=[
+ ['The market is busy today. Keep your eyes open around the stalls.','Fresh produce came in this morning.'],
+ ['This engine has been knocking since dawn.','One day I will open my own workshop.'],
+ ['I am trying to get across town before the lecture starts.','The heat makes this walk feel twice as long.'],
+ ['The trotro is taking its time today.','You can usually find a ride from the stop down the road.'],
+ ['The charcoal is nearly finished. I need to restock before evening.','A good day starts with a hot meal.'],
+ ['I have one last parcel to get across the neighbourhood.','These roads are easier when you know the shortcuts.'],
+ ['The shop is open, even when the shutters are half down.','Ask before picking up anything on the counter.'],
+ ['The sea breeze is good today.','The coast is never quiet for long.'],
+ ['I am finishing an order before the afternoon rush.','The stitching takes patience.']
+];
+ // Persistent neighbourhood reputation and individual NPC memories.
+ const SOCIAL_KEY='accra-streets-neighbourhood-v1';
+ function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},folkloreBounty:{status:'locked',giver:-1,counts:{Mmoatia:0,Adze:0,Sasabonsam:0}},spiritEssence:0,coastalShrineBlessing:false,playerProgress:{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0},conqueredCreatures:[],companionBonds:{},npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
+ function loadSocial(){
+  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.folkloreBounty={...base.folkloreBounty,...(saved.folkloreBounty||{}),counts:{...base.folkloreBounty.counts,...(saved.folkloreBounty?.counts||{})}};base.coastalShrineBlessing=!!saved.coastalShrineBlessing;base.spiritEssence=Math.max(0,Number(saved.spiritEssence)||0);base.playerProgress={...base.playerProgress,...(saved.playerProgress||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.companionBonds=saved.companionBonds&&typeof saved.companionBonds==='object'?saved.companionBonds:{};base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
+ }
+ const neighbourhoodSocial=loadSocial();
+const courierQuest=neighbourhoodSocial.courierQuest;
+const coastalCacheQuest=neighbourhoodSocial.coastalCache;
+ function saveSocial(){try{localStorage.setItem(SOCIAL_KEY,JSON.stringify(neighbourhoodSocial));}catch{}}
+ function rememberNpc(index,memory,trustDelta=0,repDelta=0){
+  const n=neighbourhoodSocial.npcs[index];if(!n)return;
+  n.encounters++;n.lastMemory=memory;n.trust=Math.max(-5,Math.min(10,n.trust+trustDelta));
+  neighbourhoodSocial.reputation=Math.max(-100,Math.min(100,neighbourhoodSocial.reputation+repDelta));
+  neighbourhoodSocial.events++;saveSocial();
+ }
+ function rememberFolkloreWitnesses(x,z){
+  let witnesses=0;
+  pedestrians.forEach((p,i)=>{const d=Math.hypot(p.mesh.position.x-x,p.mesh.position.z-z);if(d<26){const n=neighbourhoodSocial.npcs[i];if(n){n.witnessedFolklore++;n.lastMemory='witnessed_folklore';witnesses++;}}});
+  if(witnesses){neighbourhoodSocial.reputation=Math.max(-100,neighbourhoodSocial.reputation-1);neighbourhoodSocial.events++;saveSocial();}
+ }
+
+const courierMarker=new THREE.Group();
+const courierRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.075,10,32),new THREE.MeshStandardMaterial({color:0xffc66e,emissive:0xb86b22,emissiveIntensity:1.5,roughness:.35}));
+courierRing.rotation.x=-Math.PI/2;courierRing.position.y=.12;courierMarker.add(courierRing);
+const courierBeam=new THREE.Mesh(new THREE.CylinderGeometry(.055,.34,3.2,12,1,true),new THREE.MeshBasicMaterial({color:0xffc66e,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
+courierBeam.position.y=1.8;courierMarker.add(courierBeam);
+const courierPin=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffa83d,emissiveIntensity:2.2,metalness:.2,roughness:.25}));
+courierPin.position.y=3.45;courierMarker.add(courierPin);courierMarker.position.set(8,0,1.2);courierMarker.visible=false;scene.add(courierMarker);
+// Discoverable supply cache placed at the far end of the market lane.
+const coastalCache=new THREE.Group();coastalCache.position.set(62,0,27);
+const cacheBase=new THREE.Mesh(new THREE.BoxGeometry(1.15,.72,.78),weathered(0x765239));cacheBase.position.y=.42;cacheBase.castShadow=true;cacheBase.receiveShadow=true;coastalCache.add(cacheBase);
+const cacheLid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,.83),mat(0x9a7048));cacheLid.position.set(0,.86,0);cacheLid.castShadow=true;coastalCache.add(cacheLid);
+for(let x=-1;x<=1;x+=2){const strap=new THREE.Mesh(new THREE.BoxGeometry(.08,.95,.86),metal);strap.position.set(x*.37,.54,0);coastalCache.add(strap);}
+const cacheLock=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.08),mat(0xd2ad64,.35,.72));cacheLock.position.set(0,.68,.45);coastalCache.add(cacheLock);
+const cacheBeacon=new THREE.Mesh(new THREE.TorusGeometry(.92,.055,8,32),new THREE.MeshStandardMaterial({color:0x79d9c0,emissive:0x1c8b72,emissiveIntensity:1.5,transparent:true,opacity:.9}));
+cacheBeacon.rotation.x=-Math.PI/2;cacheBeacon.position.y=.08;coastalCache.add(cacheBeacon);
+const cacheGlow=new THREE.PointLight(0x5ed5b1,0,7);cacheGlow.position.set(0,1.5,0);coastalCache.add(cacheGlow);
+coastalCache.visible=false;scene.add(coastalCache);
+function syncCoastalCache(){coastalCache.visible=coastalCacheQuest.status==='active';cacheGlow.intensity=coastalCache.visible?1.6:0;}
+// Hidden coastal shrine: a physical landmark that opens only after the fisher's
+// supply-recovery mission. The inner altar grants a persistent spirit ward.
+const coastalShrine=new THREE.Group();coastalShrine.position.set(64,0,30);
+const shrineStone=mat(0x625d50,.96),shrineDark=mat(0x353b36,.98),shrineGold=mat(0xb99a62,.48,.28);
+const shrineLeft=box(0,1.65,0,.72,3.3,.9,shrineStone),shrineRight=box(2.9,1.65,0,.72,3.3,.9,shrineStone);
+const shrineLintel=box(1.45,3.18,0,3.5,.58,1.05,shrineStone),shrineCap=box(1.45,3.56,0,3.8,.18,1.25,shrineDark);
+const shrineRune=new THREE.Mesh(new THREE.TorusGeometry(.72,.075,10,36),new THREE.MeshStandardMaterial({color:0x78cdb6,emissive:0x287e70,emissiveIntensity:1.6,roughness:.42}));
+shrineRune.position.set(1.45,1.85,.53);coastalShrine.add(shrineLeft,shrineRight,shrineLintel,shrineCap,shrineRune);
+for(let k=0;k<5;k++){const glyph=box(.35+k*.55,2.65,.49,.12,.24,.045,shrineGold,false);glyph.rotation.z=(k-2)*.12;coastalShrine.add(glyph);}
+const shrineLight=new THREE.PointLight(0x65d9bd,0,11);shrineLight.position.set(1.45,2.2,1.1);coastalShrine.add(shrineLight);scene.add(coastalShrine);
+const shrineGrotto=new THREE.Group();shrineGrotto.position.set(69,0,38);
+const grottoFloor=new THREE.Mesh(new THREE.CylinderGeometry(5.8,6.4,.22,48),weathered(0x4c5149));grottoFloor.position.y=-.08;grottoFloor.receiveShadow=true;shrineGrotto.add(grottoFloor);
+for(let k=0;k<12;k++){const a=k*Math.PI/6,r=5.1+(k%3)*.25,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15+(k%3)*.18,1),shrineStone);rock.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);rock.scale.set(1.2,.85,1);rock.rotation.set(k*.13,k*.71,k*.19);rock.castShadow=true;shrineGrotto.add(rock);}
+const altar=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.8,.82,8),shrineDark);altar.position.set(0,.42,0);altar.castShadow=true;shrineGrotto.add(altar);
+const altarTop=new THREE.Mesh(new THREE.CylinderGeometry(.9,1,.16,8),shrineGold);altarTop.position.set(0,.9,0);shrineGrotto.add(altarTop);
+const altarSigil=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,8,32),new THREE.MeshStandardMaterial({color:0x7ed9b5,emissive:0x4ab998,emissiveIntensity:2.2}));altarSigil.rotation.x=-Math.PI/2;altarSigil.position.y=1.02;shrineGrotto.add(altarSigil);
+const altarLight=new THREE.PointLight(0x62d9b4,2.1,13);altarLight.position.set(0,2.1,0);shrineGrotto.add(altarLight);scene.add(shrineGrotto);
+let inCoastalShrine=false;
+interactables.push({x:65.45,z:30,label:'Coastal shrine entrance'},{x:69,z:38,label:'Ancient coastal altar'});
+const streetInteractionHud=document.createElement('div');
+streetInteractionHud.id='street-interaction-hud';
+streetInteractionHud.innerHTML='<div class="street-hud-kicker">NEIGHBOURHOOD</div><div id="street-hud-title">Listen to the streets</div><div id="street-hud-copy">Meet the people moving through Accra.</div><div id="street-hud-prompt"></div><div id="street-hud-reputation" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(225,173,104,.22);font-size:10px;letter-spacing:.08em;color:#e8bd7c">LOCAL REPUTATION · 0</div>';
+Object.assign(streetInteractionHud.style,{position:'fixed',right:'22px',top:'22px',width:'260px',padding:'13px 15px',background:'linear-gradient(145deg,rgba(8,18,20,.88),rgba(24,25,22,.82))',border:'1px solid rgba(225,173,104,.36)',borderRadius:'9px',color:'#f4ead8',font:'12px/1.45 Arial,sans-serif',zIndex:'18',boxShadow:'0 8px 28px #0005',pointerEvents:'none',backdropFilter:'blur(8px)'});
+const streetHudStyle=document.createElement('style');streetHudStyle.textContent='#street-interaction-hud .street-hud-kicker{font-size:9px;letter-spacing:.2em;color:#e4b977;font-weight:800;margin-bottom:5px}#street-hud-title{font-size:14px;font-weight:700;margin-bottom:3px}#street-hud-copy{font-size:11px;color:#d2c7b5}#street-hud-prompt{margin-top:8px;color:#ffd38a;font-size:10px;letter-spacing:.05em}';
+document.head.appendChild(streetHudStyle);document.body.appendChild(streetInteractionHud);
+let lastStreetHudText='';
+function updateStreetInteractionHud(){
+ const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
+ const nearStop=Math.hypot(player.position.x-8,player.position.z-1.2)<3.2;
+ let title='Listen to the streets',copy='Meet the people moving through Accra.',prompt=npcIndex>=0?'E  ·  Talk to '+npcRoles[npcIndex%npcRoles.length]:'';
+ if(coastalCacheQuest.status==='active'){title='Coastal supply recovery';copy='Find the hidden supply cache at the far end of the market lane.';prompt='Green beacon · Recover the cache';}
+ if(courierQuest.status==='carrying'){title='Neighbourhood delivery';copy='Take the sealed parcel to the trotro stop. Follow the gold beacon.';prompt=nearStop?'E  ·  Complete delivery':prompt||'Gold beacon · Trotro stop';}
+ else if(courierQuest.status==='complete'){title='Errand completed';copy='60 XP earned. You are becoming a familiar face around the neighbourhood.';prompt=prompt||'Explore · Meet more locals';}
+ else if(npcIndex>=0){title='Someone has a request';copy='A local resident may need a hand.';}
+ else if(nearStop){title='Trotro stop';copy='Routes connect the market, coast and residential blocks.';prompt='E  ·  Check the stop';}
+ if(coastalCacheQuest.status==='active'){title='Coastal supply recovery';copy='Find the hidden supply cache at the far end of the market lane.';prompt='Green beacon · Recover the cache';}
+ const nearShrineEntrance=Math.hypot(player.position.x-65.45,player.position.z-30)<3.2,nearShrineAltar=inCoastalShrine&&Math.hypot(player.position.x-69,player.position.z-38)<3.2;
+ if(nearShrineEntrance){title=coastalCacheQuest.claimed?'Hidden coastal shrine':'Sealed coastal arch';copy=coastalCacheQuest.claimed?'A forgotten grotto lies beyond the stone arch.':'The stone arch is sealed. The fisher may know its secret.';prompt=coastalCacheQuest.claimed?'E · Enter the hidden grotto':'Recover the fisher’s coastal cache';}
+ if(nearShrineAltar){title='Ancient coastal altar';copy=neighbourhoodSocial.coastalShrineBlessing?'The spirit ward is bound to you.':'An old coastal presence waits at the altar.';prompt=neighbourhoodSocial.coastalShrineBlessing?'Ward active · +15 health · 20% resistance':'E · Receive the coastal ward';}
+ const value=[title,copy,prompt,neighbourhoodSocial.reputation].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
+ document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
+}
+function beginCourierQuest(npcIndex){
+ courierQuest.status='carrying';courierQuest.giver=npcIndex;rememberNpc(npcIndex,'accepted_courier_job',1,1);
+ courierMarker.visible=true;
+ say('ERRAND ACCEPTED · Carry the sealed parcel to the trotro stop. Follow the gold beacon. Reward: 60 XP.');
+}
+function beginCoastalCacheQuest(npcIndex){
+ if(coastalCacheQuest.claimed)return false;
+ coastalCacheQuest.status='active';coastalCacheQuest.giver=npcIndex;saveSocial();syncCoastalCache();
+ say('COASTAL CACHE · Search the far end of the market lane. Follow the green beacon. Reward: 90 XP + ₵35.');
+ return true;
+}
+function finishCoastalCacheQuest(){
+ if(coastalCacheQuest.status!=='active'||Math.hypot(player.position.x-62,player.position.z-27)>3.25)return false;
+ coastalCacheQuest.status='complete';coastalCacheQuest.claimed=true;saveSocial();syncCoastalCache();
+ playerCombat.xp+=90;playerCombat.cash+=35;playerCombat.stamina=Math.min(100,playerCombat.stamina+30);
+ rememberNpc(coastalCacheQuest.giver,'recovered_coastal_cache',2,2);
+ say('CACHE RECOVERED · +90 XP · ₵35 · +30 stamina. The fisher shares your name with trusted locals.');savePlayerProgress();
+ return true;
+}
+syncCoastalCache();
+function finishCourierQuest(){
+ if(courierQuest.status!=='carrying')return false;
+ courierQuest.status='complete';courierQuest.deliveries++;courierQuest.reward+=60;rememberNpc(courierQuest.giver,'delivered_parcel',2,3);
+ courierMarker.visible=false;playerCombat.xp+=60;playerCombat.cash+=20;playerCombat.stamina=Math.min(100,playerCombat.stamina+25);
+ say('DELIVERY COMPLETE · +60 XP · ₵20 · +25 stamina. The neighbourhood remembers a reliable courier.');savePlayerProgress();
+ return true;
+}
+
+function beginFolkloreBounty(npcIndex){
+ const bounty=neighbourhoodSocial.folkloreBounty;
+ if(bounty.status==='complete'||bounty.status==='active')return false;
+ bounty.status='active';bounty.giver=npcIndex;bounty.counts={Mmoatia:0,Adze:0,Sasabonsam:0};saveSocial();
+ say('NIGHT WATCH CONTRACT · Defeat one Mmoatia, one Adze and one Sasabonsam. Reward: 180 XP + ₵80.');
+ return true;
+}
+function recordFolkloreBountyKill(kind){
+ const bounty=neighbourhoodSocial.folkloreBounty;
+ if(bounty.status!=='active'||!(kind in bounty.counts)||(bounty.counts[kind]||0)>=1)return;
+ bounty.counts[kind]=1;saveSocial();
+ const remaining=Object.values(bounty.counts).filter(v=>v<1).length;
+ if(!remaining){bounty.status='complete';playerCombat.xp+=180;playerCombat.cash+=80;rememberNpc(bounty.giver,'completed_night_watch_contract',3,5);say('NIGHT WATCH COMPLETE · All three spirits defeated · +180 XP · ₵80. The neighbourhood recognises you as a guardian.');savePlayerProgress();}
+ else{say('NIGHT WATCH · '+kind+' recorded · '+(3-remaining)+'/3 spirit types defeated.');savePlayerProgress();}
+}
+
+// Clickable conversation panel: choices are real game actions, not decorative prompts.
+const conversationPanel=document.createElement('section');
+conversationPanel.id='accra-conversation';
+conversationPanel.setAttribute('aria-live','polite');
+Object.assign(conversationPanel.style,{position:'fixed',left:'50%',bottom:'8%',transform:'translateX(-50%)',width:'min(460px,calc(100vw - 32px))',padding:'18px',background:'linear-gradient(145deg,rgba(7,17,19,.97),rgba(27,28,24,.96))',border:'1px solid rgba(230,184,116,.62)',borderRadius:'12px',boxShadow:'0 18px 60px #0009',color:'#f6eddf',font:'13px/1.5 Arial,sans-serif',zIndex:'60',display:'none',pointerEvents:'auto',backdropFilter:'blur(12px)'});
+conversationPanel.innerHTML='<div id="accra-conversation-role" style="font-size:9px;letter-spacing:.22em;color:#e8bd7c;font-weight:800;margin-bottom:7px">NEIGHBOURHOOD</div><div id="accra-conversation-line" style="font-size:16px;font-weight:650;margin-bottom:14px"></div><div id="accra-conversation-options" style="display:grid;gap:8px"></div><div style="margin-top:10px;font-size:9px;color:#a99e8e">CLICK A RESPONSE · ESC TO CLOSE</div>';
+document.body.appendChild(conversationPanel);
+const journalPanel=document.createElement('section');journalPanel.id='accra-journal';
+Object.assign(journalPanel.style,{position:'fixed',right:'22px',top:'130px',width:'min(370px,calc(100vw - 32px))',maxHeight:'68vh',overflowY:'auto',padding:'17px',background:'linear-gradient(145deg,rgba(7,17,19,.97),rgba(27,28,24,.97))',border:'1px solid rgba(126,204,180,.58)',borderRadius:'12px',boxShadow:'0 18px 60px #0009',color:'#f6eddf',font:'12px/1.55 Arial,sans-serif',zIndex:'70',display:'none',pointerEvents:'auto',backdropFilter:'blur(12px)'});document.body.appendChild(journalPanel);
+function renderJournal(){
+ const courier=courierQuest.status==='available'?'Available: ask a resident about a parcel':courierQuest.status==='carrying'?'Active: deliver the sealed parcel to the trotro stop':'Complete: +60 XP and ₵20 earned';
+ const cache=coastalCacheQuest.status==='locked'?'Locked: build trust with the fisher or reach reputation +4':coastalCacheQuest.status==='active'?'Active: recover the green-beacon cache at the market lane':'Complete: +90 XP and ₵35 earned';
+ const shrine=neighbourhoodSocial.coastalShrineBlessing?'Discovered: permanent +15 max health and 20% spirit damage resistance':coastalCacheQuest.claimed?'Unlocked: find the stone arch beyond the market lane':'Locked: recover the fisher’s coastal cache first';
+ const bounty=neighbourhoodSocial.folkloreBounty;const bountyText=bounty.status==='locked'?(coastalCacheQuest.claimed?'Available: ask the fisher for the night watch contract':'Locked: recover the coastal cache first'):bounty.status==='complete'?'Complete: +180 XP and ₵80 earned':'Active: Mmoatia '+bounty.counts.Mmoatia+'/1 · Adze '+bounty.counts.Adze+'/1 · Sasabonsam '+bounty.counts.Sasabonsam+'/1';
+ const allies=conqueredCompanions.length?conqueredCompanions.map(a=>{const bond=companionBond(a);return a.creature.kind+' · RANK '+bond.level+' · '+bond.kills+' victories';}).join('<br>'):'None yet';
+ const relationships=neighbourhoodSocial.npcs.map((n,i)=>'<div class="journal-row"><span>'+npcRoles[i]+'</span><b>TRUST '+(n.trust>0?'+':'')+n.trust+'</b></div>').join('');
+ journalPanel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:10px;letter-spacing:.2em;color:#7ed9b5;font-weight:900">PLAYER JOURNAL</div><button id="journal-close" type="button" style="border:1px solid #ffffff33;border-radius:6px;background:#ffffff10;color:#fff;padding:5px 9px;cursor:pointer">CLOSE</button></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px"><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">CASH</small><br><b>₵'+playerCombat.cash+'</b></div><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">XP</small><br><b>'+playerCombat.xp+'</b></div><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">ALLIES</small><br><b>'+conqueredCompanions.length+'</b></div></div>'+
+ '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:10px 0 5px">MISSIONS</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Neighbourhood courier</b><br>'+courier+'</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Coastal supply recovery</b><br>'+cache+'</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Hidden coastal shrine</b><br>'+shrine+'</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Night watch contract</b><br>'+bountyText+'</div>'+
+ '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:12px 0 5px">CONQUERED FOLKLORE</div><div style="padding:9px;background:#ffffff0c;border-radius:7px">'+allies+'<br><small style="color:#9eaaa4">T sends allies after a nearby hostile · H toggles guard/follow. Current stance: '+companionStance+'.</small></div>'+
+ '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:12px 0 5px">NEIGHBOURHOOD RELATIONSHIPS</div>'+relationships+
+ '<div style="margin-top:12px;padding-top:9px;border-top:1px solid #ffffff20;color:#9eaaa4">SPIRIT ESSENCE · '+neighbourhoodSocial.spiritEssence+' · 3 shards at the shrine deepen an ally bond</div><div style="margin-top:7px;color:#9eaaa4">LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation+'</div>';
+ journalPanel.querySelector('#journal-close').addEventListener('click',()=>journalPanel.style.display='none');
+}
+function toggleJournal(){if(journalPanel.style.display==='block'){journalPanel.style.display='none';return;}renderJournal();journalPanel.style.display='block';}
+let activeConversationNpc=-1;
+function closeConversation(){conversationPanel.style.display='none';activeConversationNpc=-1;}
+function showConversation(index,line,choices){
+ activeConversationNpc=index;
+ const relationship=neighbourhoodSocial.npcs[index]||{trust:0,encounters:0};
+ document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase()+' · TRUST '+(relationship.trust>0?'+':'')+relationship.trust+' · '+relationship.encounters+' MEETINGS';
+ document.getElementById('accra-conversation-line').textContent=line;
+ const box=document.getElementById('accra-conversation-options');box.replaceChildren();
+ choices.forEach((choice,i)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=(i+1)+'.  '+choice.label;
+  Object.assign(button.style,{textAlign:'left',padding:'11px 13px',border:'1px solid rgba(225,173,104,.35)',borderRadius:'7px',background:'rgba(255,255,255,.055)',color:'#f8ead4',font:'600 12px Arial,sans-serif',cursor:'pointer',transition:'background .15s,border-color .15s'});
+  button.addEventListener('mouseenter',()=>{button.style.background='rgba(214,155,81,.2)';button.style.borderColor='#e8bd7c';});
+  button.addEventListener('mouseleave',()=>{button.style.background='rgba(255,255,255,.055)';button.style.borderColor='rgba(225,173,104,.35)';});
+  button.addEventListener('click',()=>{choice.action();if(choice.close!==false)closeConversation();});
+  box.appendChild(button);
+ });
+ conversationPanel.style.display='block';
+}
+function talkToPedestrian(index){
+ const p=pedestrians[index];if(!p)return;
+ const role=npcRoles[index%npcRoles.length],memory=neighbourhoodSocial.npcs[index];
+ if(memory){
+  if(memory.witnessedFolklore>0&&memory.lastMemory==='witnessed_folklore'){
+   showConversation(index,'I saw what happened near the grove. People are still talking about it. Are those things really roaming the streets?',[
+    {label:'Tell them the danger has passed',action:()=>{rememberNpc(index,'reassured_after_folklore',1,1);say('You reassure them, but they will remember what they witnessed.');}},
+    {label:'Ask what they saw',action:()=>{rememberNpc(index,'shared_folklore_warning');say('They describe a rush of small shapes disappearing into the trees. The grove is not safe tonight.');}},
+    {label:'Change the subject',action:()=>say('The conversation moves on, though the memory remains.')}
+   ]);return;
+  }
+  if(memory.lastMemory==='delivered_parcel'){
+   showConversation(index,'You came through for me last time. I have told people you can be trusted. What can I do for you?',[
+    {label:'Ask for local advice',action:()=>{rememberNpc(index,'asked_for_local_advice',1,1);say('They share a useful shortcut and promise to keep an eye out for work.');}},
+    {label:'Thank them',action:()=>{rememberNpc(index,'thanked_after_delivery',1,1);say('A good reputation is built one favour at a time.');}},
+    {label:'Say goodbye',action:()=>say('You part on good terms.')}
+   ]);return;
+  }
+ }
+ // A trusted fisher reveals a real recovery job and marks a physical cache in the world.
+ if(index===7){
+  const fisherTrust=neighbourhoodSocial.npcs[7]?.trust||0;
+  const fisherUnlocked=neighbourhoodSocial.reputation>=4||fisherTrust>=1;
+  if(coastalCacheQuest.claimed){
+   const bounty=neighbourhoodSocial.folkloreBounty;
+   if(bounty.status==='active'){
+    showConversation(index,'The coast is safer, but the night roads are not. Show me you can face the three kinds of spirit roaming out there.',[
+     {label:'Check night watch progress · '+Object.values(bounty.counts).reduce((a,v)=>a+v,0)+'/3',action:()=>say('Night watch: Mmoatia '+bounty.counts.Mmoatia+'/1 · Adze '+bounty.counts.Adze+'/1 · Sasabonsam '+bounty.counts.Sasabonsam+'/1.')},
+     {label:'I am still on the hunt',action:()=>say('Keep watch after dark. Defeated spirits count automatically.')},
+     {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+    ]);return;
+   }
+   if(bounty.status==='complete'){
+    showConversation(index,'You did what others would not. The night watch contract is complete, and the coast remembers.',[
+     {label:'Ask for another coastal lead',action:()=>{rememberNpc(index,'asked_for_coastal_lead',1,1);say('There are old footpaths beyond the market. Keep your eyes open after dark.');}},
+     {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+    ]);return;
+   }
+   showConversation(index,'You found the cache. I have one more job, but it is not for someone who runs at the first sound in the trees.',[
+    {label:'Accept the night watch contract · 180 XP + ₵80',action:()=>beginFolkloreBounty(index)},
+    {label:'Ask what is out there',action:()=>say('Mmoatia haunt the grove, Adze drift like fire, and Sasabonsam descend from the canopy. Bring down one of each.')},
+    {label:'Not tonight',action:()=>say('The fisher nods. The contract will wait.')}
+   ]);return;
+  }
+  if(coastalCacheQuest.status==='active'){
+   showConversation(index,'The green beacon marks the cache. Bring the supplies back safely; the lane gets quiet near dusk.',[
+    {label:'Ask for the location again',action:()=>say('Head to the far end of the market lane, around the eastern edge of the stalls. Follow the green beacon.')},
+    {label:'I am on it',action:()=>say('Keep your eyes open. The cache is easy to miss without the beacon.')}
+   ]);return;
+  }
+  if(fisherUnlocked){
+   showConversation(index,'You have earned some trust around here. A sealed supply cache was left near the far end of the market lane. Recover it and I will make it worth your while.',[
+    {label:'Recover the hidden cache · Earn 90 XP + ₵35',action:()=>beginCoastalCacheQuest(index)},
+    {label:'Ask why it was left there',action:()=>say('A delivery boat could not reach the landing. The supplies were moved inland and hidden until someone reliable came along.')},
+    {label:'Not now',action:()=>say('The fisher waits by the market edge.')}
+   ]);return;
+  }
+  showConversation(index,'I do not hand out coastal leads to strangers. Help the neighbourhood and build a little trust first.',[
+   {label:'Ask how to earn trust',action:()=>say('Keep your word, help residents and do not bring trouble to their doorstep.')},
+   {label:'Leave the fisher to work',action:()=>say('The fisher turns back toward the market lane.')}
+  ]);return;
+ }
+ // The apprentice mechanic offers a real service only after the neighbourhood has
+ // seen the player act reliably. A damaged relationship can still close that door.
+ if(index===1){
+  const mechanicTrust=neighbourhoodSocial.npcs[1]?.trust||0;
+  const mechanicUnlocked=neighbourhoodSocial.reputation>=3||mechanicTrust>=2;
+  const mechanicPrice=Math.max(8,12-Math.floor(Math.max(0,mechanicTrust)/3));
+  if(mechanicTrust<=-2){
+   showConversation(index,'I have heard enough about how you treat people around here. I am not putting my tools or time at your disposal.',[
+    {label:'Offer to make things right',action:()=>{rememberNpc(index,'offered_to_make_amends');say('The mechanic is not convinced yet. Build trust through your actions, not promises.');}},
+    {label:'Leave the workshop',action:()=>say('The mechanic turns back to the engine.')}
+   ]);return;
+  }
+  if(mechanicUnlocked){
+   showConversation(index,'You have been putting in work around here. I can do a quick street-side tune-up: ₵'+mechanicPrice+', and I will get you back on your feet.',[
+    {label:'Get a tune-up · ₵'+mechanicPrice+' · Restore 35 health + 20 stamina',action:()=>{
+     if(playerCombat.cash<mechanicPrice){say('You need ₵'+mechanicPrice+' for the tune-up. Come back when you have enough.');return;}
+     playerCombat.cash-=mechanicPrice;playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+35);playerCombat.stamina=Math.min(100,playerCombat.stamina+20);
+     rememberNpc(index,'bought_mechanic_tuneup',1,1);
+     say('TUNE-UP COMPLETE · -₵'+mechanicPrice+' · +35 health · +20 stamina. The mechanic nods: you are good for the neighbourhood.');savePlayerProgress();
+    }},
+    {label:'Ask how to keep the engine healthy',action:()=>{rememberNpc(index,'asked_mechanic_advice');say('Check the basics before a long trip: tyres, fluids and brakes. A little care saves a costly breakdown.');}},
+    {label:'Maybe later',action:()=>say('The mechanic wipes their hands and returns to the workshop.')}
+   ]);return;
+  }
+  if(neighbourhoodSocial.reputation<3){
+   showConversation(index,'I do not know you well enough to offer workshop services yet. Help people around the neighbourhood and that may change.',[
+    {label:'Ask what would build trust',action:()=>say('Reliable deliveries, keeping your word and looking out for residents all count.')},
+    {label:'Leave them to work',action:()=>say('The mechanic returns to the engine.')}
+   ]);return;
+  }
+ }
+ if(courierQuest.status==='available'){
+  showConversation(index,'Could you help me get a sealed parcel to the trotro stop? I can pay you when it gets there.',[
+   {label:'Accept the delivery · Earn 60 XP + ₵20',action:()=>beginCourierQuest(index)},
+   {label:'Ask what is happening nearby',action:()=>say('The market is lively, the workshop is busy, and trotro drivers are calling for passengers.')},
+   {label:'Not right now',action:()=>say('No pressure. I will be around if you change your mind.')}
+  ]);return;
+ }
+ if(courierQuest.status==='carrying'){
+  showConversation(index,index===courierQuest.giver?'You still have my parcel. The gold beacon marks the trotro stop.':'You are carrying a delivery? The trotro stop is just ahead. I would hurry before traffic builds.',[
+   {label:'Ask for directions',action:()=>say('Head for the gold beacon near the trotro stop. Press E when you arrive.')},
+   {label:'I am on my way',action:()=>say('Safe journey. Keep the parcel close.')},
+   {label:'Leave conversation',action:()=>{}}
+  ]);return;
+ }
+ const line=npcDialogue[index%npcDialogue.length][Math.floor(clock.elapsedTime/5)%2];
+ showConversation(index,line+' What would you like to do?',[
+  {label:'Ask about the neighbourhood',action:()=>say('The market, coast and residential streets all have their own rhythm. Walk around and talk to people.')},
+  {label:role==='market trader'?'Ask what is fresh today':'Ask about their day',action:()=>say(npcDialogue[(index+1)%npcDialogue.length][0])},
+  {label:'Wish them well',action:()=>say('You exchange a friendly greeting and continue on your way.')}
+ ]);
+}
+const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(MeshoptDecoder);
+const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
+const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
+const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
+const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
+let ara3dModulePromise=null;
+let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false;
+async function getAraCreateCharacter(){
+ if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
+ const module=await ara3dModulePromise;return module.createCharacter;
+}
+function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
+async function getAvatarTemplate(index){
+ if(avatarCache[index])return avatarCache[index];
+ if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.loadedAvatarCount=avatarCache.filter(Boolean).length;return gltf;});
+ return avatarLoadPromises[index];
+}
+function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;}
+function installCharacter(gltf,assetName,index=selectedAvatarPreset){
+ if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
+ if(playerMixer)playerMixer.stopAllAction();
+ if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
+ const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+ const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;hero.position.set(0,0,0);hero.scale.setScalar(1);
+ for(const child of playerFallbackChildren)child.visible=false;
+ heroAvatarMesh=hero;player.add(hero);
+ setAvatarShowcase(source,gltf.animations||[]);
+ playerRigBones={};hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
+ playerMixer=new THREE.AnimationMixer(hero);playerLegs=null;playerUsesAraRuntime=false;
+ const walkClip=getClip(gltf,'walk'),runClip=getClip(gltf,'run'),idleClip=getClip(gltf,'idle');
+ playerActions={Idle:idleClip?playerMixer.clipAction(idleClip):null,Walk:walkClip?playerMixer.clipAction(walkClip):null,Run:runClip?playerMixer.clipAction(runClip):null};
+ playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='';
+ playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
+ document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ say('Loaded '+assetName+' avatar.');
+}
+async function getCrowdTemplate(index){
+ if(crowdCache[index])return crowdCache[index];
+ if(!crowdLoadPromises[index])crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{crowdCache[index]=g;return g;});
+ return crowdLoadPromises[index];
+}
+async function spawnCrowd(){
+ if(crowdSpawned)return;
+ if(!avatarCache.some(Boolean))return;
+ for(let i=0;i<9;i++){
+  const preset=i%crowdAssetPaths.length;
+  // Medium-detail, fully rigged crowd exports retain authored skin weights and
+  // walk clips while avoiding the full HD hero download for every pedestrian.
+  const gltf=await getCrowdTemplate(preset).catch(()=>avatarCache[preset]||avatarCache.find(Boolean));
+  const model=cloneSkinned(gltf.scene);
+  model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
+  const mixer=new THREE.AnimationMixer(model),walk=getClip(gltf,'walk');if(walk)mixer.clipAction(walk).play();
+  fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].mixer=mixer;pedestrians[i].baseRotationY=Math.PI;
+  pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone});
+ }
+ crowdSpawned=true;
+ let crowdSkinnedMeshes=0;for(const pedestrian of pedestrians)pedestrian.mesh?.traverse(o=>{if(o.isSkinnedMesh)crowdSkinnedMeshes++;});
+ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdCache.filter(Boolean).length,crowdSkinnedMeshes});
+}
+async function selectAvatar(index){
+ selectedAvatarPreset=index;
+ const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='LOADING CHARACTER…';
+ try{
+  const gltf=await getAvatarTemplate(index);
+  installCharacter(gltf,avatarAssetLabels[index],index);
+  document.getElementById('avatar-customizer').style.display='none';
+  return true;
+ }catch(error){console.warn('Avatar GLB unavailable:',avatarAssetPaths[index],error);say('That avatar is not ready yet.');return false;}
+ finally{enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+}
+async function preloadAvatarAssets(){
+ try{
+  const first=await getAvatarTemplate(selectedAvatarPreset);
+  installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
+  const enter=document.getElementById('enter');enter.disabled=false;enter.textContent='ENTER DISTRICT';
+  await spawnCrowd();
+ }catch(error){
+  console.warn('Ara3D preset GLBs unavailable; loading bundled fallback.',error);
+  try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
+  catch(e){try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani fallback',0);}catch(err){console.warn('Using procedural fallback player.',err);}}
+ }finally{const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+}
+function installAraCharacter(character,label='Ara custom avatar',index=4){
+ if(playerMixer)playerMixer.stopAllAction();
+ if(activeAraIsCustom&&activeAraCharacter&&activeAraCharacter!==character)activeAraCharacter.dispose?.();
+ if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
+ for(const child of playerFallbackChildren)child.visible=false;
+ activeAraCharacter=character;activeAraIsCustom=index===4;setAvatarShowcase(character.scene,['idle','walk','run'].map(name=>character.clip?.(name)).filter(Boolean));heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
+ playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={};activePlayerAction=null;activePlayerAnim='';
+ playerRigBones={};let skinnedMeshes=0,vertexCount=0,materialCount=0;
+ heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){skinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;}
+  if(o.isSkinnedMesh&&o.geometry?.attributes?.position)vertexCount+=o.geometry.attributes.position.count;
+  if(o.isMesh&&o.material)materialCount+=Array.isArray(o.material)?o.material.length:1;
+ });
+ playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
+ document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
+ document.getElementById('avatar-customizer').style.display='none';
+ if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerAvatarReady:true,playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
+ say('Loaded '+label+' avatar.');
+}
+async function buildCustomAvatar(){
+ const button=document.getElementById('build-custom'),enter=document.getElementById('enter');button.disabled=true;button.textContent='BUILDING…';enter.disabled=true;enter.textContent='BUILDING PLAYER…';
+ try{
+  const createCharacter=await getAraCreateCharacter();
+  const gender=Number(document.getElementById('custom-gender').value),heritage=document.getElementById('custom-heritage').value;
+  const ethnic=heritage==='african'?[1,0,0]:heritage==='asian'?[0,1,0]:heritage==='caucasian'?[0,0,1]:[.65,0,.35];
+  const skinTone=document.getElementById('custom-skin').value,skinTint=skinTone==='deep'?'#a77a5e':skinTone==='warm'?'#d8b194':'#c5a087';
+  const top=document.getElementById('custom-top').value,bottom=document.getElementById('custom-bottom').value,pattern=document.getElementById('custom-pattern').value;
+  const topPatterns={oversized_tee:['jersey','camo','ankara'],camp_shirt:['tropical','solid','linen'],football_shirt:['jersey','stripes','solid'],tank_top:['solid','jersey'],uniform_camp_shirt:['workwear','solid','linen']};
+  const topPattern=topPatterns[top]?.includes(pattern)?pattern:topPatterns[top]?.[0]||'solid';
+  const bottomPatterns={baggy_jeans:'denim',cargo_pants:'workwear',cargo_shorts:'solid',fatigue_pants:'khaki',trousers:'suiting'};
+  const bottomPattern=bottomPatterns[bottom]||'solid';
+  const topColor=document.getElementById('custom-top-color').value,hair=document.getElementById('custom-hair').value,hairColor=document.getElementById('custom-hair-color').value;
+  const jacket=document.getElementById('custom-jacket').value,shoes=document.getElementById('custom-shoes').value;
+  const facialHair=gender===1?document.getElementById('custom-facial-hair').value:'none';
+  const carry=document.getElementById('custom-carry').value,accessory=document.getElementById('custom-accessory').value;
+  const seed=Math.floor(Math.random()*1000000000),age=Number(document.getElementById('custom-age').value),build=Number(document.getElementById('custom-build').value),weight=Number(document.getElementById('custom-weight').value),height=Number(document.getElementById('custom-height').value);
+  const skin=heritage==='african'?(gender===1?'young_african_male':'young_african_female'):heritage==='asian'?(gender===1?'young_asian_male':'young_asian_female'):heritage==='caucasian'?(gender===1?'young_caucasian_male':'young_caucasian_female'):'auto';
+  const garmentStyles={[top]:{pattern:topPattern,color:topColor,color2:'#d4a642'},[bottom]:{pattern:bottomPattern,color:'#354555'}};
+  if(jacket!=='none')garmentStyles[jacket]={pattern:jacket==='denim_jacket'?'denim':'solid',color:'#183a3c'};
+  if(accessory==='shoulder_drape')garmentStyles.shoulder_drape={pattern:'kente',color:'#d4a642',color2:'#173f39'};
+  const accessories=accessory==='none'?[]:[accessory];
+  const profile={kind:'ara-character',version:1,preset:'The Adventurer',newFace:seed,params:{name:'Custom Accra Avatar',seed,gender,ageYears:age,muscle:build,weight,height,proportions:.55,african:ethnic[0],asian:ethnic[1],caucasian:ethnic[2],skin,skinTint,eyes:'darkbrown',hair,hairColor,facialHair,outfit:'none',top,jacket,bottom,shoes,earrings:gender===0?'small_hoops':'none',accessories,carry,garmentStyles,rig:'game',faceBones:true,faceShapes:true,speechShapes:true,restPose:'A',animations:true,detail:'high',teeth:'teeth_base',tongue:true}};
+  say('Building custom 3D character…');
+  const character=await createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')});
+  installAraCharacter(character,'Ara custom avatar',4);
+ }catch(error){console.error('Custom avatar build failed',error);say('Avatar build failed. Check connection and try again.');}
+ finally{button.disabled=false;button.textContent='BUILD MY CHARACTER';enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+}
+// A small roaming goat can interrupt the market edge — a rare street moment.
+const goat=new THREE.Group();const goatBody=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),mat(0x8b7860));goatBody.scale.set(1.35,.78,.7);goatBody.position.y=.72;goat.add(goatBody);const goatHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),mat(0x9d896e));goatHead.position.set(.52,1.08,0);goat.add(goatHead);for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,7),cream);horn.position.set(.55,1.42,side*.15);horn.rotation.z=-.35;goat.add(horn);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,7),dark);leg.position.set(-.2,.28,side*.22);goat.add(leg);const leg2=leg.clone();leg2.position.x=.38;goat.add(leg2)}goat.position.set(-34,0,13);goat.visible=false;scene.add(goat);let goatEventAt=22,goatActive=false,goatTimer=0;
+// Rare folklore encounter: a luminous coastal sky-spirit glides above the rooftops.
+const spirit=new THREE.Group();const spiritCore=new THREE.Mesh(new THREE.SphereGeometry(.62,24,18),new THREE.MeshStandardMaterial({color:0x75d9cf,emissive:0x1a8f91,emissiveIntensity:2.1,roughness:.28,transparent:true,opacity:.86}));spiritCore.scale.set(.8,1.45,.7);spirit.add(spiritCore);
+const spiritHalo=new THREE.Mesh(new THREE.TorusGeometry(.92,.035,8,48),new THREE.MeshBasicMaterial({color:0xffd99b}));spiritHalo.rotation.x=Math.PI/2;spirit.add(spiritHalo);
+for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.7,18,12),new THREE.MeshStandardMaterial({color:0x9be6d8,emissive:0x267c79,emissiveIntensity:.9,transparent:true,opacity:.72,side:THREE.DoubleSide}));wing.scale.set(1.65,.12,.62);wing.position.set(side*1.05,.12,0);wing.rotation.z=side*.18;spirit.add(wing)}
+const spiritEyes=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshBasicMaterial({color:0xffedbd}));spiritEyes.position.set(0,.38,.54);spirit.add(spiritEyes);const eye2=spiritEyes.clone();eye2.position.x=.2;spiritEyes.position.x=-.2;spirit.add(eye2);
+spirit.visible=false;scene.add(spirit);let spiritAt=68,spiritActive=false,spiritTimer=0;
+// Rain particles are pooled and reused; R switches the tropical shower on/off.
+const rainCount=520,rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*110;rainPositions[i*3+1]=Math.random()*28;rainPositions[i*3+2]=(Math.random()-.5)*75}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc8dce0,size:.095,transparent:true,opacity:.68}));rain.visible=false;scene.add(rain);let raining=false;
+// Streetlights become a real night-time lighting network.
+const streetLamps=[];
+for(let x=-62;x<=62;x+=20){
+ cyl(x,4.3,10.4,.13,.16,8.5,metal);box(x+1.3,8.4,10.4,2.8,.12,.12,metal);
+ const bulb=box(x+2.4,8.05,10.4,.7,.18,.5,new THREE.MeshStandardMaterial({color:0xe8c98a,emissive:0x000000,emissiveIntensity:0}));
+ const glow=new THREE.PointLight(0xffc77d,0,18,2);glow.position.set(x+2.4,7.9,10.4);scene.add(glow);streetLamps.push({bulb,glow});
+}
+for(let x=-60;x<=60;x+=30){cyl(x,5,-13,.16,.2,10,mat(0x5d5143));}
+function cable(x1,z1,x2,z2,y){const pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new THREE.Vector3(x1+(x2-x1)*t,y-.8*Math.sin(Math.PI*t),z1+(z2-z1)*t))}const curve=new THREE.CatmullRomCurve3(pts);const o=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.035,5,false),dark);scene.add(o)}
+for(let x=-60;x<60;x+=30)cable(x,-13,x+30,-13,10.3);
+// Ghanaian folklore encounters: designed as respectful, uncanny sightings, not combat enemies.
+const folkloreCreatures=[];
+const fireflySwarm=[];
+const savedPlayerProgress=neighbourhoodSocial.playerProgress||{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0};
+let playerCombat={health:savedPlayerProgress.health??100,maxHealth:savedPlayerProgress.maxHealth??100,xp:savedPlayerProgress.xp??0,stamina:savedPlayerProgress.stamina??100,cash:savedPlayerProgress.cash??30,attackCooldown:0,invulnerable:0,defeated:savedPlayerProgress.defeated??0,damageReduction:savedPlayerProgress.damageReduction??(neighbourhoodSocial.coastalShrineBlessing?0.2:0)};if(neighbourhoodSocial.coastalShrineBlessing){playerCombat.maxHealth=Math.max(115,playerCombat.maxHealth);playerCombat.damageReduction=Math.max(.2,playerCombat.damageReduction);playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health);}
+const conqueredCompanions=[];
+let companionStance='follow',companionHoldPoint={x:0,z:0},companionCommandTarget=null;
+const combatParticles=[];
+function spawnCombatBurst(x,y,z,color){for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.035+(i%3)*.012,0),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.set(x,y,z);scene.add(m);const a=i/9*Math.PI*2;combatParticles.push({mesh:m,vx:Math.cos(a)*(1.2+(i%3)*.35),vy:.6+(i%4)*.28,vz:Math.sin(a)*(1.2+(i%3)*.35),life:.42});}}
+const combatHud=document.createElement('div');
+combatHud.id='combat-hud';
+combatHud.innerHTML='<div class="combat-title">NIGHTFALL SURVIVAL</div><div class="combat-row"><span>HEALTH</span><div class="combat-track"><i id="combat-health"></i></div><b id="combat-health-text">100</b></div><div class="combat-row"><span>STAMINA</span><div class="combat-track"><i id="combat-stamina"></i></div><b id="combat-stamina-text">100</b></div><div id="combat-target">No hostile presence nearby</div><div id="combat-contract" style="margin-top:5px;color:#9ed7bd;font-size:10px"></div><div class="combat-track" style="margin-top:6px"><i id="enemy-health" style="width:0;background:#bd7650"></i></div><div id="combat-hint">F strike · G bind · H allies hold/follow · T allies attack target · Q dodge · E essence</div>';
+Object.assign(combatHud.style,{position:'fixed',left:'22px',bottom:'22px',width:'260px',padding:'13px 15px',background:'linear-gradient(135deg,rgba(9,15,18,.94),rgba(29,20,17,.88))',border:'1px solid rgba(225,173,104,.55)',borderRadius:'8px',color:'#f5e8d3',font:'12px/1.45 Arial,sans-serif',letterSpacing:'.06em',zIndex:'20',display:'none',boxShadow:'0 8px 30px #0008'});
+document.body.appendChild(combatHud);
+const combatStyle=document.createElement('style');combatStyle.textContent='#combat-hud .combat-title{font-weight:800;letter-spacing:.16em;color:#e6b978;margin-bottom:9px}#combat-hud .combat-row{display:grid;grid-template-columns:55px 1fr 28px;gap:8px;align-items:center;margin:5px 0;font-size:10px}#combat-hud .combat-track{height:7px;background:#392f2a;border-radius:8px;overflow:hidden}#combat-hud .combat-track i{display:block;height:100%;width:100%;background:#c65b48;transition:width .12s}#combat-hud .combat-row:nth-child(3) .combat-track i{background:#d6a44e}#combat-target{margin-top:9px;color:#f4c98a;font-weight:700}#combat-hint{margin-top:5px;color:#c4b7a5;font-size:10px}';document.head.appendChild(combatStyle);
+const lootDrops=[];
+function refreshCombatHud(target='No hostile presence nearby',enemyRatio=0){
+ combatHud.style.display=nightMode?'block':'none';
+ const h=document.getElementById('combat-health'),st=document.getElementById('combat-stamina');
+ if(h)h.style.width=(playerCombat.health/playerCombat.maxHealth*100)+'%';
+ if(st)st.style.width=playerCombat.stamina+'%';
+ const ht=document.getElementById('combat-health-text'),stt=document.getElementById('combat-stamina-text');
+ if(ht)ht.textContent=Math.ceil(playerCombat.health);if(stt)stt.textContent=Math.ceil(playerCombat.stamina);
+ const t=document.getElementById('combat-target');if(t)t.textContent=target+(conqueredCompanions.length?' · ALLIES '+conqueredCompanions.length+' · '+companionStance.toUpperCase():'');const contract=document.getElementById('combat-contract');if(contract){const bounty=neighbourhoodSocial.folkloreBounty;contract.textContent=bounty.status==='active'?'NIGHT WATCH · '+bounty.counts.Mmoatia+'/1 MMOATIA · '+bounty.counts.Adze+'/1 ADZE · '+bounty.counts.Sasabonsam+'/1 SASABONSAM':'';}const eh=document.getElementById('enemy-health');if(eh)eh.style.width=(Math.max(0,Math.min(1,enemyRatio))*100)+'%';
+}
+const creatureMat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const spiritSkin=creatureMat(0x9a8061),spiritCloth=creatureMat(0x242b25),spiritGold=creatureMat(0xc79b55,.42,.25);
+function addMmoatia(x,z,index){
+ const g=new THREE.Group(),skin=spiritSkin,dark=spiritCloth;
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),dark);torso.scale.set(.82,1.12,.7);torso.position.y=.38;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.16,18,14),skin);head.position.set(0,.69,0);g.add(head);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,8),skin);nose.rotation.x=-Math.PI/2;nose.rotation.z=Math.PI; nose.position.set(0,.66,.16);g.add(nose);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),creatureMat(0xf1c96d,.2));eye.position.set(side*.065,.72,.135);g.add(eye);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.2,4,8),skin);leg.position.set(side*.085,.14,0);leg.rotation.z=side*.12;g.add(leg);
+  const foot=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),spiritGold);foot.scale.set(.7,.45,1.5);foot.position.set(side*.085,.055,side*.025);foot.rotation.y=Math.PI;g.add(foot);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.2,4,8),skin);arm.position.set(side*.2,.4,0);arm.rotation.z=side*.6;g.add(arm);
+ }
+ g.position.set(x,0,z);g.scale.setScalar(.72);g.visible=false;scene.add(g);
+ folkloreCreatures.push({kind:'Mmoatia',mesh:g,homeX:x,homeZ:z,phase:index*2.1,seed:index,alert:false,hp:55,maxHp:55,attack:7,range:1.65,speed:1.8,alive:true,attackTimer:0,hitFlash:0});
+}
+[[-48,8.8],[-20,13.5],[36,8.8],[55,-10.5]].forEach((p,i)=>addMmoatia(p[0],p[1],i));
+function addSasabonsam(){
+ const g=new THREE.Group(),hide=creatureMat(0x211c22,.96),hide2=creatureMat(0x4a2928),eye=creatureMat(0xff3b24,.22),iron=creatureMat(0x7d7770,.3,.8);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.95,8,14),hide);torso.position.y=1.8;g.add(torso);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),hide2);skull.scale.set(1,.9,.85);skull.position.set(0,2.55,.05);g.add(skull);
+ for(const side of [-1,1]){
+  const e=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),eye);e.position.set(side*.17,2.58,.39);g.add(e);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.95,6,10),hide);arm.position.set(side*.62,1.85,.02);arm.rotation.z=side*.38;g.add(arm);
+  const claw=new THREE.Mesh(new THREE.ConeGeometry(.11,.42,7),iron);claw.position.set(side*.78,1.18,.08);claw.rotation.z=Math.PI;g.add(claw);
+  const wing=new THREE.Mesh(new THREE.BufferGeometry(),hide2);
+  const verts=new Float32Array([side*.25,2.35,0,side*1.8,2.9,-.05,side*1.35,1.25,-.08,side*.25,2.35,0,side*1.35,1.25,-.08,side*.55,1.05,-.02]);
+  wing.geometry.setAttribute('position',new THREE.BufferAttribute(verts,3));wing.geometry.computeVertexNormals();wing.material.side=THREE.DoubleSide;g.add(wing);
+ }
+ const legs=[];
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.8,6,10),hide);leg.position.set(side*.22,.78,0);leg.rotation.z=side*.12;g.add(leg);legs.push(leg);const hook=new THREE.Mesh(new THREE.TorusGeometry(.13,.045,6,12,Math.PI*1.5),iron);hook.position.set(side*.22,.23,.08);hook.rotation.x=Math.PI/2;g.add(hook);}
+ g.position.set(36,5.8,11);g.scale.setScalar(1.18);g.visible=false;scene.add(g);
+ folkloreCreatures.push({kind:'Sasabonsam',mesh:g,homeX:36,homeZ:11,phase:0,legs,hp:260,maxHp:260,attack:18,range:2.7,speed:2.25,alive:true,attackTimer:0,hitFlash:0,groundY:0});
+}
+addSasabonsam();
+// Adze: firefly-like lights, drifting in a loose, intelligent cloud after dusk.
+const adzeGlow=new THREE.PointLight(0xff8a3d,0,12,2);scene.add(adzeGlow);
+const adzeCore=new THREE.Group();
+const adzeOrb=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,2),new THREE.MeshStandardMaterial({color:0xffa34d,emissive:0xff5b19,emissiveIntensity:2.5,roughness:.25}));
+adzeCore.add(adzeOrb);
+for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.12,.018,6,32),new THREE.MeshBasicMaterial({color:0xffb85d,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*1.1,0);adzeCore.add(ring);}
+adzeCore.visible=false;scene.add(adzeCore);
+folkloreCreatures.push({kind:'Adze',mesh:adzeCore,homeX:0,homeZ:0,phase:1.4,hp:90,maxHp:90,attack:10,range:2.0,speed:2.6,alive:true,attackTimer:0,hitFlash:0});
+for(const savedIndex of neighbourhoodSocial.conqueredCreatures){const c=folkloreCreatures[savedIndex];if(c){c.alive=false;c.conquered=true;c.mesh.visible=true;c.mesh.scale.multiplyScalar(.78);conqueredCompanions.push({creature:c,index:savedIndex,phase:savedIndex*1.73,cooldown:.6});}}
+ // Living folklore shares territory: defeating a Mmoatia alerts nearby kin.
+ const folkloreTerritory={alarm:0,calls:0,lastOrigin:null,responders:0};
+ function raiseTerritoryAlarm(x,z){
+  const kin=folkloreCreatures.filter(c=>c.kind==='Mmoatia'&&c.alive&&Math.hypot(c.mesh.position.x-x,c.mesh.position.z-z)<42);
+  const responders=kin.length?kin:[folkloreCreatures.filter(c=>c.kind==='Mmoatia'&&c.alive).sort((a,b)=>Math.hypot(a.mesh.position.x-x,a.mesh.position.z-z)-Math.hypot(b.mesh.position.x-x,b.mesh.position.z-z))[0]].filter(Boolean);
+  folkloreTerritory.alarm=20;folkloreTerritory.calls++;folkloreTerritory.lastOrigin={x,z};folkloreTerritory.responders=responders.length;rememberFolkloreWitnesses(x,z);
+  for(const c of responders){c.alertTimer=20;c.alert=true;c.alertX=x;c.alertZ=z;}
+  if(responders.length)say('THE GROVE ANSWERS · A Mmoatia has fallen. '+responders.length+' nearby spirit'+(responders.length===1?'':'s')+' rush to defend its territory.');
+ }
+ function companionBond(ally){const key=String(ally.index);return neighbourhoodSocial.companionBonds[key]||(neighbourhoodSocial.companionBonds[key]={xp:0,level:1,kills:0});}
+ function awardCompanionBond(ally){const bond=companionBond(ally);bond.xp+=15;bond.kills++;const next=bond.xp>=80?3:bond.xp>=30?2:1;if(next>bond.level){bond.level=next;say('SPIRIT BOND DEEPENED · '+ally.creature.kind+' reached bond rank '+next+'. Its attacks are stronger.');}saveSocial();return bond;}
+ function resolveCompanionStrike(ally,target){
+  if(!target?.alive||!target.mesh.visible)return false;
+  const baseDamage=ally.creature.kind==='Sasabonsam'?18:ally.creature.kind==='Adze'?12:8;const bond=companionBond(ally);const damage=Math.round(baseDamage*(1+(bond.level-1)*.25));
+  target.hp=Math.max(0,target.hp-damage);target.hitFlash=.2;
+  spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.65,target.mesh.position.z,ally.creature.kind==='Adze'?0xff9b55:0x7ed9b5);
+  if(target.hp>0)return false;
+  target.alive=false;target.mesh.visible=false;awardCompanionBond(ally);
+  playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;
+  playerCombat.defeated++;recordFolkloreBountyKill(target.kind);
+  if(target.kind==='Mmoatia')raiseTerritoryAlarm(target.mesh.position.x,target.mesh.position.z);
+  const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));
+  orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);
+  lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});
+  say('ALLY CONQUEST · '+target.kind+' defeated by your bound spirit. Essence dropped for collection.');
+  savePlayerProgress();return true;
+ }
+
+// Creature realism pass: secondary anatomy, membranes, claws, tendons and bioluminescent organs.
+const organicMat=(color,roughness=.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const barkPlate=organicMat(0x594b39),lichen=organicMat(0x53684a),bone=organicMat(0x9b8a70);
+const sasHide=organicMat(0x211c22,.96),sasHide2=organicMat(0x4a2928),sasIron=organicMat(0x7d7770,.3,.8);
+for(const c of folkloreCreatures){
+ if(c.kind==='Mmoatia'){
+  const g=c.mesh;
+  for(const side of [-1,1]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.095,.32,7),spiritSkin);ear.position.set(side*.19,.79,.015);ear.rotation.z=side*-.72;g.add(ear);
+   const cheek=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),barkPlate);cheek.scale.set(1,.65,.45);cheek.position.set(side*.105,.61,.12);g.add(cheek);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),lichen);shoulder.scale.set(1.15,.72,.8);shoulder.position.set(side*.2,.53,-.015);g.add(shoulder);
+   for(let finger=0;finger<3;finger++){const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.105,3,6),spiritSkin);digit.position.set(side*(.29+finger*.025),.28,.04+finger*.035);digit.rotation.z=side*.25;g.add(digit);}
+   for(let toe=0;toe<3;toe++){const digit=new THREE.Mesh(new THREE.ConeGeometry(.018,.09,6),bone);digit.position.set(side*.085+(toe-1)*.035,.045,.085);digit.rotation.x=Math.PI/2;g.add(digit);}
+  }
+  for(let j=0;j<5;j++){const plate=new THREE.Mesh(new THREE.SphereGeometry(.11,9,7),j%2?lichen:barkPlate);plate.scale.set(.72,1.25,.35);plate.position.set((j-2)*.075,.53+Math.sin(j)*.07,-.105);plate.rotation.z=(j-2)*-.13;g.add(plate);}
+  const sash=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.34,4,7),spiritGold);sash.position.set(.09,.38,.07);sash.rotation.z=-.55;g.add(sash);
+  for(let j=0;j<4;j++){const lock=new THREE.Mesh(new THREE.ConeGeometry(.035,.25+(j%2)*.09,6),barkPlate);lock.position.set((j-1.5)*.075,.88,-.07);lock.rotation.z=(j-1.5)*.18;g.add(lock);}
+ }
+ if(c.kind==='Sasabonsam'){
+  const g=c.mesh;
+  for(const side of [-1,1]){
+   for(let r=0;r<4;r++){const rib=new THREE.Mesh(new THREE.CylinderGeometry(.018,.045,1.25,7),bone);rib.position.set(side*(.5+r*.27),2.03-r*.12,-.01);rib.rotation.z=side*(.45+r*.15);g.add(rib);}
+   for(let claw=0;claw<4;claw++){const talon=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,8),sasIron);talon.position.set(side*(.72+claw*.075),1.08,.12+(claw%2)*.055);talon.rotation.z=Math.PI+side*.22;g.add(talon);}
+   const shoulderSpine=new THREE.Mesh(new THREE.ConeGeometry(.13,.52,7),sasHide2);shoulderSpine.position.set(side*.38,2.16,-.3);shoulderSpine.rotation.z=side*.5;g.add(shoulderSpine);
+   const tendon=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.72,5,8),sasHide2);tendon.position.set(side*.48,1.7,.12);tendon.rotation.z=side*.32;g.add(tendon);
+  }
+  for(let j=0;j<7;j++){const spine=new THREE.Mesh(new THREE.ConeGeometry(.075,.3,6),sasHide2);spine.position.set((j-3)*.105,2.18,-.36);spine.rotation.x=-.35;g.add(spine);}
+  const jaw=new THREE.Mesh(new THREE.ConeGeometry(.19,.28,8),bone);jaw.position.set(0,2.31,.34);jaw.rotation.x=-Math.PI/2;g.add(jaw);
+ }
+ if(c.kind==='Adze'){
+  const g=c.mesh,carapace=organicMat(0x58372a,.48,.18),wingMat=new THREE.MeshPhysicalMaterial({color:0xf3a35b,roughness:.18,metalness:.12,transparent:true,opacity:.42,side:THREE.DoubleSide,emissive:0x6c2d10,emissiveIntensity:.3});
+  for(const side of [-1,1]){
+   for(let w=0;w<2;w++){
+    const wing=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),wingMat);wing.scale.set(1.35,.08,.48);wing.position.set(side*(.28+w*.12),.15,w?-.13:.12);wing.rotation.y=side*(.35+w*.4);wing.rotation.z=side*(.18+w*.12);g.add(wing);
+    const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.014,.62,5),bone);vein.position.set(side*.48,.16,w?-.16:.18);vein.rotation.z=side*.18;g.add(vein);
+   }
+   for(let leg=0;leg<3;leg++){const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.25,4,6),carapace);limb.position.set(side*(.19+leg*.06),-.16,-.08+leg*.12);limb.rotation.z=side*(.65+leg*.16);g.add(limb);}
+   const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffe8b0}));eye.position.set(side*.16,.04,.22);g.add(eye);
+  }
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),carapace);shell.scale.set(1,.72,1);g.add(shell);
+ }
+}
+for(const c of folkloreCreatures)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.userData.baseEmissive=o.material.emissive.getHex();});
+for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3,velocity:new THREE.Vector3(Math.sin(i*2.399),Math.cos(i*1.71)*.35,Math.cos(i*2.399)).multiplyScalar(.32)});}
+// palms
+for(const [x,z] of [[-48,11],[-20,12],[36,11],[56,-12]]){cyl(x,3,z,.28,.42,6,mat(0x73533b));for(let k=0;k<8;k++){const a=k*Math.PI/4;const f=new THREE.Mesh(new THREE.ConeGeometry(.32,5,5),k%2?leaf:leaf2);f.position.set(x+Math.cos(a)*1.8,6.2+Math.sin(a)*.5,z+Math.sin(a)*1.8);f.rotation.z=-Math.cos(a)*.7;f.rotation.x=Math.sin(a)*.7;scene.add(f)}}
+// produce crates, stools, bins, jerrycans and drain
+for(let i=0;i<7;i++){const x=-48+i*4.2;box(x,.55,11.5,1.25,1.05,1.05,mat(i%2?0x98623b:0x6b7950));for(let j=0;j<4;j++)cyl(x-.4+(j%2)*.5,.9,11.1+Math.floor(j/2)*.5,.16,.16,.18,orange)}
+for(let i=0;i<6;i++){const x=-45+i*7.8; cyl(x,.45,7.2,.42,.42,.75,mat(0x9a6440),12);box(x,.86,7.2,.9,.12,.9,mat(0xb68a5b))}
+box(0,.03,10.8,150,.12,.3,dark,false);for(let x=-70;x<70;x+=2.2)box(x,.1,10.8,.12,.16,.4,metal,false);
+// player capsule and camera
+const player=makeHuman(mat(0x754b37),weathered(0x354f5a),2);const playerFallbackChildren=[...player.children];player.visible=false;scene.add(player);player.position.set(-4,0,3);let playerRigBones=null;let playerAvatarReady=false;let activePlayerAnim='Idle';let playerGaitTime=0;let forcedPlayerMotion=null;let playerGaitBlend=0;let playerAnimationClips=[];let selectedAvatarPreset=0;let heroAvatarMesh=null;const avatarLooks=[{skin:0x754b37,cloth:0x245b56,trousers:0x292b2b,hair:0x100d0b,height:1,width:1},{skin:0x9b674b,cloth:0x465c78,trousers:0x30343b,hair:0x24160f,height:1.035,width:.96},{skin:0x593c30,cloth:0x8b4f3d,trousers:0x3c3530,hair:0x100d0b,height:.985,width:1.055},{skin:0xb47d5d,cloth:0x526d4c,trousers:0x4a4540,hair:0x1b120e,height:1,width:1.08}];
+function recolorHero(index){
+ if(!heroAvatarMesh)return;const look=avatarLooks[index]||avatarLooks[0];
+ heroAvatarMesh.traverse(o=>{if(!o.isMesh||!o.material)return;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;
+   if(n.includes('skin')||n.includes('body')||n.includes('face'))m.color.setHex(look.skin);
+   else if(n.includes('hair')||n.includes('brow'))m.color.setHex(look.hair);
+   else if(n.includes('shirt')||n.includes('cloth')||n.includes('top')||n.includes('jacket'))m.color.setHex(look.cloth);
+   else if(n.includes('trouser')||n.includes('pant')||n.includes('jean'))m.color.setHex(look.trousers);
+   else if(n.includes('skin -'))m.color.setHex(look.skin);
+   else if(n.includes('skin highlights'))m.color.set(new THREE.Color(look.skin).multiplyScalar(1.22));
+  }
+ });
+ heroAvatarMesh.scale.set(look.width,look.height,look.width);
+}
+
+let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,nightMode=false;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
+function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
+document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
+document.getElementById('enter').disabled=true;document.getElementById('enter').textContent='LOADING CHARACTER…';
+document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+preloadAvatarAssets();
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&conversationPanel.style.display==='block'){closeConversation();return;}if(e.code==='Space'&&!keys.Space)jumpBuffer=.14;keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyN'){nightMode=!nightMode;say(nightMode?'Night falls over the district':'Daylight returns to the coast')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
+ const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.25);
+ const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
+ const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
+ const atTrotroStop=busDist<3.2;
+ const nearbyVehicle=traffic.filter(t=>Math.hypot(player.position.x-t.mesh.position.x,player.position.z-t.mesh.position.z)<3.4).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
+ if(activeVehicle){const vehicle=activeVehicle;player.position.set(vehicle.mesh.position.x,0,vehicle.mesh.position.z+2.1);vehicle.speed=0;vehicle.targetSpeed=vehicle.direction>0?5.2:-4.1;activeVehicle=null;player.visible=third&&!activeVehicle;say('Exited the vehicle. Press E beside a vehicle to drive again.');return;}
+ if(!door&&nearbyVehicle){activeVehicle=nearbyVehicle;activeVehicle.speed=0;activeVehicle.targetSpeed=0;player.position.set(activeVehicle.mesh.position.x,0,activeVehicle.mesh.position.z);horizontalVelocity.set(0,0);player.visible=false;say('VEHICLE ENTERED · W accelerate · S brake/reverse · A/D steer · E exit.');return;}
+ if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.z+1.15);say('Back outside on the street.')}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.find(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(loot){playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);neighbourhoodSocial.spiritEssence=(neighbourhoodSocial.spiritEssence||0)+1;saveSocial();scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +1 spirit essence · +12 health · +35 stamina. Shrine bonds require 3 shards.');savePlayerProgress()}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(item&&item.label==='Coastal shrine entrance'){
+ if(!coastalCacheQuest.claimed)say('The stone arch is sealed. The fisher may know how to open it.');
+ else if(inCoastalShrine){inCoastalShrine=false;player.position.set(67.2,0,30);say('You leave the hidden grotto. The sea breeze returns.');}
+ else{inCoastalShrine=true;player.position.set(66.4,0,31.2);neighbourhoodSocial.events++;saveSocial();say('HIDDEN COASTAL GROTTO · You found a forgotten shrine beyond the market path.');}
+}else if(item&&item.label==='Ancient coastal altar'){
+ if(!inCoastalShrine)say('The altar is beyond the sealed coastal arch.');
+ else if(neighbourhoodSocial.coastalShrineBlessing){if(neighbourhoodSocial.spiritEssence>=3&&conqueredCompanions.length){const ally=[...conqueredCompanions].sort((a,b)=>companionBond(a).xp-companionBond(b).xp)[0];neighbourhoodSocial.spiritEssence-=3;const bond=awardCompanionBond(ally);say('SHRINE BOND RITUAL · 3 spirit essence offered · '+ally.creature.kind+' bond XP '+bond.xp+' · Rank '+bond.level+'.');saveSocial();}else say(conqueredCompanions.length?'The ward is already bound. Bring 3 spirit essence to deepen an ally bond.':'The ward is already bound. Conquer a spirit first, then bring 3 essence to the altar.');}
+ else{neighbourhoodSocial.coastalShrineBlessing=true;playerCombat.maxHealth+=15;playerCombat.health=playerCombat.maxHealth;playerCombat.damageReduction=.2;playerCombat.xp+=50;rememberNpc(7,'received_coastal_spirit_ward',2,2);saveSocial();say('COASTAL WARD AWAKENED · +15 maximum health · +50 XP. The fisher will remember this.');savePlayerProgress();}
+}else if(coastalCacheQuest.status==='active'&&Math.hypot(player.position.x-62,player.position.z-27)<3.25)finishCoastalCacheQuest();else if(courierQuest.status==='carrying'&&atTrotroStop)finishCourierQuest();else if(npcIndex>=0)talkToPedestrian(npcIndex);else if(item&&item.label.includes('Shop counter')){const waterPrice=Math.max(3,5-Math.floor(Math.max(0,neighbourhoodSocial.reputation)/3));if(playerCombat.cash>=waterPrice){playerCombat.cash-=waterPrice;playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+10);playerCombat.stamina=Math.min(100,playerCombat.stamina+30);rememberNpc(6,'bought_water');say('The shopkeeper recognises you · cold water -₵'+waterPrice+' · +10 health · +30 stamina. Cash: ₵'+playerCombat.cash);savePlayerProgress();}else say('The shopkeeper shakes their head — you need ₵'+waterPrice+' for a bottle of water. Build trust around the neighbourhood for better prices.');}else if(item&&item.label.includes('Sit down')){playerCombat.stamina=Math.min(100,playerCombat.stamina+35);playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+8);say('You take a breather · +35 stamina · +8 health.');savePlayerProgress();}else if(item&&item.label.includes('Workshop bench'))say('The mechanic shows you a set of spanners, a worn tyre gauge and a half-finished repair.');else if(item)say(item.label);else if(atTrotroStop)say(courierQuest.status==='complete'?'Trotro stop · You have earned a reputation as a reliable courier.':'Trotro stop · Routes run through the market, coast and residential blocks.');else if(busDist<8)say('Trotro stop · Move closer to the gold marker to interact.');else say('No door or usable object nearby.');}
+ }});
+
+document.addEventListener('keydown',e=>{
+ if(e.repeat)return;
+ if(e.code==='KeyH'){
+  if(!conqueredCompanions.length){say('No conquered allies yet. Weaken a spirit and press G to bind it.');return;}
+  companionCommandTarget=null;
+  if(companionStance==='hold'){companionStance='follow';say('ALLIES FOLLOW · Your spirits regroup around you.');}
+  else{companionStance='hold';companionHoldPoint={x:player.position.x,z:player.position.z};say('ALLIES HOLD · Your spirits guard this position until recalled.');}
+  return;
+ }
+ if(e.code==='KeyT'){
+  if(!conqueredCompanions.length){say('No conquered allies available to command.');return;}
+  const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<22).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
+  if(!target){say('No hostile spirit in command range. Move closer to a visible threat.');return;}
+  companionCommandTarget=target;companionStance='attack';say('ALLIES ATTACK · '+target.kind+' marked. Your bound spirits are closing in.');return;
+ }
+ if(e.code==='KeyJ'){toggleJournal();return;}
+ if(e.code==='Escape'&&journalPanel.style.display==='block'){journalPanel.style.display='none';return;}
+ if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.8,target.mesh.position.z,0xffb75d);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');savePlayerProgress();if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;recordFolkloreBountyKill(target.kind);if(target.kind==='Mmoatia')raiseTerritoryAlarm(target.mesh.position.x,target.mesh.position.z);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');savePlayerProgress();}}}else if(target)say('Too far away to strike.');}
+ if(e.code==='KeyG'&&nightMode){
+  const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
+  if(!target||Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)>4.6)say('Move closer to a weakened spirit before attempting to bind it.');
+  else if(target.hp/target.maxHp>.5)say(target.kind+' is still resisting. Weaken it below half vitality before binding.');
+  else if(playerCombat.stamina<28)say('You need at least 28 stamina to complete the binding.');
+  else{playerCombat.stamina-=28;target.alive=false;target.conquered=true;target.mesh.visible=true;target.mesh.scale.multiplyScalar(.78);const creatureIndex=folkloreCreatures.indexOf(target);conqueredCompanions.push({creature:target,index:creatureIndex,phase:Math.random()*Math.PI*2,cooldown:.6});if(creatureIndex>=0&&!neighbourhoodSocial.conqueredCreatures.includes(creatureIndex))neighbourhoodSocial.conqueredCreatures.push(creatureIndex);saveSocial();playerCombat.xp+=15;spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+1,target.mesh.position.z,0x7ed9b5);say(target.kind+' CONQUERED · It now follows you and attacks nearby hostile spirits.');savePlayerProgress();}
+ }
+ if(e.code==='KeyQ'&&nightMode&&playerCombat.stamina>=18){playerCombat.stamina-=18;const dx=Math.sin(yaw)*-1,dz=Math.cos(yaw)*-1;resolvePlayerMotion(dx*2.1,dz*2.1);playerCombat.invulnerable=.42;say('Dodge!');savePlayerProgress();}
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+// Collision geometry: solid wall segments, props and traffic are physical obstacles.
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,w=7.7,d=10+(i%3)*2,z=-23-(i%2)*1.5,doorX=x-w*.25,frontZ=z+d/2;
+ addCollider(x-w/2+.16,z,.16,d/2,'wall');addCollider(x+w/2-.16,z,.16,d/2,'wall');
+ addCollider(x,z-d/2+.16,w/2,.16,'wall');
+ const gap=1.65/2+.34;
+ const leftEdge=x-w/2+.32,rightEdge=x+w/2-.32;
+ if(doorX-gap>leftEdge)addCollider((leftEdge+doorX-gap)/2,frontZ-.16,(doorX-gap-leftEdge)/2,.16,'wall');
+ if(doorX+gap<rightEdge)addCollider((doorX+gap+rightEdge)/2,frontZ-.16,(rightEdge-doorX-gap)/2,.16,'wall');
+ addCollider(doorX,frontZ,.78,.20,'door',{x:doorX,z:frontZ,building:i,exitZ:frontZ+.95,insideZ:z,doorLeaf:doorMeshes[i]});
+}
+// Market stalls, large crates and bins also block movement.
+for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
+for(let i=0;i<7;i++)addCollider(-48+i*4.2,11.5,.72,.62,'prop');
+const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
+function blockedAt(x,z){
+ const r=.38;
+ const worldBlocked=colliders.some(c=>{
+  const qx=THREE.MathUtils.clamp(x,c.x-c.hx,c.x+c.hx),qz=THREE.MathUtils.clamp(z,c.z-c.hz,c.z+c.hz),dx=x-qx,dz=z-qz;
+  return dx*dx+dz*dz<r*r;
+ });
+ if(worldBlocked)return true;
+ // Moving vehicles are solid obstacles too. Their long axis follows the road;
+ // inflate the footprint slightly so the player cannot clip through a bumper.
+ return traffic.some(t=>{
+  const halfLength=2.15*t.scale+.42,halfWidth=1.12*t.scale+.38;
+  const qx=THREE.MathUtils.clamp(x,t.mesh.position.x-halfLength,t.mesh.position.x+halfLength);
+  const qz=THREE.MathUtils.clamp(z,t.z-halfWidth,t.z+halfWidth);
+  const dx=x-qx,dz=z-qz;
+  return dx*dx+dz*dz<r*r;
+ });
+}
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,surfaceMaterialState:()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))}),...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;activePlayerAnim='';}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),trafficState:()=>traffic.map(t=>({x:t.mesh.position.x,z:t.z,speed:t.speed,wheels:t.wheels.length,rotation:t.mesh.rotation.y})),vehicleState:()=>({active:!!activeVehicle,x:activeVehicle?.mesh.position.x??null,z:activeVehicle?.mesh.position.z??null,speed:activeVehicle?.speed??0}),pedestrianState:()=>pedestrians.map((p,i)=>({x:p.mesh.position.x,z:p.mesh.position.z,heading:p.heading,reacting:!!p.reacting,fleeing:!!p.fleeing,role:npcRoles[i%npcRoles.length]})),courierQuestState:()=>({...courierQuest,markerVisible:courierMarker.visible}),coastalCacheState:()=>({...coastalCacheQuest,visible:coastalCache.visible,x:coastalCache.position.x,z:coastalCache.position.z}),recordFolkloreBountyKill:kind=>recordFolkloreBountyKill(kind),setSpiritEssence:n=>{neighbourhoodSocial.spiritEssence=Math.max(0,Math.floor(Number(n)||0));saveSocial();},coastalShrineState:()=>({unlocked:coastalCacheQuest.claimed,inside:inCoastalShrine,blessing:neighbourhoodSocial.coastalShrineBlessing,healthCap:playerCombat.maxHealth,altar:{x:69,z:38}}),conqueredState:()=>conqueredCompanions.map(a=>({kind:a.creature.kind,alive:a.creature.alive,visible:a.creature.mesh.visible,x:a.creature.mesh.position.x,z:a.creature.mesh.position.z,index:a.index})),companionCommandState:()=>({stance:companionStance,target:companionCommandTarget?.kind||null,allies:conqueredCompanions.length,holdPoint:{...companionHoldPoint},alliesState:conqueredCompanions.map(a=>({kind:a.creature.kind,cooldown:a.cooldown,bond:{...companionBond(a)},x:a.creature.mesh.position.x,z:a.creature.mesh.position.z}))}),companionStrike:(allyIndex,targetKind)=>{const ally=conqueredCompanions[allyIndex],target=folkloreCreatures.find(c=>c.kind===targetKind&&c.alive);return ally&&target?resolveCompanionStrike(ally,target):false},nightState:()=>({enabled:nightMode,lamps:streetLamps.length,active:streetLamps.filter(l=>l.glow.intensity>0).length}),neighbourhoodState:()=>({reputation:neighbourhoodSocial.reputation,events:neighbourhoodSocial.events,npcs:neighbourhoodSocial.npcs.map(n=>({...n})),folkloreBounty:JSON.parse(JSON.stringify(neighbourhoodSocial.folkloreBounty)),spiritEssence:neighbourhoodSocial.spiritEssence,saved:!!localStorage.getItem(SOCIAL_KEY)}),saveProgress:()=>savePlayerProgress(),progressState:()=>({...neighbourhoodSocial.playerProgress}),applyDamage:amount=>applyPlayerDamage(amount),mechanicState:()=>({unlocked:neighbourhoodSocial.reputation>=3||(neighbourhoodSocial.npcs[1]?.trust||0)>=2,trust:neighbourhoodSocial.npcs[1]?.trust||0,reputation:neighbourhoodSocial.reputation,price:Math.max(8,12-Math.floor(Math.max(0,neighbourhoodSocial.npcs[1]?.trust||0)/3))}),territoryState:()=>({alarm:folkloreTerritory.alarm,calls:folkloreTerritory.calls,responders:folkloreTerritory.responders,alerted:folkloreCreatures.filter(c=>c.kind==='Mmoatia'&&c.alive&&(c.alertTimer||0)>0).length}),folkloreState:()=>({visible:folkloreCreatures.filter(c=>c.mesh.visible).length,types:folkloreCreatures.map(c=>({kind:c.kind,visible:c.mesh.visible,alive:c.alive,hp:c.hp,maxHp:c.maxHp,x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z})),adzeLights:fireflySwarm.filter(f=>f.mesh.material.opacity>.1).length,adzeSwarmState:()=>fireflySwarm.map(f=>({x:f.mesh.position.x,y:f.mesh.position.y,z:f.mesh.position.z,v:f.velocity.length()})),player:{health:playerCombat.health,maxHealth:playerCombat.maxHealth,damageReduction:playerCombat.damageReduction,stamina:playerCombat.stamina,xp:playerCombat.xp,cash:playerCombat.cash,defeated:playerCombat.defeated},loot:lootDrops.length}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+function savePlayerProgress(){neighbourhoodSocial.playerProgress={cash:playerCombat.cash,xp:playerCombat.xp,stamina:playerCombat.stamina,health:playerCombat.health,maxHealth:playerCombat.maxHealth,damageReduction:playerCombat.damageReduction||0,defeated:playerCombat.defeated};saveSocial();}
+function applyPlayerDamage(amount){const damageTaken=Math.max(1,Math.ceil(amount*(1-(playerCombat.damageReduction||0))));playerCombat.health=Math.max(0,playerCombat.health-damageTaken);savePlayerProgress();return damageTaken;}
+function resolvePlayerMotion(dx,dz){
+ // Resolve axes independently so the player slides along walls instead of sticking on corners.
+ const nx=player.position.x+dx;if(!blockedAt(nx,player.position.z))player.position.x=nx;else horizontalVelocity.x=0;
+ const nz=player.position.z+dz;if(!blockedAt(player.position.x,nz))player.position.z=nz;else horizontalVelocity.y=0;
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
+scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
+sun.intensity=THREE.MathUtils.damp(sun.intensity,nightMode?.12:(raining?1.45:3.2),1.7,dt);
+sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-Math.exp(-dt*1.5));
+const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
+for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
+
+// Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
+playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
+playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);folkloreTerritory.alarm=Math.max(0,folkloreTerritory.alarm-dt);
+let nearestThreat=null,nearestDistance=Infinity;
+for(const c of folkloreCreatures){
+ c.attackTimer=Math.max(0,c.attackTimer-dt);c.hitFlash=Math.max(0,c.hitFlash-dt);c.alertTimer=Math.max(0,(c.alertTimer||0)-dt);if(c.alertTimer<=0)c.alert=false;
+ if(!c.alive)continue;
+ if(c.kind==='Adze'){
+  const a=clock.elapsedTime*.55+c.phase;
+  c.mesh.position.set(c.homeX+Math.cos(a)*2.3,2.2+Math.sin(a*1.8)*.55,c.homeZ+Math.sin(a)*2.3);
+  c.mesh.visible=nightMode&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<20;
+ }else if(c.kind==='Sasabonsam'){
+  const dist=Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z);
+  c.mesh.visible=nightMode&&dist<25;
+  if(c.mesh.visible){const targetX=player.position.x+(player.position.x-c.mesh.position.x)*.06,targetZ=player.position.z+(player.position.z-c.mesh.position.z)*.06;c.mesh.position.x=THREE.MathUtils.damp(c.mesh.position.x,targetX,c.speed,dt);c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,targetZ,c.speed,dt);c.mesh.position.y=THREE.MathUtils.damp(c.mesh.position.y,dist<13?1.5:5.8,1.1,dt);c.mesh.rotation.y=Math.atan2(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z);}
+ }else{
+  const dist=Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z),alerted=(c.alertTimer||0)>0;
+  c.mesh.visible=nightMode&&dist<(alerted?30:22);
+  if(c.mesh.visible&&dist<(alerted?30:13)){const dx=player.position.x-c.mesh.position.x,dz=player.position.z-c.mesh.position.z,len=Math.max(.001,Math.hypot(dx,dz)),pace=c.speed*(alerted?1.28:1);c.mesh.position.x+=dx/len*pace*dt;c.mesh.position.z+=dz/len*pace*dt;}
+ }
+ if(!nightMode){c.mesh.visible=false;continue;}
+ const dx=player.position.x-c.mesh.position.x,dz=player.position.z-c.mesh.position.z,dist=Math.hypot(dx,dz);
+ if(dist<nearestDistance&&c.mesh.visible){nearestDistance=dist;nearestThreat=c;}
+ if(c.mesh.visible&&dist<c.range&&c.attackTimer<=0){
+  c.attackTimer=c.kind==='Sasabonsam'?1.55:1.2;
+  if(playerCombat.invulnerable<=0){spawnCombatBurst(player.position.x,player.position.y+1,player.position.z,0xd94b3e);const damageTaken=applyPlayerDamage(c.attack);playerCombat.invulnerable=.55;horizontalVelocity.x+=-dx/(dist||1)*2.2;horizontalVelocity.y+=-dz/(dist||1)*2.2;say(c.kind+' hits you for '+damageTaken+'.');if(playerCombat.health<=0){playerCombat.health=55;player.position.set(-4,0,3);horizontalVelocity.set(0,0);say('You were overwhelmed. You recover at the safe street with half health.');savePlayerProgress();}}
+ }
+ if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0xff542f)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.userData.baseEmissive!==undefined)o.material.emissive.setHex(o.userData.baseEmissive)});
+}
+if(companionCommandTarget&&!companionCommandTarget.alive){companionCommandTarget=null;companionStance='follow';say('ALLIES REGROUP · Target defeated.');}
+for(let i=0;i<conqueredCompanions.length;i++){
+ const ally=conqueredCompanions[i],c=ally.creature;ally.cooldown=Math.max(0,ally.cooldown-dt);
+ const angle=clock.elapsedTime*.72+ally.phase+i*2.1;
+ const anchor=companionStance==='hold'?companionHoldPoint:player.position;
+ const attackTarget=companionStance==='attack'&&companionCommandTarget?.alive?companionCommandTarget:null;
+ const followX=attackTarget?attackTarget.mesh.position.x+Math.cos(angle)*(1.5+i*.45):anchor.x+Math.cos(angle)*(2.1+i*.35);
+ const followZ=attackTarget?attackTarget.mesh.position.z+Math.sin(angle)*(1.5+i*.45):anchor.z+Math.sin(angle)*(2.1+i*.35);
+ c.mesh.position.x=THREE.MathUtils.damp(c.mesh.position.x,followX,attackTarget?4.8:3.2,dt);c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,followZ,attackTarget?4.8:3.2,dt);
+ c.mesh.position.y=c.kind==='Adze'?2.0+Math.sin(clock.elapsedTime*2+ally.phase)*.3:0;
+ const focus=attackTarget?attackTarget.mesh.position:player.position;c.mesh.rotation.y=Math.atan2(focus.x-c.mesh.position.x,focus.z-c.mesh.position.z);
+ const nearbyThreats=folkloreCreatures.filter(e=>e.alive&&e.mesh.visible).sort((a,b)=>Math.hypot(c.mesh.position.x-a.mesh.position.x,c.mesh.position.z-a.mesh.position.z)-Math.hypot(c.mesh.position.x-b.mesh.position.x,c.mesh.position.z-b.mesh.position.z));
+ const defensiveTarget=companionStance==='follow'?nearbyThreats.find(e=>Math.hypot(e.mesh.position.x-player.position.x,e.mesh.position.z-player.position.z)<9&&Math.hypot(c.mesh.position.x-e.mesh.position.x,c.mesh.position.z-e.mesh.position.z)<5.2):null;
+ const prey=attackTarget||defensiveTarget;
+ if(prey&&Math.hypot(c.mesh.position.x-prey.mesh.position.x,c.mesh.position.z-prey.mesh.position.z)<5.2&&ally.cooldown<=0){
+  ally.cooldown=c.kind==='Sasabonsam'?.95:c.kind==='Adze'?1.15:1.35;
+  resolveCompanionStrike(ally,prey);
+ }
+}
+for(const drop of lootDrops){drop.mesh.rotation.y+=dt*1.8;drop.mesh.position.y=.48+Math.sin(clock.elapsedTime*2+drop.x)*.12;}
+if(coastalCache.visible){cacheBeacon.rotation.z+=dt*.7;cacheBeacon.material.opacity=.58+.3*(.5+.5*Math.sin(clock.elapsedTime*3));}shrineLight.intensity=coastalCacheQuest.claimed?2.4:0;shrineRune.material.emissiveIntensity=coastalCacheQuest.claimed?2.1:.18;altarSigil.material.emissiveIntensity=neighbourhoodSocial.coastalShrineBlessing?2.8:1.1;
+refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby',nearestThreat?nearestThreat.hp/nearestThreat.maxHp:0);
+for(let i=combatParticles.length-1;i>=0;i--){const p=combatParticles[i];p.life-=dt;p.vy-=4.5*dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.mesh.material.opacity=Math.max(0,p.life/.42);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();combatParticles.splice(i,1);}}
+// The Adze's fireflies use a compact boids-style flock: cohesion, alignment,
+// separation and a slow orbital bias. The cloud follows the moving spirit core.
+const adzeX=adzeCore.position.x,adzeZ=adzeCore.position.z,adzeCenter=new THREE.Vector3(adzeX,adzeCore.position.y+.35,adzeZ);
+adzeGlow.position.set(adzeX,2.4,adzeZ);adzeGlow.intensity=nightMode&&adzeCore.visible?2.4:0;
+const flockPositions=fireflySwarm.map(f=>f.mesh.position.clone());
+for(let i=0;i<fireflySwarm.length;i++){
+ const f=fireflySwarm[i],pos=flockPositions[i],cohesion=new THREE.Vector3(),alignment=new THREE.Vector3(),separation=new THREE.Vector3();let neighbours=0;
+ for(let j=0;j<fireflySwarm.length;j++){if(i===j)continue;const delta=flockPositions[j].clone().sub(pos),d=delta.length();if(d<1.35){cohesion.add(flockPositions[j]);alignment.add(fireflySwarm[j].velocity);neighbours++;}if(d>0.001&&d<.48)separation.addScaledVector(delta,-1/(d*d));}
+ if(neighbours){cohesion.multiplyScalar(1/neighbours).sub(pos);alignment.multiplyScalar(1/neighbours).sub(f.velocity);}
+ const orbit=new THREE.Vector3(-(pos.z-adzeCenter.z),0,pos.x-adzeCenter.x).multiplyScalar(.22);
+ const home=adzeCenter.clone().sub(pos);home.y*=.72;
+ const force=cohesion.multiplyScalar(.62).add(alignment.multiplyScalar(.34)).add(separation.multiplyScalar(.075)).add(orbit).add(home.multiplyScalar(.48));
+ force.add(new THREE.Vector3(Math.sin(clock.elapsedTime*1.7+f.phase),Math.sin(clock.elapsedTime*2.1+f.phase*2)*.22,Math.cos(clock.elapsedTime*1.4+f.phase)).multiplyScalar(.13));
+ f.velocity.addScaledVector(force,dt).clampLength(0,1.35);
+ f.mesh.position.addScaledVector(f.velocity,dt);
+ f.mesh.material.opacity=nightMode&&adzeCore.visible?.88*(.55+.45*Math.sin(clock.elapsedTime*3+f.phase)):0;
+}
+for(const t of traffic){
+ if(t===activeVehicle){
+  const throttle=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  t.speed=THREE.MathUtils.clamp(t.speed+throttle*dt*8,-7,14);
+  const steering=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  if(Math.abs(t.speed)>.15)t.mesh.rotation.y+=steering*dt*(.72+Math.abs(t.speed)*.045)*(t.speed<0?-1:1);
+  t.mesh.position.x+=Math.cos(t.mesh.rotation.y)*t.speed*dt;
+  t.mesh.position.z-=Math.sin(t.mesh.rotation.y)*t.speed*dt;
+  t.mesh.position.z=THREE.MathUtils.clamp(t.mesh.position.z,-7.1,7.1);t.z=t.mesh.position.z;
+  t.phase+=dt*Math.abs(t.speed)*.32;t.mesh.position.y=.1+Math.sin(t.phase*2)*.018;
+  for(const wheel of t.wheels)wheel.rotation.z+=t.speed*dt/.56;
+  t.mesh.position.x=THREE.MathUtils.clamp(t.mesh.position.x,-73,73);
+  continue;
+ }
+ // Traffic eases into motion, gently varies cruise speed and carries visible
+ // wheel rotation instead of teleporting at a constant linear rate.
+ t.speed=THREE.MathUtils.damp(t.speed,t.targetSpeed,1.8,dt);
+ t.mesh.position.x+=t.speed*dt;
+ t.phase+=dt*Math.abs(t.speed)*.32;
+ t.steer=THREE.MathUtils.damp(t.steer,Math.sin(clock.elapsedTime*.38+t.phase)*.018,2.5,dt);
+ t.mesh.rotation.y=t.direction>0?t.steer:Math.PI-t.steer;
+ t.mesh.position.y=.1+Math.sin(t.phase*2)*.018;
+ for(const wheel of t.wheels)wheel.rotation.z+=t.speed*dt/.56;
+ if(t.mesh.position.x>78)t.mesh.position.x=-78;
+ if(t.mesh.position.x< -78)t.mesh.position.x=78;
+}
+
+// Crowd agents follow sidewalk patrol lanes, steer around one another and react to the player/traffic.
+updateStreetInteractionHud();courierMarker.visible=courierQuest.status==='carrying';if(courierMarker.visible){const pulse=1+Math.sin(clock.elapsedTime*3.2)*.12;courierRing.scale.setScalar(pulse);courierPin.rotation.y=clock.elapsedTime*1.1;courierBeam.material.opacity=.12+.07*(.5+.5*Math.sin(clock.elapsedTime*2.4));}
+for(const p of pedestrians){
+ p.phase+=dt*(p.walkRate||1.0);
+ const pos=p.mesh.position;
+ if(!p.heading)p.heading=p.dir;
+ if(!p.pause)p.pause=0;
+ p.pause=Math.max(0,p.pause-dt);
+ let steerX=p.heading,steerZ=(p.baseZ-pos.z)*1.15;
+ const alarmOrigin=folkloreTerritory.lastOrigin,alarmDx=alarmOrigin?pos.x-alarmOrigin.x:0,alarmDz=alarmOrigin?pos.z-alarmOrigin.z:0,alarmDist=Math.hypot(alarmDx,alarmDz);
+ p.fleeing=folkloreTerritory.alarm>0&&!!alarmOrigin&&alarmDist<26;
+ if(p.fleeing&&alarmDist>.01){steerX=alarmDx/alarmDist*3.4;steerZ=alarmDz/alarmDist*3.4;}
+
+ // Keep a personal-space bubble around nearby pedestrians.
+ for(const other of pedestrians){if(other===p)continue;const dx=pos.x-other.mesh.position.x,dz=pos.z-other.mesh.position.z,d2=dx*dx+dz*dz;if(d2>0.001&&d2<2.4*2.4){const force=(2.4-Math.sqrt(d2))/2.4;steerX+=dx/Math.sqrt(d2)*force*1.8;steerZ+=dz/Math.sqrt(d2)*force*2.2;}}
+ // Give the player room; a close approach makes the pedestrian sidestep and glance over.
+ const pdx=pos.x-player.position.x,pdz=pos.z-player.position.z,pd2=pdx*pdx+pdz*pdz;
+ p.reacting=pd2<3.2*3.2;
+ if(pd2>0.001&&pd2<3.2*3.2){const force=(3.2-Math.sqrt(pd2))/3.2;steerX+=pdx/Math.sqrt(pd2)*force*2.4;steerZ+=pdz/Math.sqrt(pd2)*force*2.8;}
+ // Traffic awareness: stay on the footpath and widen the gap if a vehicle approaches.
+ for(const t of traffic){const dx=pos.x-t.mesh.position.x,dz=pos.z-t.z,d2=dx*dx+dz*dz;if(d2<7.5*7.5){const force=(7.5-Math.sqrt(d2))/7.5;steerZ+=(pos.z>=t.z?1:-1)*force*2.2;}}
+ if(p.pause<=0){
+  const length=Math.hypot(steerX,steerZ)||1;steerX/=length;steerZ/=length;
+  const speed=p.fleeing?2.25:(p.reacting?1.05:(p.walkSpeed||1.15));
+  pos.x+=steerX*speed*dt;pos.z+=steerZ*speed*dt;
+  if(pos.x>61){p.heading=-1;p.pause=.45;}else if(pos.x< -61){p.heading=1;p.pause=.45;}
+  p.mesh.rotation.y=Math.atan2(steerX,steerZ);
+ }
+ if(p.mixer)p.mixer.update(dt);
+ const gait=Math.sin(p.phase*(p.fleeing?4.2:2.8))*(p.fleeing?.62:(p.reacting?.18:.42));
+ for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2.8+limb.phase)*gait;
+}
+if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=true;spiritTimer=18;spirit.position.set(player.position.x+15,8,-18);say('A coastal spirit has appeared above the rooftops…')}
+if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
+if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
+if(goatActive){goat.position.x+=Math.sin(clock.elapsedTime*1.8)*dt*2.1;goat.position.z=13+Math.sin(clock.elapsedTime*.9)*2.2;goat.rotation.y=Math.sin(clock.elapsedTime*1.8)*.35;goatTimer-=dt;if(goatTimer<=0){goat.visible=false;goatActive=false;goatEventAt=clock.elapsedTime+42+Math.random()*35}}
+if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize();const sprinting=keys.ShiftLeft||keys.ShiftRight;const topSpeed=sprinting?6.0:3.25;const airControl=onGround?1:0.38;const targetVX=move.x*topSpeed,targetVZ=move.z*topSpeed;const response=move.lengthSq()?(onGround?12.5:3.2):(onGround?15.5:0.7);const blend=1-Math.exp(-response*dt);horizontalVelocity.x=THREE.MathUtils.lerp(horizontalVelocity.x,targetVX,blend*airControl);horizontalVelocity.y=THREE.MathUtils.lerp(horizontalVelocity.y,targetVZ,blend*airControl);if(onGround&&!move.lengthSq()){const drag=Math.exp(-8.5*dt);horizontalVelocity.multiplyScalar(drag)}const stepX=horizontalVelocity.x*dt,stepZ=horizontalVelocity.y*dt;const substeps=Math.max(1,Math.ceil(Math.max(Math.abs(stepX),Math.abs(stepZ))/.16));for(let step=0;step<substeps;step++)resolvePlayerMotion(stepX/substeps,stepZ/substeps);if(blockedAt(player.position.x+Math.sign(horizontalVelocity.x)*.42,player.position.z))horizontalVelocity.x=0;if(blockedAt(player.position.x,player.position.z+Math.sign(horizontalVelocity.y)*.42))horizontalVelocity.y=0;move.set(horizontalVelocity.x*dt,horizontalVelocity.y*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(onGround)coyoteTime=.12;else coyoteTime=Math.max(0,coyoteTime-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);if(jumpBuffer>0&&coyoteTime>0){vy=7.25;onGround=false;coyoteTime=0;jumpBuffer=0;}if(!keys.Space&&vy>0)vy=Math.min(vy,3.4);vy-=19.2*dt;const nextY=player.position.y+vy*dt;if(nextY<=0){player.position.y=0;if(vy<0)onGround=true;vy=0}else{player.position.y=nextY;onGround=false}if(activeVehicle){player.position.set(activeVehicle.mesh.position.x,0,activeVehicle.mesh.position.z);horizontalVelocity.set(0,0);}
+if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
+ const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
+ const forced=window.__ACCRA_DEBUG__?.forcedMotion||null;
+ const desired=forced||(movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');
+ let actualSpeed=dt>0?move.length()/dt:0;if(forced==='Idle')actualSpeed=0;else if(forced==='Walk')actualSpeed=2.25;else if(forced==='Run')actualSpeed=5.6;
+ playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
+ if(playerUsesAraRuntime&&playerLegs){
+  playerLegs.speed=actualSpeed;
+  if(playerMixer)playerMixer.update(dt);
+  activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
+  activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
+ }else{
+  if(desired!==activePlayerAnim){
+   const next=playerActions[desired]||null;
+   if(next){next.reset().fadeIn(.22).play();}
+   if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.22);
+   activePlayerAction=next;activePlayerAnim=desired;
+  }
+  if(playerMixer)playerMixer.update(dt);
+  if(!playerUsesAuthoredClips&&playerRigBones){
+   const gait=Math.sin((playerMixer?.time||clock.elapsedTime)*7)*.48*playerGaitBlend;
+   for(const n of ['upperarm_L','upperarm_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=gait*(n.endsWith('L')?-1:1);
+   for(const n of ['thigh_L','thigh_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-gait*(n.endsWith('L')?-1:1);
+   for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
+  }
+ }
+ if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
+}player.visible=third;
+ // Tighter over-the-shoulder framing keeps the full player silhouette readable.
+ const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
+ const offset=third?new THREE.Vector3(Math.sin(yaw)*4.25+.42,1.62,Math.cos(yaw)*4.25):new THREE.Vector3(0,0,0);
+ const desiredCamera=target.clone().add(offset);
+ // Camera boom collision: sweep a small sphere from the shoulder target to the
+ // desired camera point. Buildings and door frames push the camera forward,
+ // preventing the view from clipping through solid walls when turning indoors.
+ function cameraPointBlocked(point){
+  if(point.y<.32)return true;
+  const radius=.24;
+  return colliders.some(c=>{
+   if(c.kind!=='wall'&&c.kind!=='door')return false;
+   const qx=THREE.MathUtils.clamp(point.x,c.x-c.hx,c.x+c.hx);
+   const qz=THREE.MathUtils.clamp(point.z,c.z-c.hz,c.z+c.hz);
+   const dx=point.x-qx,dz=point.z-qz;
+   return dx*dx+dz*dz<radius*radius;
+  });
+ }
+ const boom=desiredCamera.clone().sub(target),boomLength=boom.length();
+ let safeCamera=desiredCamera.clone();
+ if(third&&boomLength>.001){
+  const direction=boom.clone().normalize(),samples=Math.ceil(boomLength/.18);
+  for(let i=1;i<=samples;i++){
+   const distance=boomLength*i/samples;
+   const point=target.clone().addScaledVector(direction,distance);
+   if(cameraPointBlocked(point)){
+    safeCamera=target.clone().addScaledVector(direction,Math.max(.35,distance-.32));
+    break;
+   }
+  }
+ }
+ camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
+ // Never let camera smoothing leave the camera on the far side of a wall.
+ if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
+ const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
+</script>
+</body></html>

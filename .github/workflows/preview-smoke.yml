@@ -1,0 +1,388 @@
+name: Browser Preview Smoke Test
+
+on:
+  push:
+    paths:
+      - "Preview/**"
+      - ".github/workflows/preview-smoke.yml"
+  pull_request:
+    paths:
+      - "Preview/**"
+      - ".github/workflows/preview-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-smoke-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test runner
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Check module syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("Preview/index.html").read_text()
+          match = re.search(r'<script type="module">([\s\S]*?)</script>', html)
+          if not match:
+              raise SystemExit("Preview module script not found")
+          Path("/tmp/preview.mjs").write_text(match.group(1))
+          print("Extracted browser module for syntax check")
+          PY
+          node --check /tmp/preview.mjs
+
+      - name: Run headless browser smoke test
+        run: |
+          python3 -m http.server 8000 >/tmp/preview-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+          const page = await browser.newPage({viewport:{width:1440,height:900}});
+          const errors = [], consoleMessages = [];
+          page.on('pageerror', e => errors.push(e.message));
+          page.on('console', msg => {if(msg.type()==='error'||msg.type()==='warning')consoleMessages.push(msg.type()+': '+msg.text());});
+          await page.goto('http://127.0.0.1:8000/Preview/?smoke=1', {waitUntil:'networkidle',timeout:60000});
+          await page.waitForSelector('canvas', {timeout:30000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.loadedAvatarCount >= 1, null, {timeout:30000});
+          for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
+            await page.locator('#avatar-picks [data-avatar="'+index+'"]').click();
+            await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:30000});
+            const showcase = await page.evaluate(() => ({canvas:!!document.querySelector('#avatar-stage canvas'),ready:window.__ACCRA_DEBUG__.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__.showcaseVertexCount,bones:window.__ACCRA_DEBUG__.playerBoneCount,asset:window.__ACCRA_DEBUG__.playerAsset}));
+            if(!showcase.canvas || !showcase.ready || showcase.skinnedMeshes < 1 || showcase.vertices < 15000 || showcase.bones < 60) throw new Error('3D avatar selection showcase failed: '+JSON.stringify(showcase));
+            await page.screenshot({path:'/tmp/accra-avatar-'+label.toLowerCase()+'.png'});
+          }
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.loadedAvatarCount === 4, null, {timeout:120000});
+          await page.locator('#avatar-picks [data-avatar="1"]').click();
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Campus', null, {timeout:30000});
+          await page.screenshot({path:'/tmp/accra-avatar-select.png'});
+          await page.locator('#enter').click();
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdAssetCount === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes >= 4, null, {timeout:60000});
+          await page.waitForTimeout(400);
+          await page.screenshot({path:'/tmp/accra-player-preview.png'});
+          const surfaceQA = await page.evaluate(() => window.__ACCRA_DEBUG__.surfaceMaterialState());
+          if(surfaceQA.cachedSurfaces < 3 || surfaceQA.materials.some(m=>!m.albedo||!m.normal||!m.height||!m.roughness)) throw new Error('Layered PBR material maps are incomplete: '+JSON.stringify(surfaceQA));
+          console.log('PASS: weathered street materials expose albedo, normal, height and roughness maps');
+          const canvas = await page.locator('canvas').count();
+          const title = await page.title();
+          const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
+          if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 60 || world.playerSkinnedMeshes < 1 || world.playerVertexCount < 15000 || world.playerMaterialCount < 1 || world.crowdAssetCount !== 4 || world.crowdSkinnedMeshes < 4 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify({world,consoleMessages}));
+          await page.keyboard.press('j');
+          const journalText = await page.locator('#accra-journal').textContent();
+          if(!journalText?.includes('PLAYER JOURNAL')||!journalText.includes('Coastal supply recovery')||!journalText.includes('NEIGHBOURHOOD RELATIONSHIPS')) throw new Error('Live player journal did not render missions and relationships: '+journalText);
+          await page.keyboard.press('Escape');
+          if(await page.locator('#accra-journal').isVisible()) throw new Error('Player journal did not close with Escape');
+          console.log('PASS: J opens the live mission, cash, XP, companion and NPC relationship journal');
+                    const initialClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Walk');});
+          await page.waitForTimeout(450);
+          const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
+          if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(-65,-35);d.setKey('KeyW',true);});
+          await page.waitForTimeout(1000);
+          const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+          if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
+          await page.waitForTimeout(650);
+          const braking = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+          if (!(Math.abs(braking.vz) < 0.65)) throw new Error('Ground friction/deceleration failed: '+JSON.stringify(braking));
+          await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.onGround&&Math.abs(p.vz)<.08&&Math.abs(p.vx)<.08;},null,{timeout:2500});
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(180);
+          const airborne = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+          if (!(airborne.y > 0.45 && airborne.vy > 0)) throw new Error('Jump impulse failed: '+JSON.stringify(airborne));
+          await page.keyboard.up('Space');
+          await page.waitForTimeout(1100);
+          const landed = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+          if (!(landed.onGround && landed.y === 0)) throw new Error('Gravity/landing failed: '+JSON.stringify(landed));
+          console.log('PASS: player acceleration, friction, jump impulse, gravity and landing verified');
+          const trafficBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
+          await page.waitForTimeout(900);
+          const trafficAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
+          if (trafficBefore.length < 2 || trafficAfter.some((v,i) => Math.abs(v.x-trafficBefore[i].x) < 0.15 || v.wheels < 4 || Math.abs(v.speed) < 0.5)) throw new Error('Vehicle dynamics/wheel setup failed: '+JSON.stringify({trafficBefore,trafficAfter}));
+          const vehicleCollision = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,v=d.trafficState()[0];return d.blockedAt(v.x,v.z);});
+          if (!vehicleCollision) throw new Error('Moving vehicle is not registered as a player collision obstacle');
+          console.log('PASS: moving traffic acceleration, wheel rig and player/vehicle collision verified');
+          const driveCar = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState()[0]);
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z+2.7), driveCar);
+          await page.keyboard.press('e');
+          const enteredVehicle = await page.evaluate(() => window.__ACCRA_DEBUG__.vehicleState());
+          if(!enteredVehicle.active) throw new Error('E did not enter a nearby traffic vehicle: '+JSON.stringify(enteredVehicle));
+          await page.keyboard.down('w');
+          await page.waitForTimeout(750);
+          await page.keyboard.up('w');
+          const drivenVehicle = await page.evaluate(() => window.__ACCRA_DEBUG__.vehicleState());
+          if(!drivenVehicle.active||Math.hypot(drivenVehicle.x-enteredVehicle.x,drivenVehicle.z-enteredVehicle.z)<.5) throw new Error('Player vehicle throttle did not move the vehicle: '+JSON.stringify({enteredVehicle,drivenVehicle}));
+          await page.keyboard.press('e');
+          const exitedVehicle = await page.evaluate(() => window.__ACCRA_DEBUG__.vehicleState());
+          if(exitedVehicle.active) throw new Error('E did not exit the player vehicle');
+          console.log('PASS: enter vehicle, accelerate under player control, and exit back to on-foot movement verified');
+          const crowdBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(crowdBefore.length < 9) throw new Error('Pedestrian crowd did not initialise: '+JSON.stringify(crowdBefore));
+          await page.waitForTimeout(850);
+          const crowdAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(crowdAfter.every((p,i) => Math.hypot(p.x-crowdBefore[i].x,p.z-crowdBefore[i].z)<0.08)) throw new Error('Pedestrian patrol navigation is not moving');
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,p=d.pedestrianState()[0];d.setPlayerPosition(p.x,p.z+1);});
+          await page.waitForTimeout(250);
+          const reacting = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState()[0].reacting);
+          if(!reacting) throw new Error('Pedestrian did not react to nearby player');
+          console.log('PASS: pedestrian patrol movement and player-awareness avoidance verified');
+          const courierBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[0],q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp}));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), courierBefore.p);
+          await page.keyboard.press('e');
+          await page.locator('#accra-conversation-options button').first().click();
+          const courierAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.courierQuestState());
+          if(courierAccepted.status!=='carrying'||!courierAccepted.markerVisible) throw new Error('Pedestrian courier errand did not start: '+JSON.stringify(courierAccepted));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(8,1.2));
+          await page.keyboard.press('e');
+          const courierComplete = await page.evaluate(() => ({q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(courierComplete.q.status!=='complete'||courierComplete.q.deliveries!==1||courierComplete.xp<courierBefore.xp+60) throw new Error('Trotro parcel delivery failed to award its reward: '+JSON.stringify(courierComplete));
+          if(courierComplete.social.reputation<4||courierComplete.social.npcs[0].lastMemory!=='delivered_parcel'||!courierComplete.social.saved) throw new Error('NPC memory/reputation did not persist the successful delivery: '+JSON.stringify(courierComplete.social));
+          const savedCourier = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').courierQuest);
+          if(savedCourier?.status!=='complete'||savedCourier.deliveries!==1) throw new Error('Completed courier progress did not persist across sessions: '+JSON.stringify(savedCourier));
+          console.log('PASS: NPC remembers a completed delivery, trust rises and neighbourhood reputation persists to local storage');
+          console.log('PASS: clickable branching NPC dialogue, courier acceptance, gold destination beacon, delivery completion and 60 XP reward verified');
+          const mechanicBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[1],state:window.__ACCRA_DEBUG__.mechanicState(),cash:window.__ACCRA_DEBUG__.folkloreState().player.cash}));
+          if(!mechanicBefore.state.unlocked) throw new Error('Reliable neighbourhood reputation did not unlock the mechanic service: '+JSON.stringify(mechanicBefore));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), mechanicBefore.p);
+          await page.keyboard.press('e');
+          const mechanicOffer = await page.locator('#accra-conversation-line').textContent();
+          if(!mechanicOffer?.includes('tune-up')) throw new Error('Trusted mechanic did not offer the tune-up service: '+mechanicOffer);
+          await page.locator('#accra-conversation-options button').first().click();
+          const mechanicAfter = await page.evaluate(() => ({state:window.__ACCRA_DEBUG__.mechanicState(),cash:window.__ACCRA_DEBUG__.folkloreState().player.cash,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(mechanicAfter.cash!==mechanicBefore.cash-mechanicBefore.state.price||mechanicAfter.social.npcs[1].lastMemory!=='bought_mechanic_tuneup'||mechanicAfter.state.trust<=mechanicBefore.state.trust) throw new Error('Mechanic tune-up transaction/trust update failed: '+JSON.stringify({mechanicBefore,mechanicAfter}));
+          console.log('PASS: reputation unlocks the mechanic, clickable tune-up charges and records lasting trust');
+          const fisherBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[7],xp:window.__ACCRA_DEBUG__.folkloreState().player.xp,cash:window.__ACCRA_DEBUG__.folkloreState().player.cash,rep:window.__ACCRA_DEBUG__.neighbourhoodState().reputation}));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), fisherBefore.p);
+          await page.keyboard.press('e');
+          const fisherOffer = await page.locator('#accra-conversation-line').textContent();
+          if(!fisherOffer?.includes('supply cache')) throw new Error('Trusted fisher did not reveal the coastal recovery mission: '+fisherOffer);
+          await page.locator('#accra-conversation-options button').first().click();
+          const cacheActive = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalCacheState());
+          if(cacheActive.status!=='active'||!cacheActive.visible) throw new Error('Coastal cache mission did not reveal its in-world cache: '+JSON.stringify(cacheActive));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), {x:cacheActive.x,z:cacheActive.z});
+          await page.keyboard.press('e');
+          const cacheComplete = await page.evaluate(() => ({q:window.__ACCRA_DEBUG__.coastalCacheState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp,cash:window.__ACCRA_DEBUG__.folkloreState().player.cash,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(cacheComplete.q.status!=='complete'||!cacheComplete.q.claimed||cacheComplete.q.visible||cacheComplete.xp<fisherBefore.xp+90||cacheComplete.cash<fisherBefore.cash+35||cacheComplete.social.npcs[7].lastMemory!=='recovered_coastal_cache') throw new Error('Coastal cache recovery rewards or persistent fisher memory failed: '+JSON.stringify(cacheComplete));
+          console.log('PASS: trusted fisher unlocks clickable coastal recovery mission, physical beacon cache, 90 XP, ₵35 and persistent relationship reward');
+          const bountyOfferPosition = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState()[7]);
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), bountyOfferPosition);
+          await page.keyboard.press('e');
+          const bountyOffer = await page.locator('#accra-conversation-line').textContent();
+          if(!bountyOffer?.includes('one more job')) throw new Error('Trusted fisher did not unlock the night-watch contract: '+bountyOffer);
+          await page.locator('#accra-conversation-options button').first().click();
+          const bountyAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty);
+          if(bountyAccepted.status!=='active'||bountyAccepted.counts.Mmoatia!==0) throw new Error('Night-watch contract did not persist on acceptance: '+JSON.stringify(bountyAccepted));
+          await page.waitForFunction(() => document.querySelector('#combat-contract')?.textContent.includes('NIGHT WATCH'),null,{timeout:2500});
+          const contractHud = await page.locator('#combat-contract').textContent();
+          if(!contractHud?.includes('NIGHT WATCH')||!contractHud.includes('SASABONSAM')) throw new Error('Live combat HUD did not show night-watch targets: '+contractHud);
+          for (const kind of ['Mmoatia','Adze','Sasabonsam']) await page.evaluate(kind => window.__ACCRA_DEBUG__.recordFolkloreBountyKill(kind), kind);
+          const bountyComplete = await page.evaluate(() => ({b:window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty,p:window.__ACCRA_DEBUG__.folkloreState().player,s:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(bountyComplete.b.status!=='complete'||Object.values(bountyComplete.b.counts).some(v=>v!==1)||bountyComplete.p.xp<cacheComplete.xp+180||bountyComplete.p.cash<cacheComplete.cash+80||bountyComplete.s.reputation<cacheComplete.social.reputation+5) throw new Error('Night-watch contract did not award all rewards and reputation: '+JSON.stringify(bountyComplete));
+          const savedBounty = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').folkloreBounty);
+          if(savedBounty?.status!=='complete') throw new Error('Night-watch progress did not persist: '+JSON.stringify(savedBounty));
+          console.log('PASS: trusted fisher night-watch contract, all three folklore targets, persistent progress, 180 XP, ₵80 and reputation reward');
+          const shrineBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.folkloreState().player,s:window.__ACCRA_DEBUG__.coastalShrineState()}));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(65.45,30));
+          await page.keyboard.press('e');
+          const shrineEntered = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalShrineState());
+          if(!shrineEntered.unlocked||!shrineEntered.inside) throw new Error('Completed coastal recovery did not unlock the hidden shrine: '+JSON.stringify(shrineEntered));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(69,38));
+          await page.keyboard.press('e');
+          const shrineBlessed = await page.evaluate(() => ({s:window.__ACCRA_DEBUG__.coastalShrineState(),p:window.__ACCRA_DEBUG__.folkloreState().player,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(!shrineBlessed.s.blessing||shrineBlessed.s.healthCap!==115||shrineBlessed.p.damageReduction!==0.2||shrineBlessed.p.xp<shrineBefore.p.xp+50||shrineBlessed.social.npcs[7].lastMemory!=='received_coastal_spirit_ward') throw new Error('Coastal altar did not grant its persistent ward and rewards: '+JSON.stringify(shrineBlessed));
+          const wardDamage = await page.evaluate(() => {const before=window.__ACCRA_DEBUG__.folkloreState().player.health,damage=window.__ACCRA_DEBUG__.applyDamage(20),after=window.__ACCRA_DEBUG__.folkloreState().player.health;return {before,damage,after};});
+          if(wardDamage.damage!==16||wardDamage.before-wardDamage.after!==16) throw new Error('Coastal ward did not reduce incoming spirit damage by 20 percent: '+JSON.stringify(wardDamage));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(66.4,31.2));
+          await page.keyboard.press('e');
+          const shrineExited = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalShrineState());
+          if(shrineExited.inside) throw new Error('Player could not exit the hidden coastal grotto');
+          console.log('PASS: fisher mission unlocks hidden coastal grotto, altar grants persistent +15 max health ward and exit works');
+          const shop = await page.evaluate(() => window.__ACCRA_DEBUG__.interactables.find(o=>o.label.includes('Shop counter')));
+          if(!shop) throw new Error('Shop counter interaction point is missing');
+          const cashBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().player.cash);
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), shop);
+          await page.keyboard.press('e');
+          const cashAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().player.cash);
+          const expectedWaterPrice = await page.evaluate(() => Math.max(3,5-Math.floor(Math.max(0,window.__ACCRA_DEBUG__.neighbourhoodState().reputation)/3)));
+          if(cashAfter!==cashBefore-expectedWaterPrice) throw new Error('Reputation-based shop water price was not charged: '+JSON.stringify({cashBefore,cashAfter,expectedWaterPrice}));
+          console.log('PASS: corner-shop water purchase charges the reputation-adjusted price and executes an in-game transaction');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1100);
+          const night = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
+          if(!night.enabled || night.lamps < 6 || night.active < 6) throw new Error('Night lighting network failed: '+JSON.stringify(night));
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1100);
+          const day = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
+          if(day.enabled) throw new Error('Day/night toggle did not restore daylight');
+          console.log('PASS: dynamic day/night transition and streetlamp illumination verified');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1500);
+          const folklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(folklore.visible < 5 || !folklore.types.some(c=>c.kind==='Sasabonsam'&&c.visible) || !folklore.types.some(c=>c.kind==='Mmoatia'&&c.visible) || folklore.adzeLights < 10) throw new Error('Nocturnal folklore encounter system failed: '+JSON.stringify(folklore));
+          await page.keyboard.press('n');
+          await page.waitForTimeout(500);
+          const hiddenFolklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(hiddenFolklore.visible !== 0 || hiddenFolklore.adzeLights !== 0) throw new Error('Folklore encounters did not recede at daylight: '+JSON.stringify(hiddenFolklore));
+          console.log('PASS: Mmoatia, Sasabonsam and Adze nocturnal encounters verified');
+          const flockBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.adzeSwarmState());
+          await page.waitForTimeout(700);
+          const flockAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.adzeSwarmState());
+          if(flockAfter.length !== 18 || flockAfter.every((f,i)=>Math.hypot(f.x-flockBefore[i].x,f.y-flockBefore[i].y,f.z-flockBefore[i].z)<0.015)) throw new Error('Adze firefly flock is not exhibiting live coordinated motion');
+          if(flockAfter.some(f=>!Number.isFinite(f.v)||f.v>1.36)) throw new Error('Adze flock velocity became unstable');
+          console.log('PASS: 18-firefly boids flock cohesion, motion and velocity bounds verified');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(450);
+          const mmoatia = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), mmoatia);
+          const hpBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(120);
+          const hpAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
+          if(hpAfter >= hpBefore) throw new Error('F attack did not damage the Mmoatia: '+JSON.stringify({hpBefore,hpAfter}));
+          await page.waitForTimeout(520);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(180);
+          const defeated = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(defeated.types.find(c=>c.kind==='Mmoatia'&&c.x < -40)?.alive === false && defeated.loot < 1) throw new Error('Defeated creature did not drop essence');
+          if(defeated.player.defeated < 1 || defeated.player.xp < 1) throw new Error('Creature defeat did not award progression');
+          console.log('PASS: player melee attacks, creature defeat, XP and essence drop verified');
+          const territory = await page.evaluate(() => window.__ACCRA_DEBUG__.territoryState());
+          if(territory.calls < 1 || territory.responders < 1 || territory.alerted < 1) throw new Error('Mmoatia territory alarm did not alert nearby living kin: '+JSON.stringify(territory));
+          const panic = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(!panic.some(p=>p.fleeing)) throw new Error('Nearby pedestrians did not flee from the active folklore alarm: '+JSON.stringify(panic));
+          const witnessMemory = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState());
+          if(!witnessMemory.npcs.some(n=>n.witnessedFolklore>0&&n.lastMemory==='witnessed_folklore')) throw new Error('Nearby NPCs did not remember witnessing the folklore attack: '+JSON.stringify(witnessMemory));
+          console.log('PASS: nearby NPCs retain a witness memory of the folklore attack');
+          console.log('PASS: nearby street pedestrians panic and run away from a folklore territory alarm');
+          console.log('PASS: defeating a Mmoatia triggers a timed territorial alarm and nearby kin pursue the player');
+          const bindTarget = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
+          if(!bindTarget) throw new Error('No second living Mmoatia available for binding test');
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), bindTarget);
+          await page.waitForTimeout(700);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(180);
+          await page.keyboard.press('g');
+          await page.waitForTimeout(180);
+          const bound = await page.evaluate(() => window.__ACCRA_DEBUG__.conqueredState());
+          if(bound.length!==1||bound[0].kind!=='Mmoatia'||bound[0].alive||!bound[0].visible) throw new Error('Weakened Mmoatia could not be bound as a visible companion: '+JSON.stringify(bound));
+          const savedBinding = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').conqueredCreatures||[]);
+          if(!savedBinding.includes(bound[0].index)) throw new Error('Conquered companion was not saved for the next session: '+JSON.stringify({bound,savedBinding}));
+          await page.waitForTimeout(800);
+          const boundFollow = await page.evaluate(() => ({ally:window.__ACCRA_DEBUG__.conqueredState()[0],player:window.__ACCRA_DEBUG__.physicsState()}));
+          if(Math.hypot(boundFollow.ally.x-boundFollow.player.x,boundFollow.ally.z-boundFollow.player.z)>8) throw new Error('Conquered Mmoatia did not follow the player: '+JSON.stringify(boundFollow));
+          await page.keyboard.press('t');
+          const attackCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(attackCommand.stance!=='attack'||!attackCommand.target) throw new Error('T did not command bound spirits to focus a nearby hostile: '+JSON.stringify(attackCommand));
+          await page.keyboard.press('h');
+          const holdCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(holdCommand.stance!=='hold') throw new Error('H did not order companions to guard their position: '+JSON.stringify(holdCommand));
+          await page.keyboard.press('h');
+          const followCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(followCommand.stance!=='follow') throw new Error('H did not recall companions to follow: '+JSON.stringify(followCommand));
+          const allyTarget = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
+          if(!allyTarget) throw new Error('No living Mmoatia available for companion finishing test');
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z),allyTarget);
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.folkloreState().types.some(c=>c.kind==='Mmoatia'&&c.alive&&c.visible),null,{timeout:3000});
+          const allyFinisher = await page.evaluate(() => {
+            const target = window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive&&c.visible);
+            const before = window.__ACCRA_DEBUG__.folkloreState();
+            let killed = false;
+            for(let i=0;i<12&&!killed;i++) killed = window.__ACCRA_DEBUG__.companionStrike(0,'Mmoatia');
+            const after = window.__ACCRA_DEBUG__.folkloreState();
+            const companion = window.__ACCRA_DEBUG__.companionCommandState().alliesState[0];
+            return {kind:target?.kind,killed,remaining:after.types.filter(c=>c.kind==='Mmoatia'&&c.alive).length,beforeDefeated:before.player.defeated,afterDefeated:after.player.defeated,loot:after.loot,bond:companion.bond};
+          });
+          if(allyFinisher.error||!allyFinisher.killed||allyFinisher.afterDefeated!==allyFinisher.beforeDefeated+1||allyFinisher.loot<1||allyFinisher.bond.xp<15||allyFinisher.bond.kills<1) throw new Error('Conquered ally could not finish a hostile and create a loot drop: '+JSON.stringify(allyFinisher));
+          console.log('PASS: conquered ally can finish a hostile, count the defeat and drop collectible essence');
+          const savedBond = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').companionBonds||{});
+          if(!Object.values(savedBond).some(b=>b.xp>=15&&b.kills>=1)) throw new Error('Companion bond experience and kill record did not persist: '+JSON.stringify(savedBond));
+          await page.keyboard.press('e');
+          const essencePickup = await page.evaluate(() => ({essence:window.__ACCRA_DEBUG__.neighbourhoodState().spiritEssence,loot:window.__ACCRA_DEBUG__.folkloreState().loot}));
+          if(essencePickup.essence<1||essencePickup.loot!==0) throw new Error('Defeated spirit essence orb was not collectible or did not enter inventory: '+JSON.stringify(essencePickup));
+          console.log('PASS: spirit companion gains persistent bond XP and kill progression');
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.setSpiritEssence(3);window.__ACCRA_DEBUG__.setPlayerPosition(65.45,30);});
+          await page.keyboard.press('e');
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(69,38));
+          await page.keyboard.press('e');
+          const shrineBond = await page.evaluate(() => ({essence:window.__ACCRA_DEBUG__.neighbourhoodState().spiritEssence,bond:window.__ACCRA_DEBUG__.companionCommandState().alliesState[0].bond}));
+          if(shrineBond.essence!==0||shrineBond.bond.xp<30||shrineBond.bond.level!==2) throw new Error('Shrine did not consume 3 essence and deepen the bound spirit to rank 2: '+JSON.stringify(shrineBond));
+          await page.keyboard.press('j');
+          const rankedJournal = await page.locator('#accra-journal').textContent();
+          if(!rankedJournal?.includes('RANK 2')) throw new Error('Player journal did not display the upgraded spirit bond rank: '+rankedJournal);
+          await page.keyboard.press('Escape');
+          console.log('PASS: shrine consumes 3 essence to upgrade a companion bond, persists rank 2 and displays it in the journal');
+          console.log('PASS: weakened Mmoatia can be conquered, becomes a persistent visible follower and joins companion AI');
+
+          if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
+          if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
+          console.log('PASS: rigged Ara3D preset player, mesh density, locomotion and world collision/interior registries verified');
+          await page.evaluate(() => {document.exitPointerLock?.();document.getElementById('start').style.display='flex';});
+          await page.locator('#avatar-picks [data-avatar="4"]').click();
+          await page.locator('#custom-gender').selectOption('0');
+          await page.locator('#custom-heritage').selectOption('african');
+          await page.locator('#custom-skin').selectOption('deep');
+          await page.locator('#custom-hair').selectOption('box_braids');
+          await page.locator('#custom-top').selectOption('camp_shirt');
+          await page.locator('#custom-bottom').selectOption('cargo_pants');
+          await page.locator('#custom-pattern').selectOption('kente');
+          await page.locator('#custom-jacket').selectOption('denim_jacket');
+          await page.locator('#custom-shoes').selectOption('combat_boots');
+          await page.locator('#custom-facial-hair').selectOption('none');
+          await page.locator('#custom-carry').selectOption('handbag');
+          await page.locator('#custom-accessory').selectOption('shoulder_drape');
+          await page.locator('#build-custom').click();
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Ara custom avatar', null, {timeout:120000});
+          const custom = await page.evaluate(() => ({bones:window.__ACCRA_DEBUG__.playerBoneCount,clips:window.__ACCRA_DEBUG__.playerAnimationClips,asset:window.__ACCRA_DEBUG__.playerAsset}));
+          if(custom.bones < 60 || !['Idle','Walk','Run'].every(name => custom.clips?.includes(name))) throw new Error('Custom avatar rig failed: '+JSON.stringify(custom));
+          await page.screenshot({path:'/tmp/accra-avatar-custom.png'});
+          await page.locator('#enter').click();
+          await page.waitForTimeout(700);
+          await page.screenshot({path:'/tmp/accra-player-custom.png'});
+          if(errors.length) throw new Error('Custom avatar browser runtime errors: '+errors.join(' | ')+' Console: '+consoleMessages.join(' | '));
+          console.log('PASS: runtime custom avatar built with a 65-bone game rig and idle/walk/run clips');
+          const progressBeforeReload = await page.evaluate(() => {window.__ACCRA_DEBUG__.saveProgress();const p=window.__ACCRA_DEBUG__.folkloreState().player;return {cash:p.cash,xp:p.xp,stamina:p.stamina,health:p.health,maxHealth:p.maxHealth,damageReduction:p.damageReduction,defeated:p.defeated};});
+          await page.reload({waitUntil:'domcontentloaded'});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:120000});
+          const progressAfterReload = await page.evaluate(() => {return window.__ACCRA_DEBUG__.progressState();});
+          if(JSON.stringify(progressBeforeReload)!==JSON.stringify(progressAfterReload)) throw new Error('Player progression did not persist after reload: '+JSON.stringify({progressBeforeReload,progressAfterReload}));
+          console.log('PASS: cash, XP, stamina, max health, spirit ward and creature defeats persist across reloads');
+          await browser.close();
+          JS
+
+      - name: Upload player visual QA screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accra-player-browser-shot
+          path: |
+            /tmp/accra-avatar-streetwear.png
+            /tmp/accra-avatar-campus.png
+            /tmp/accra-avatar-workshop.png
+            /tmp/accra-avatar-football.png
+            /tmp/accra-avatar-*.png
+            /tmp/accra-avatar-custom.png
+            /tmp/accra-player-preview.png
+            /tmp/accra-player-custom.png
+          if-no-files-found: ignore

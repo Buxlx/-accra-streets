@@ -1,0 +1,141 @@
+{
+  "catalogue_version": 1,
+  "avatar_families": [
+    {
+      "id": "human_biped",
+      "rig": "SK_Human_Base",
+      "animation_profile": "ABP_Human_Locomotion",
+      "retargetable": true
+    },
+    {
+      "id": "robot_biped",
+      "rig": "SK_Robot_Base",
+      "animation_profile": "ABP_Robot_Locomotion",
+      "retargetable": false
+    },
+    {
+      "id": "quadruped",
+      "rig": "SK_Quadruped_Base",
+      "animation_profile": "ABP_Quadruped_Locomotion",
+      "retargetable": false
+    },
+    {
+      "id": "stylised_creature",
+      "rig": "SK_Creature_Base",
+      "animation_profile": "ABP_Creature_Locomotion",
+      "retargetable": false
+    }
+  ],
+  "variation_rules": {
+    "silhouette_variants_per_family": 3,
+    "material_variants_per_family": 4,
+    "wear_states": [
+      "clean",
+      "used",
+      "damaged_optional"
+    ],
+    "accessory_slots": [
+      "head",
+      "face",
+      "neck",
+      "torso",
+      "back",
+      "hands",
+      "waist",
+      "feet"
+    ],
+    "material_parameters": [
+      "primary_colour",
+      "secondary_colour",
+      "roughness",
+      "metallic",
+      "wear_amount"
+    ],
+    "deterministic_seed_required": true,
+    "morph_target_names": [
+      "Body_Height",
+      "Body_Proportion",
+      "Shoulder_Width",
+      "Torso_Length",
+      "Hip_Width",
+      "Muscularity",
+      "Face_Jaw_Width",
+      "Face_Cheek_Volume",
+      "Face_Nose_Bridge",
+      "Face_Eye_Spacing"
+    ],
+    "material_palette_rule": "Select one coherent palette per avatar, with explicit material slots; do not randomise each material slot independently.",
+    "accessory_attachment_rule": "Accessories use named skeletal sockets and weighted, deterministic selection."
+  },
+  "animation_tags": [
+    "Locomotion.Idle",
+    "Locomotion.Walk",
+    "Locomotion.Hurry",
+    "Locomotion.Jog",
+    "Locomotion.Sprint",
+    "Locomotion.Exhausted",
+    "Locomotion.Start",
+    "Locomotion.Stop",
+    "Locomotion.Pivot",
+    "Locomotion.TurnInPlace",
+    "Traversal.Jump",
+    "Traversal.Land",
+    "Traversal.Vault",
+    "Traversal.Mantle",
+    "Traversal.Crouch",
+    "Traversal.Ladder",
+    "Interaction.Pickup",
+    "Interaction.Handover",
+    "Interaction.Phone",
+    "Interaction.Sit",
+    "Interaction.VehicleEnter",
+    "Reaction.Surprise",
+    "Reaction.Flinch",
+    "Reaction.Laugh",
+    "Reaction.Greet",
+    "Reaction.Frustrated",
+    "Reaction.Celebrate",
+    "Context.WetGround",
+    "Context.HotDay",
+    "Context.CarryingLoad",
+    "Context.Stairs"
+  ],
+  "mesh_families": [
+    {
+      "id": "street_vendor_stall",
+      "silhouettes": 3,
+      "materials": 4,
+      "wear_states": 2
+    },
+    {
+      "id": "market_parasol",
+      "silhouettes": 3,
+      "materials": 4,
+      "wear_states": 2
+    },
+    {
+      "id": "shopfront_awning",
+      "silhouettes": 3,
+      "materials": 4,
+      "wear_states": 2
+    },
+    {
+      "id": "trotro_minibus",
+      "silhouettes": 2,
+      "materials": 6,
+      "wear_states": 3
+    },
+    {
+      "id": "roadside_kiosk",
+      "silhouettes": 3,
+      "materials": 4,
+      "wear_states": 3
+    },
+    {
+      "id": "street_furniture",
+      "silhouettes": 4,
+      "materials": 4,
+      "wear_states": 2
+    }
+  ]
+}
