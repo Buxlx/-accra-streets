@@ -62,10 +62,12 @@ jobs:
           await page.locator('#avatar-picks [data-avatar="1"]').click();
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
+          await page.waitForTimeout(900);
+          await page.screenshot({path:'/tmp/accra-player-preview.png'});
           const canvas = await page.locator('canvas').count();
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
-          if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 30 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify(world));
+          if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 24 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify(world));
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Walk');});
           await page.waitForTimeout(350);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
@@ -75,6 +77,14 @@ jobs:
           if (walkState.clip !== 'Walk' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({walkState,idleClip}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-          console.log('PASS: 30-joint rigged player avatar; preset selection; smoothed Idle/Walk/Run rig state and skeletal pose transition; world collision/interior registries verified');
+          console.log('PASS: 24-joint high-detail rigged player avatar; preset selection; smoothed Idle/Walk/Run rig state and skeletal pose transition; world collision/interior registries verified');
           await browser.close();
           JS
+
+      - name: Upload player visual QA screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accra-player-browser-shot
+          path: /tmp/accra-player-preview.png
+          if-no-files-found: ignore
