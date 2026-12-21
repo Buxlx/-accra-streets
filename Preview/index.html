@@ -369,21 +369,23 @@ for(let x=-60;x<60;x+=30)cable(x,-13,x+30,-13,10.3);
 const folkloreCreatures=[];
 const fireflySwarm=[];
 let playerCombat={health:100,maxHealth:100,xp:0,stamina:100,attackCooldown:0,invulnerable:0,defeated:0};
+const combatParticles=[];
+function spawnCombatBurst(x,y,z,color){for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.035+(i%3)*.012,0),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.set(x,y,z);scene.add(m);const a=i/9*Math.PI*2;combatParticles.push({mesh:m,vx:Math.cos(a)*(1.2+(i%3)*.35),vy:.6+(i%4)*.28,vz:Math.sin(a)*(1.2+(i%3)*.35),life:.42});}}
 const combatHud=document.createElement('div');
 combatHud.id='combat-hud';
-combatHud.innerHTML='<div class="combat-title">NIGHTFALL SURVIVAL</div><div class="combat-row"><span>HEALTH</span><div class="combat-track"><i id="combat-health"></i></div><b id="combat-health-text">100</b></div><div class="combat-row"><span>STAMINA</span><div class="combat-track"><i id="combat-stamina"></i></div><b id="combat-stamina-text">100</b></div><div id="combat-target">No hostile presence nearby</div><div id="combat-hint">F — strike · Q — dodge</div>';
+combatHud.innerHTML='<div class="combat-title">NIGHTFALL SURVIVAL</div><div class="combat-row"><span>HEALTH</span><div class="combat-track"><i id="combat-health"></i></div><b id="combat-health-text">100</b></div><div class="combat-row"><span>STAMINA</span><div class="combat-track"><i id="combat-stamina"></i></div><b id="combat-stamina-text">100</b></div><div id="combat-target">No hostile presence nearby</div><div class="combat-track" style="margin-top:6px"><i id="enemy-health" style="width:0;background:#bd7650"></i></div><div id="combat-hint">F — strike · Q — dodge · E — claim essence</div>';
 Object.assign(combatHud.style,{position:'fixed',left:'22px',bottom:'22px',width:'260px',padding:'13px 15px',background:'linear-gradient(135deg,rgba(9,15,18,.94),rgba(29,20,17,.88))',border:'1px solid rgba(225,173,104,.55)',borderRadius:'8px',color:'#f5e8d3',font:'12px/1.45 Arial,sans-serif',letterSpacing:'.06em',zIndex:'20',display:'none',boxShadow:'0 8px 30px #0008'});
 document.body.appendChild(combatHud);
 const combatStyle=document.createElement('style');combatStyle.textContent='#combat-hud .combat-title{font-weight:800;letter-spacing:.16em;color:#e6b978;margin-bottom:9px}#combat-hud .combat-row{display:grid;grid-template-columns:55px 1fr 28px;gap:8px;align-items:center;margin:5px 0;font-size:10px}#combat-hud .combat-track{height:7px;background:#392f2a;border-radius:8px;overflow:hidden}#combat-hud .combat-track i{display:block;height:100%;width:100%;background:#c65b48;transition:width .12s}#combat-hud .combat-row:nth-child(3) .combat-track i{background:#d6a44e}#combat-target{margin-top:9px;color:#f4c98a;font-weight:700}#combat-hint{margin-top:5px;color:#c4b7a5;font-size:10px}';document.head.appendChild(combatStyle);
 const lootDrops=[];
-function refreshCombatHud(target='No hostile presence nearby'){
+function refreshCombatHud(target='No hostile presence nearby',enemyRatio=0){
  combatHud.style.display=nightMode?'block':'none';
  const h=document.getElementById('combat-health'),st=document.getElementById('combat-stamina');
  if(h)h.style.width=(playerCombat.health/playerCombat.maxHealth*100)+'%';
  if(st)st.style.width=playerCombat.stamina+'%';
  const ht=document.getElementById('combat-health-text'),stt=document.getElementById('combat-stamina-text');
  if(ht)ht.textContent=Math.ceil(playerCombat.health);if(stt)stt.textContent=Math.ceil(playerCombat.stamina);
- const t=document.getElementById('combat-target');if(t)t.textContent=target;
+ const t=document.getElementById('combat-target');if(t)t.textContent=target;const eh=document.getElementById('enemy-health');if(eh)eh.style.width=(Math.max(0,Math.min(1,enemyRatio))*100)+'%';
 }
 const creatureMat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const spiritSkin=creatureMat(0x9a8061),spiritCloth=creatureMat(0x242b25),spiritGold=creatureMat(0xc79b55,.42,.25);
@@ -427,6 +429,7 @@ adzeCore.add(adzeOrb);
 for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.12,.018,6,32),new THREE.MeshBasicMaterial({color:0xffb85d,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*1.1,0);adzeCore.add(ring);}
 adzeCore.visible=false;scene.add(adzeCore);
 folkloreCreatures.push({kind:'Adze',mesh:adzeCore,homeX:0,homeZ:0,phase:1.4,hp:90,maxHp:90,attack:10,range:2.0,speed:2.6,alive:true,attackTimer:0,hitFlash:0});
+for(const c of folkloreCreatures)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.userData.baseEmissive=o.material.emissive.getHex();});
 for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3});}
 // palms
 for(const [x,z] of [[-48,11],[-20,12],[36,11],[56,-12]]){cyl(x,3,z,.28,.42,6,mat(0x73533b));for(let k=0;k<8;k++){const a=k*Math.PI/4;const f=new THREE.Mesh(new THREE.ConeGeometry(.32,5,5),k%2?leaf:leaf2);f.position.set(x+Math.cos(a)*1.8,6.2+Math.sin(a)*.5,z+Math.sin(a)*1.8);f.rotation.z=-Math.cos(a)*.7;f.rotation.x=Math.sin(a)*.7;scene.add(f)}}
@@ -468,7 +471,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&!keys.Space)jumpBuf
 
 document.addEventListener('keydown',e=>{
  if(e.repeat)return;
- if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');}}}else if(target)say('Too far away to strike.');}
+ if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.8,target.mesh.position.z,0xffb75d);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');}}}else if(target)say('Too far away to strike.');}
  if(e.code==='KeyQ'&&nightMode&&playerCombat.stamina>=18){playerCombat.stamina-=18;const dx=Math.sin(yaw)*-1,dz=Math.cos(yaw)*-1;resolvePlayerMotion(dx*2.1,dz*2.1);playerCombat.invulnerable=.42;say('Dodge!');}
 });
 document.addEventListener('keyup',e=>keys[e.code]=false);
@@ -543,12 +546,13 @@ for(const c of folkloreCreatures){
  if(dist<nearestDistance&&c.mesh.visible){nearestDistance=dist;nearestThreat=c;}
  if(c.mesh.visible&&dist<c.range&&c.attackTimer<=0){
   c.attackTimer=c.kind==='Sasabonsam'?1.55:1.2;
-  if(playerCombat.invulnerable<=0){playerCombat.health=Math.max(0,playerCombat.health-c.attack);playerCombat.invulnerable=.55;horizontalVelocity.x+=-dx/(dist||1)*2.2;horizontalVelocity.y+=-dz/(dist||1)*2.2;say(c.kind+' hits you for '+c.attack+'.');if(playerCombat.health<=0){playerCombat.health=55;player.position.set(-4,0,3);horizontalVelocity.set(0,0);say('You were overwhelmed. You recover at the safe street with half health.');}}
+  if(playerCombat.invulnerable<=0){spawnCombatBurst(player.position.x,player.position.y+1,player.position.z,0xd94b3e);playerCombat.health=Math.max(0,playerCombat.health-c.attack);playerCombat.invulnerable=.55;horizontalVelocity.x+=-dx/(dist||1)*2.2;horizontalVelocity.y+=-dz/(dist||1)*2.2;say(c.kind+' hits you for '+c.attack+'.');if(playerCombat.health<=0){playerCombat.health=55;player.position.set(-4,0,3);horizontalVelocity.set(0,0);say('You were overwhelmed. You recover at the safe street with half health.');}}
  }
- if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0x7b2516)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.material.userData.combatGlow)o.material.emissive.setHex(o.material.userData.combatGlow)});
+ if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0xff542f)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.userData.baseEmissive!==undefined)o.material.emissive.setHex(o.userData.baseEmissive)});
 }
 for(const drop of lootDrops){drop.mesh.rotation.y+=dt*1.8;drop.mesh.position.y=.48+Math.sin(clock.elapsedTime*2+drop.x)*.12;}
-refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby');
+refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby',nearestThreat?nearestThreat.hp/nearestThreat.maxHp:0);
+for(let i=combatParticles.length-1;i>=0;i--){const p=combatParticles[i];p.life-=dt;p.vy-=4.5*dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.mesh.material.opacity=Math.max(0,p.life/.42);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();combatParticles.splice(i,1);}}
 // The Adze's firefly swarm orbits its visible core instead of the player.
 const adzeX=adzeCore.position.x,adzeZ=adzeCore.position.z;
 adzeGlow.position.set(adzeX,2.4,adzeZ);adzeGlow.intensity=nightMode&&adzeCore.visible?2.4:0;
