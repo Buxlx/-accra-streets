@@ -31,37 +31,42 @@ void AAccraStreetsHUD::DrawHUD()
 
     const float W = Canvas->ClipX;
     const float H = Canvas->ClipY;
-    DrawLabel(24.0f, 22.0f, TEXT("ACCRA STREETS  /  COASTAL DISTRICT"), FLinearColor(1.0f, 0.78f, 0.48f), 0.92f);
-    DrawLabel(24.0f, 48.0f, FString::Printf(TEXT("₵%d   XP %d   ESSENCE %d   ALLIES %d"), Player->GetNativeCash(), Player->GetNativeXP(), Player->GetSpiritEssenceCount(), Player->GetBoundSpiritCount()), FLinearColor(0.88f, 0.91f, 0.88f), 0.76f);
+    const bool bMobile = FPlatformMisc::GetPlatformName().Equals(TEXT("Android"), ESearchCase::IgnoreCase);
+    // Canvas uses physical render pixels on many Android devices. Scale the
+    // entire HUD with viewport height so labels and hit targets stay finger-sized.
+    const float UI = bMobile ? FMath::Clamp(H / 720.0f, 1.0f, 1.65f) : 1.0f;
 
-    const float Left = 26.0f;
-    const float Bottom = H - 88.0f;
-    DrawBar(Left, Bottom, 224.0f, 13.0f, Player->GetHealthFraction(), FLinearColor(0.78f, 0.20f, 0.17f), FString::Printf(TEXT("HEALTH  %.0f"), Player->GetHealthValue()));
-    DrawBar(Left, Bottom + 30.0f, 224.0f, 10.0f, Player->GetStaminaFractionNative(), FLinearColor(0.88f, 0.66f, 0.27f), TEXT("STAMINA"));
+    DrawLabel(24.0f * UI, 22.0f * UI, TEXT("ACCRA STREETS  /  COASTAL DISTRICT"), FLinearColor(1.0f, 0.78f, 0.48f), 0.92f * UI);
+    DrawLabel(24.0f * UI, 48.0f * UI, FString::Printf(TEXT("₵%d   XP %d   ESSENCE %d   ALLIES %d"), Player->GetNativeCash(), Player->GetNativeXP(), Player->GetSpiritEssenceCount(), Player->GetBoundSpiritCount()), FLinearColor(0.88f, 0.91f, 0.88f), 0.76f * UI);
+
+    const float Left = 26.0f * UI;
+    const float Bottom = H - 88.0f * UI;
+    DrawBar(Left, Bottom, 224.0f * UI, 13.0f * UI, Player->GetHealthFraction(), FLinearColor(0.78f, 0.20f, 0.17f), FString::Printf(TEXT("HEALTH  %.0f"), Player->GetHealthValue()));
+    DrawBar(Left, Bottom + 30.0f * UI, 224.0f * UI, 10.0f * UI, Player->GetStaminaFractionNative(), FLinearColor(0.88f, 0.66f, 0.27f), TEXT("STAMINA"));
 
     const FString Objective = Player->HasCourierParcel() ? TEXT("COURIER JOB  /  DELIVER THE PARCEL AT THE TROTRO STOP") : TEXT("NEIGHBOURHOOD  /  FIND A MARKET COURIER");
-    DrawLabel(26.0f, H - 25.0f, Objective, FLinearColor(1.0f, 0.82f, 0.56f), 0.78f);
+    DrawLabel(26.0f * UI, H - 25.0f * UI, Objective, FLinearColor(1.0f, 0.82f, 0.56f), 0.78f * UI);
 
     const FString Prompt = Player->GetNativeInteractionPrompt().ToString();
-    if (!Prompt.IsEmpty()) DrawLabel(W * 0.5f - 55.0f, H * 0.72f, TEXT("E  /  ") + Prompt, FLinearColor(1.0f, 0.88f, 0.64f), 0.92f);
+    if (!Prompt.IsEmpty()) DrawLabel(W * 0.5f - 55.0f * UI, H * 0.72f, TEXT("E  /  ") + Prompt, FLinearColor(1.0f, 0.88f, 0.64f), 0.92f * UI);
 
-    Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f - 3.0f, H * 0.5f, 6.0f, 1.0f);
-    Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f, H * 0.5f - 3.0f, 1.0f, 6.0f);
-    if (FPlatformMisc::GetPlatformName().Equals(TEXT("Android"), ESearchCase::IgnoreCase))
+    Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f - 3.0f * UI, H * 0.5f, 6.0f * UI, 1.0f * UI);
+    Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f, H * 0.5f - 3.0f * UI, 1.0f * UI, 6.0f * UI);
+
+    if (bMobile)
     {
-        const float PadX = W - 132.0f;
-        const float PadWidth = 112.0f;
-        const float PadHeight = FMath::Max(38.0f, H * 0.075f);
+        const float PadWidth = FMath::Clamp(H * 0.23f, 180.0f, 280.0f);
+        const float PadHeight = FMath::Clamp(H * 0.075f, 50.0f, 84.0f);
+        const float PadX = W - PadWidth - 24.0f * UI;
         const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE"), TEXT("SPACE  JUMP"), TEXT("SHIFT  SPRINT") };
-        const FLinearColor PadFill(0.035f, 0.075f, 0.075f, 0.78f);
+        const FLinearColor PadFill(0.035f, 0.075f, 0.075f, 0.82f);
         for (int32 Index = 0; Index < 6; ++Index)
         {
             const float PadY = H * (0.012f + Index * 0.088f);
             Canvas->DrawRect(PadFill, PadX, PadY, PadWidth, PadHeight);
-            Canvas->DrawRect(FLinearColor(0.92f, 0.68f, 0.38f, 0.95f), PadX, PadY, 3.0f, PadHeight);
-            DrawLabel(PadX + 12.0f, PadY + PadHeight * 0.32f, Labels[Index], FLinearColor::White, 0.72f);
+            Canvas->DrawRect(FLinearColor(0.92f, 0.68f, 0.38f, 0.95f), PadX, PadY, 4.0f * UI, PadHeight);
+            DrawLabel(PadX + 16.0f * UI, PadY + PadHeight * 0.27f, Labels[Index], FLinearColor::White, 0.72f * UI);
         }
-        DrawLabel(24.0f, H * 0.58f, TEXT("LEFT STICK  MOVE     RIGHT STICK  LOOK"), FLinearColor(0.86f, 0.9f, 0.86f), 0.62f);
     }
     else
     {
