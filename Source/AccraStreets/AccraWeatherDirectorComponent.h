@@ -48,8 +48,8 @@ protected:
 private:
     void AdvanceWeather();
     void ScheduleNextTransition(float DurationSeconds);
-    FName ChooseNextWeather() const;
-    float ChooseDuration(const FAccraWeatherProfile& Profile) const;
+    FName ChooseNextWeather();
+    float ChooseDuration(const FAccraWeatherProfile& Profile);
 
     UPROPERTY(Transient)
     TObjectPtr<UAccraWorldClockComponent> WorldClock;
