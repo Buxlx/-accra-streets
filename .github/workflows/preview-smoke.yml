@@ -390,6 +390,10 @@ jobs:
           await mobile.goto('http://127.0.0.1:8000/Preview/?smoke=1&mobile=1',{waitUntil:'networkidle',timeout:60000});
           await mobile.waitForSelector('#mobile-controls button[data-hold="ArrowUp"]',{timeout:15000});
           await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.loadedAvatarCount>=1,null,{timeout:30000});
+          await mobile.waitForTimeout(1200);
+          const mobilePerf=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.performanceState());
+          if(!Number.isFinite(mobilePerf.fps)||mobilePerf.fps<=0||mobilePerf.pixelRatio<1.45||!mobile.locator('#perf-hud'))throw new Error('Mobile adaptive rendering/FPS monitor failed: '+JSON.stringify(mobilePerf));
+          console.log('PASS: mobile renders above native CSS resolution with live adaptive FPS telemetry: '+JSON.stringify(mobilePerf));
           const touchUi=await mobile.evaluate(()=>({controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]'),interact:!!document.querySelector('#mobile-controls [data-tap="KeyE"]'),lookHint:document.querySelector('#mobile-controls .look-hint')?.textContent}));
           if(touchUi.controls==='none'||!touchUi.forward||!touchUi.interact)throw new Error('Mobile touch controls did not render: '+JSON.stringify(touchUi));
           await mobile.locator('#enter').tap();
