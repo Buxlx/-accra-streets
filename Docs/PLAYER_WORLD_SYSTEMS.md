@@ -17,6 +17,12 @@ Currency and inventory rewards use unique idempotency references. Server validat
 - `UAccraWorldClockComponent` lives on the replicated GameState and advances minute/day state on the server. Weather is also server-owned and replicated; Blueprint listeners can use its minute/weather delegates to update lighting, ambience, NPC schedules and event eligibility.
 - The default clock uses one real second per in-game minute (24-minute in-game day). Tune this value or pause/advance time from trusted server logic for missions and cutscenes.
 
+## World interaction
+- `UAccraInteractable` is a BlueprintNativeEvent interface for prompt text, availability and interaction.
+- The player character owns `UAccraInteractionComponent`; it refreshes the focused target on the locally controlled player and sends interaction requests through a server RPC. The server performs a new view trace and checks target availability before executing it.
+- `AAccraStreetNpcCharacter` implements the interface with a default "Talk" prompt and broadcasts `OnTalkRequested` on the authority. NPC Blueprint classes can bind this event to a dialogue widget, relationship check or mission trigger. Vendors, doors and vehicles can implement the same interface in Blueprint.
+- Keyboard interaction is E; controller interaction is the top face button. A mobile touch action still needs to be added to the eventual on-screen HUD.
+
 ## NPC runtime foundations
 - `UAccraNpcRoutineComponent` evaluates deterministic daily routine windows on the authority and replicates activity, destination zone and animation state. Blueprint listeners must still drive navigation and Animation Blueprint transitions.
 - `AAccraStreetNpcCharacter` is a replicated NPC character base with an AIController, walking movement defaults, daily routine and street-awareness components. Configure a skeletal mesh, Animation Blueprint, NavMesh and a behaviour controller/Blueprint for actual crowd movement.
