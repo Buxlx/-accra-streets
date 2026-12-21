@@ -11,10 +11,14 @@ unreal.EditorAssetLibrary.make_directory("/Game/Accra")
 unreal.EditorAssetLibrary.make_directory(MAP_DIR)
 
 if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
-    unreal.log_warning("Accra coastal preview map already exists; replacing its level contents.")
-    
-if not unreal.EditorLevelLibrary.new_level(MAP_PATH):
-    raise RuntimeError("Could not create " + MAP_PATH)
+    if not unreal.EditorLevelLibrary.load_level(MAP_PATH):
+        raise RuntimeError("Could not open existing map " + MAP_PATH)
+    for actor in unreal.EditorLevelLibrary.get_all_level_actors():
+        if not actor.is_a(unreal.WorldSettings):
+            unreal.EditorLevelLibrary.destroy_actor(actor)
+else:
+    if not unreal.EditorLevelLibrary.new_level(MAP_PATH):
+        raise RuntimeError("Could not create " + MAP_PATH)
 
 player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
     unreal.PlayerStart,
