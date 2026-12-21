@@ -114,7 +114,7 @@ jobs:
           if len(players)!=4 or len(crowds)!=4:
               raise SystemExit(f"Expected four HD players and four crowd LODs; found {len(players)} and {len(crowds)}")
           for path in players:
-              inspect(path,("idle","walk","run"),50000)
+              inspect(path,("idle","walk","run"),25000)
           for path in crowds:
               inspect(path,("idle","walk"),12000)
           PY
