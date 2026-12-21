@@ -63,15 +63,19 @@ public:
     FAccraWorldEventSignal OnEventEnded;
 
 protected:
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Accra Streets|World Events", meta=(ClampMin="0.0"))
+    float GlobalEventCooldownSeconds = 75.0f;
+
     UPROPERTY(ReplicatedUsing=OnRep_ActiveEventId, VisibleInstanceOnly, BlueprintReadOnly, Category="Accra Streets|World Events")
     FName ActiveEventId = NAME_None;
 
     UFUNCTION()
-    void OnRep_ActiveEventId();
+    void OnRep_ActiveEventId(FName PreviousEventId);
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
     TMap<FName, double> LastStartTimeByEvent;
     TSet<FName> StartedOnceThisSession;
+    double LastAnyEventStartTime = -1000000.0;
 };
