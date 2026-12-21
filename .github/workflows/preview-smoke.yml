@@ -93,7 +93,7 @@ jobs:
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
           if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(-20,0);d.setKey('KeyW',true);});
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(-65,-35);d.setKey('KeyW',true);});
           await page.waitForTimeout(1000);
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
@@ -184,6 +184,9 @@ jobs:
           if(defeated.types.find(c=>c.kind==='Mmoatia'&&c.x < -40)?.alive === false && defeated.loot < 1) throw new Error('Defeated creature did not drop essence');
           if(defeated.player.defeated < 1 || defeated.player.xp < 1) throw new Error('Creature defeat did not award progression');
           console.log('PASS: player melee attacks, creature defeat, XP and essence drop verified');
+          const territory = await page.evaluate(() => window.__ACCRA_DEBUG__.territoryState());
+          if(territory.calls < 1 || territory.responders < 1 || territory.alerted < 1) throw new Error('Mmoatia territory alarm did not alert nearby living kin: '+JSON.stringify(territory));
+          console.log('PASS: defeating a Mmoatia triggers a timed territorial alarm and nearby kin pursue the player');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
