@@ -116,7 +116,7 @@ def import_skeletal_character(source, destination):
     if not skeletal_meshes:
         raise RuntimeError("No SkeletalMesh was created from: " + str(source))
     if len(animation_sequences) < 3:
-        unreal.log_warning("Expected Idle/Walk/Run animation sequences; imported " + str(len(animation_sequences)))
+        raise RuntimeError("Expected Idle/Walk/Run animation sequences; imported " + str(len(animation_sequences))
     unreal.log("Imported player rig: " + skeletal_meshes[0].get_path_name())
     for sequence in animation_sequences:
         unreal.log("Imported animation: " + sequence.get_path_name())
