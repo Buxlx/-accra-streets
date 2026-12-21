@@ -194,6 +194,8 @@ jobs:
           await page.locator('#accra-conversation-options button').first().click();
           const bountyAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty);
           if(bountyAccepted.status!=='active'||bountyAccepted.counts.Mmoatia!==0) throw new Error('Night-watch contract did not persist on acceptance: '+JSON.stringify(bountyAccepted));
+          const contractHud = await page.locator('#combat-contract').textContent();
+          if(!contractHud?.includes('NIGHT WATCH')||!contractHud.includes('SASABONSAM')) throw new Error('Live combat HUD did not show night-watch targets: '+contractHud);
           for (const kind of ['Mmoatia','Adze','Sasabonsam']) await page.evaluate(kind => window.__ACCRA_DEBUG__.recordFolkloreBountyKill(kind), kind);
           const bountyComplete = await page.evaluate(() => ({b:window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty,p:window.__ACCRA_DEBUG__.folkloreState().player,s:window.__ACCRA_DEBUG__.neighbourhoodState()}));
           if(bountyComplete.b.status!=='complete'||Object.values(bountyComplete.b.counts).some(v=>v!==1)||bountyComplete.p.xp<cacheComplete.xp+180||bountyComplete.p.cash<cacheComplete.cash+80||bountyComplete.s.reputation<cacheComplete.social.reputation+5) throw new Error('Night-watch contract did not award all rewards and reputation: '+JSON.stringify(bountyComplete));
