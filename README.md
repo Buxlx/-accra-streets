@@ -44,6 +44,10 @@ Open `http://localhost:8000/Preview/` in a WebGL-capable browser. Click **Enter*
 
 The preview is an evolving vertical slice, not a finished AAA game. Street surfaces, buildings and folklore creatures currently include procedural geometry and materials; visual quality and gameplay systems are being iterated in the browser build. The preview requires internet access for its Three.js CDN imports.
 
+## Native Unreal preview
+
+A native Unreal Engine 5.6 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`; press Play to run the C++ world builder and third-person pawn. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
+
 ## Unreal Engine foundation
 
 The repository also retains the Unreal Engine 5.6 project descriptor, C++ runtime module and starter third-person character. Open `AccraStreets.uproject` with Unreal Engine 5.6 to work on that native project. The browser preview is a separate playable implementation and should not be mistaken for a completed Unreal build.
