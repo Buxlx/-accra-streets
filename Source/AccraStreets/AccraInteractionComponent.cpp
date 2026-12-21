@@ -3,13 +3,24 @@
 #include "AccraInteractable.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/Controller.h"
 #include "Net/UnrealNetwork.h"
 
 UAccraInteractionComponent::UAccraInteractionComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.TickInterval = 0.12f;
     SetIsReplicatedByDefault(true);
+}
+
+void UAccraInteractionComponent::TickComponent(float DeltaSeconds, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaSeconds, TickType, ThisTickFunction);
+
+    APawn* PawnOwner = Cast<APawn>(GetOwner());
+    if (PawnOwner && !PawnOwner->IsLocallyControlled()) return;
+    RefreshInteractionTarget();
 }
 
 bool UAccraInteractionComponent::TraceInteractable(FHitResult& OutHit) const
@@ -64,7 +75,7 @@ bool UAccraInteractionComponent::RefreshInteractionTarget()
 
 void UAccraInteractionComponent::SetCurrentTarget(AActor* NewTarget, const FText& NewPrompt)
 {
-    if (CurrentTarget.Get() == NewTarget && CurrentPrompt.EqualTo(NewPrompt)) return;
+    if (CurrentTarget.Get() == NewTarget && CurrentPrompt.ToString() == NewPrompt.ToString()) return;
 
     CurrentTarget = NewTarget;
     CurrentPrompt = NewPrompt;
