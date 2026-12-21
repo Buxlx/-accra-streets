@@ -158,13 +158,46 @@ for i in range(3):
 for x in (8,9.0):
     cube("SM_Plastic_Crate",(x,-2.45,.45),(.72,.68,.78),BLUE,.035)
 
-# Tropical tree trunks and layered leaf clusters
-for x in (-17,17):
-    cyl("SM_Tropical_Tree_Trunk",(x,-2.0,3.0),.22,6.0,WOOD,12)
-    for i in range(7):
-        ang=i*2*math.pi/7
-        leaf=cyl("SM_Tropical_Crown_Leaf",(x+math.cos(ang)*1.0,-2+math.sin(ang)*.7,5.7+random.random()*.5),.22,2.6,LEAF,8,(.55*math.sin(ang),.55*math.cos(ang),ang))
-        leaf.scale=(.7,.7,1.6)
+# Tropical palms: tapered trunks, curved fronds and a single efficient leaflet mesh.
+for tree_x in (-17,17):
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=.28, radius2=.12, depth=6.4, location=(tree_x,-2.0,3.2))
+    trunk=bpy.context.object; trunk.name="SM_Tropical_Palm_Trunk"; trunk.data.materials.append(WOOD)
+    frond_verts=[]; frond_faces=[]
+    crown_z=6.15
+    for frond_i in range(9):
+        angle=frond_i*math.tau/9
+        dx,dy=math.cos(angle),math.sin(angle)
+        pts=[(tree_x,-2.0,crown_z),
+             (tree_x+dx*.75,-2.0+dy*.55,crown_z+.18),
+             (tree_x+dx*1.55,-2.0+dy*1.10,crown_z-.30),
+             (tree_x+dx*2.25,-2.0+dy*1.55,crown_z-.95)]
+        cable("SM_Palm_Frond_Rachis",pts,.028,LEAF)
+        for side in (-1,1):
+            for k in range(1,13):
+                t=k/13
+                cx=tree_x+dx*(.20+t*1.85)
+                cy=-2.0+dy*(.14+t*1.30)
+                cz=crown_z+.12-t*.88
+                lateral=side*(.10+.35*math.sin(t*math.pi))
+                lx=-dy*lateral; ly=dx*lateral
+                length=.46*(1-.35*t)
+                tip=(cx+lx+dx*length,cy+ly+dy*length,cz-.20)
+                base=(cx,cy,cz)
+                mid=((base[0]+tip[0])*.5,(base[1]+tip[1])*.5,(base[2]+tip[2])*.5+.045)
+                w=.045
+                idx=len(frond_verts)
+                frond_verts.extend([
+                    (base[0]-dy*w,base[1]+dx*w,base[2]),
+                    (mid[0]-dy*w*.6,mid[1]+dx*w*.6,mid[2]),
+                    tip,
+                    (mid[0]+dy*w*.6,mid[1]-dx*w*.6,mid[2]),
+                    (base[0]+dy*w,base[1]-dx*w,base[2])
+                ])
+                frond_faces.extend([(idx,idx+1,idx+2),(idx,idx+2,idx+3),(idx,idx+3,idx+4)])
+    mesh=bpy.data.meshes.new("Palm_Leaflet_Mesh"); mesh.from_pydata(frond_verts,[],frond_faces); mesh.materials.append(LEAF)
+    crown=bpy.data.objects.new("SM_Palm_Leaflet_Canopy",mesh); bpy.context.collection.objects.link(crown)
+    for side in (-1,1):
+        cyl("SM_Palm_Coconut",(tree_x+side*.12,-2.0,crown_z-.18),.13,.20,WOOD,12)
 
 # Practical shop lights
 for x in (-14,-7,-2,6,14):
