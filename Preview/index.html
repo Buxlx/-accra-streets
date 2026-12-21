@@ -77,6 +77,48 @@ function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function ground(){box(0,-.25,0,150,.5,120,mat(0x9b896b),false);box(0,.015,0,150,.12,15,road,false);box(0,.08,8.2,150,.18,2.8,concrete,false);box(0,.08,-8.2,150,.18,2.8,concrete,false);for(let x=-70;x<70;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-70;x<70;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
 ground();
+// Street-surface realism: patched asphalt, worn lane paint, inspection covers,
+// open roadside drains, paving joints and sagging overhead utility cables.
+const asphaltPatch=mat(0x414342,.98),asphaltScar=mat(0x252b2b,.99),pavingJoint=mat(0x716e62,.98),drainMetal=mat(0x343d3b,.62,.55);
+for(let i=0;i<34;i++){
+ const x=-68+i*4.1,z=((i*17)%11)-5.5;
+ const patch=box(x,.083,z,1.2+(i%4)*.45,.012,.45+(i%3)*.2,asphaltPatch,false);
+ patch.rotation.y=(i%5)*.12;
+ if(i%3===0){const scar=box(x+.35,.091,z+.16,.55,.008,.045,asphaltScar,false);scar.rotation.y=patch.rotation.y+.18;}
+}
+for(let x=-68;x<69;x+=3.2){
+ box(x,.17,9.53,.025,.018,1.55,pavingJoint,false);
+ box(x,.17,-9.53,.025,.018,1.55,pavingJoint,false);
+}
+for(const z of [-7.05,7.05]){
+ box(0,.12,z,150,.12,.16,mat(0x8c897d),false);
+ box(0,.16,z+(z>0?.22:-.22),150,.08,.12,mat(0x555b56),false);
+ for(let x=-69;x<70;x+=1.35){
+  box(x,.105,z+(z>0?.42:-.42),.86,.025,.42,drainMetal,false);
+  for(let k=0;k<4;k++)box(x-.32+k*.21,.124,z+(z>0?.42:-.42),.035,.012,.34,metal,false);
+ }
+}
+for(const [x,z,r] of [[-42,-2.8,.68],[-11,3.7,.48],[24,-4.1,.72],[53,1.9,.55]]){
+ const pit=new THREE.Mesh(new THREE.CircleGeometry(r,20),asphaltScar);pit.rotation.x=-Math.PI/2;pit.position.set(x,.083,z);pit.receiveShadow=true;scene.add(pit);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.035,5,24),asphaltPatch);rim.rotation.x=Math.PI/2;rim.position.set(x,.087,z);scene.add(rim);
+}
+for(const x of [-62,-31,0,31,62]){
+ const pole=cyl(x,5.4,-12,.12,.16,10.8,mat(0x4d514b),10);
+ cyl(x,10.95,-12,.055,.055,1.3,metal,8);
+ box(x,10.25,-12,1.25,.08,.08,metal,false);
+ const lampHead=box(x+.58,10.18,-12,.48,.1,.22,mat(0x4a514e,.45,.45),false);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xffd69b}));bulb.position.set(x+.58,10.1,-12);scene.add(bulb);
+}
+const wireMat=new THREE.LineBasicMaterial({color:0x292f2c,transparent:true,opacity:.78});
+for(const z of [-12,-13.2]){
+ const points=[];for(let x=-62;x<=62;x+=4)points.push(new THREE.Vector3(x,10.4-Math.sin((x+62)/124*Math.PI)*.85,z));
+ const wire=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),wireMat);scene.add(wire);
+}
+const manholeMat=mat(0x4a514e,.72,.5);
+for(const [x,z] of [[-55,5.9],[-5,-5.8],[44,5.8]]){
+ const cover=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.055,32),manholeMat);cover.position.set(x,.12,z);cover.receiveShadow=true;scene.add(cover);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;const groove=box(x+Math.cos(a)*.27,.151,z+Math.sin(a)*.27,.035,.009,.16,drainMetal,false);groove.rotation.y=-a;}
+}
 const colliders=[];const doorMeshes=[];const interactables=[];
 const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
 function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
