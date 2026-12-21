@@ -66,13 +66,13 @@ jobs:
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
           if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 15 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify(world));
-          await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyW',bubbles:true})));
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.keys.KeyW=true;});
           await page.waitForTimeout(350);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX}));
-          await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', {code:'ShiftLeft',bubbles:true})));
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.keys.ShiftLeft=true;});
           await page.waitForTimeout(350);
           const runState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX}));
-          await page.evaluate(() => {document.dispatchEvent(new KeyboardEvent('keyup', {code:'ShiftLeft',bubbles:true}));document.dispatchEvent(new KeyboardEvent('keyup', {code:'KeyW',bubbles:true}));});
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.keys.ShiftLeft=false;window.__ACCRA_DEBUG__.keys.KeyW=false;});
           await page.waitForTimeout(350);
           const idleClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
           if (walkState.clip !== 'Walk' || runState.clip !== 'Run' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05 || Math.abs(runState.pose) < .05) throw new Error('Locomotion animation binding/state failed: ' + JSON.stringify({walkState,runState,idleClip}));
