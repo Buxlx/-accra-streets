@@ -88,6 +88,9 @@ protected:
     UFUNCTION()
     void OnRep_Appearance();
 
+    UFUNCTION(Server, Reliable)
+    void ServerApplyVariant(FName VariantId, int32 Seed);
+
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     virtual void BeginPlay() override;
 
