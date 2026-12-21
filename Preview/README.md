@@ -29,3 +29,8 @@ Enterable buildings now have solid walls and doors, collision-blocked furniture,
 ## Scope
 
 This remains a browser prototype, not a photoreal Unreal build. The player is now a skinned, authored Blender character rather than a capsule/procedural primitive figure; the browser drives the 19-joint rig through lightweight Idle/Walk/Run locomotion states with smooth transitions and the character is not a photogrammetry scan. Architecture is hand-authored procedural geometry rather than scanned city assets. The smoke test verifies that the page boots, not that the art is photorealistic or that Unreal imports are production-ready. Generated FBX assets still need importing and material/lighting review inside Unreal. The generated FBX assets still need importing and material/lighting review inside Unreal.
+
+
+## Player avatar system
+
+The player system uses four distinct African character profiles generated from the Ara3D character library: Streetwear, Campus, Workshop and Football. Each exported avatar has a game-compatible humanoid rig, facial controls and authored idle/walk/run clips. The start screen lets players choose a preset or build a custom avatar with heritage, skin tone, hairstyle, body proportions, age, clothing, fabric pattern and colour controls. Custom avatars are generated at runtime; preset GLB/FBX assets are built in GitHub Actions for the browser preview and Unreal import.
