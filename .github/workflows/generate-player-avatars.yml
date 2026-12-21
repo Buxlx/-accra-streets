@@ -40,7 +40,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Exports/Characters Content/Characters Preview/assets
-          ARA="npx --yes ara3d@$ARA3D_VERSION"
           npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail high --animations idle,walk,run --formats fbx --out Exports/Characters/Streetwear-High
           npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail medium --animations idle,walk,run --formats glb --out Exports/Characters/Streetwear-Web
           npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/campus-woman.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Campus
@@ -94,6 +93,8 @@ jobs:
           git add Preview/assets/Accra_Player_*.glb Content/Characters/*.fbx
           if ! git diff --cached --quiet; then
             git commit -m "Add rigged Accra player avatar models"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
