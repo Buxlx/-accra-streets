@@ -258,6 +258,16 @@ jobs:
           await page.waitForTimeout(800);
           const boundFollow = await page.evaluate(() => ({ally:window.__ACCRA_DEBUG__.conqueredState()[0],player:window.__ACCRA_DEBUG__.physicsState()}));
           if(Math.hypot(boundFollow.ally.x-boundFollow.player.x,boundFollow.ally.z-boundFollow.player.z)>8) throw new Error('Conquered Mmoatia did not follow the player: '+JSON.stringify(boundFollow));
+          await page.keyboard.press('t');
+          const attackCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(attackCommand.stance!=='attack'||!attackCommand.target) throw new Error('T did not command bound spirits to focus a nearby hostile: '+JSON.stringify(attackCommand));
+          await page.keyboard.press('h');
+          const holdCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(holdCommand.stance!=='hold') throw new Error('H did not order companions to guard their position: '+JSON.stringify(holdCommand));
+          await page.keyboard.press('h');
+          const followCommand = await page.evaluate(() => window.__ACCRA_DEBUG__.companionCommandState());
+          if(followCommand.stance!=='follow') throw new Error('H did not recall companions to follow: '+JSON.stringify(followCommand));
+          console.log('PASS: conquered folklore responds to focus-fire, hold-position and follow commands');
           console.log('PASS: weakened Mmoatia can be conquered, becomes a persistent visible follower and joins companion AI');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
