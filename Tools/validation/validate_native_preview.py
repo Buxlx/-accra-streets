@@ -57,6 +57,8 @@ for feature in ("SetNightActive", "ReceiveSpiritStrike", "TryBind", "CompanionAt
 assert "SpawnActor<AAccraSpiritEssence>" in spirit_cpp, "Defeated spirits must release collectible essence"
 assert "OnComponentBeginOverlap.AddDynamic" in essence_cpp and "CollectSpiritEssence" in essence_cpp, "Essence must be collectible by player overlap"
 assert "ToggleDayNight" in world_h and "StreetGlows.Add" in world_cpp, "Native day/night lighting must switch street lamps"
+assert "BuildRain" in world_h and "ToggleRain" in world_h and "UpdateInstanceTransform" in world_cpp, "Native tropical rain must use moving pooled instances"
+assert "ToggleDistrictRain" in character_h and "EKeys::R" in character_cpp, "Native R key must toggle tropical rain"
 assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
 print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night and launcher are wired.")
 print("NOTE: this is static integrity validation; Unreal Engine compilation and in-editor playtest are still required.")
