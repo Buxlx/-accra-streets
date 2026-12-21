@@ -195,19 +195,19 @@ if os.path.isfile(district_glb):
     bpy.context.scene.world = coastal_world
     coastal_world.use_nodes = True
     coastal_world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.19, 0.28, 0.34, 1)
-    coastal_world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.46
+    coastal_world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.34
 
     sun_data = bpy.data.lights.new("L_Gameplay_Coastal_Sun", "SUN")
-    sun_data.energy = 2.0
+    sun_data.energy = 1.35
     sun_data.angle = math.radians(20)
     sun_obj = bpy.data.objects.new("L_Gameplay_Coastal_Sun", sun_data)
     bpy.context.collection.objects.link(sun_obj)
     sun_obj.rotation_euler = (math.radians(28), math.radians(-24), math.radians(-28))
 
     fill_data = bpy.data.lights.new("L_Gameplay_Street_Fill", "AREA")
-    fill_data.energy = 2800
+    fill_data.energy = 950
     fill_data.shape = "DISK"
-    fill_data.size = 16
+    fill_data.size = 20
     fill_obj = bpy.data.objects.new("L_Gameplay_Street_Fill", fill_data)
     bpy.context.collection.objects.link(fill_obj)
     fill_obj.location = (3, -30, 12)
