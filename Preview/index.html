@@ -782,7 +782,7 @@ for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glo
 
 // Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
 playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
-playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);
+playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);folkloreTerritory.alarm=Math.max(0,folkloreTerritory.alarm-dt);
 let nearestThreat=null,nearestDistance=Infinity;
 for(const c of folkloreCreatures){
  c.attackTimer=Math.max(0,c.attackTimer-dt);c.hitFlash=Math.max(0,c.hitFlash-dt);c.alertTimer=Math.max(0,(c.alertTimer||0)-dt);if(c.alertTimer<=0)c.alert=false;
