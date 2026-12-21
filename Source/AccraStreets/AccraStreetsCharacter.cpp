@@ -1,6 +1,7 @@
 #include "AccraStreetsCharacter.h"
 #include "AccraAvatarVariationComponent.h"
 #include "AccraFootstepSurfaceComponent.h"
+#include "AccraInteractionComponent.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -31,6 +32,7 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
 
     AvatarVariation = CreateDefaultSubobject<UAccraAvatarVariationComponent>(TEXT("AvatarVariation"));
     FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
+    Interaction = CreateDefaultSubobject<UAccraInteractionComponent>(TEXT("Interaction"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
@@ -86,6 +88,7 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AAccraStreetsCharacter::StopSprint);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCrouch);
     PlayerInputComponent->BindAction(TEXT("ToggleCamera"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCameraMode);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AAccraStreetsCharacter::TryInteract);
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
@@ -170,4 +173,12 @@ void AAccraStreetsCharacter::ToggleCameraMode()
     CameraBoom->SocketOffset = bIsFirstPerson
         ? FirstPersonOffset
         : FVector(0.0f, 65.0f, 65.0f);
+}
+
+void AAccraStreetsCharacter::TryInteract()
+{
+    if (Interaction)
+    {
+        Interaction->TryInteract();
+    }
 }
