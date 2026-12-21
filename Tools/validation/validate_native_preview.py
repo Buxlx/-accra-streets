@@ -41,6 +41,14 @@ assert "PlayerStart" in map_script and "save_current_level" in map_script, "Map 
 assert "/Game/Accra/Maps/L_AccraCoastalPreview" in config
 assert "Build.bat" in launcher and "UnrealEditor.exe" in launcher
 assert "not a packaged executable" in docs
+avatar_setup = read("Tools/unreal/create_native_preview_map.py")
+npc_h = read("Source/AccraStreets/AccraStreetNpcCharacter.h")
+npc_cpp = read("Source/AccraStreets/AccraStreetNpcCharacter.cpp")
+assert "FbxImportUI" in avatar_setup and "AssetImportTask" in avatar_setup, "Native setup must import the staged skeletal avatars"
+for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High"):
+    assert preset in avatar_setup and preset in character_cpp, f"Missing imported native avatar preset: {preset}"
+assert "SetCourierDropoff" in npc_h and "DeliverCourierParcel" in npc_cpp, "Native courier NPC must support parcel delivery"
+assert "AcceptCourierParcel" in npc_cpp and "DeliverCourierParcel" in character_cpp, "Native courier progression is not connected"
 for feature in ("AttackNearestSpirit", "BindNearestSpirit", "DodgeSpiritAttack", "CollectSpiritEssence", "ToggleDistrictLighting"):
     assert feature in character_h and f"AAccraStreetsCharacter::{feature}" in character_cpp, f"Missing native player feature: {feature}"
 for feature in ("SetNightActive", "ReceiveSpiritStrike", "TryBind", "CompanionAttackCooldown"):
