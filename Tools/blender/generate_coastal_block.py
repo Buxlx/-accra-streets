@@ -312,5 +312,5 @@ for obj in bpy.context.scene.objects:
     if obj.type in {'MESH','CURVE'}:
         obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Coastal_Block.glb"),export_format='GLB',use_selection=True,export_apply=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Coastal_Block.fbx"),use_selection=True,apply_scale_options='FBX_SCALE_ALL',bake_space_transform=False)
+bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Coastal_Block.fbx"),object_types={'MESH'},apply_scale_options='FBX_SCALE_ALL',bake_space_transform=False)
 print("Exported Accra_Coastal_Block.glb and .fbx to", OUT)
