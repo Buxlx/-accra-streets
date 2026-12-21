@@ -18,6 +18,7 @@ Use one canonical human skeleton family for compatible human presets. Robots, qu
 Blend 3–5 idle variants with deterministic per-NPC seeds and long cooldowns. Choose variants on state entry, never randomly every frame. Drive gait from speed, acceleration, turn rate, carried load and surface type. Give characters subtle stride-length, cadence, shoulder-sway and head-motion offsets. Use distance-based animation budgets: full updates nearby, reduced updates mid-distance, cheap poses far away.
 
 ## Runtime implementation committed
+- `AAccraStreetNpcCharacter` provides a reusable replicated NPC base with AI possession and configurable visual/animation setup.
 - `UAccraAvatarVariationComponent` supports configured skeletal-mesh/AnimBP style definitions, seeded material selection and weighted socket accessories.
 - Appearance selection is routed to the owning server and the selected variant ID/seed replicate to clients.
 - The player character exposes stamina fraction and sprint state for Animation Blueprints, and supports crouch as well as sprint.
