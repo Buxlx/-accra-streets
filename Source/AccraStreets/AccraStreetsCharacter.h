@@ -80,6 +80,24 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewTorso;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewHead;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewLeftArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewRightArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewLeftLeg;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Preview|Visual")
+    TObjectPtr<UStaticMeshComponent> PreviewRightLeg;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float WalkSpeed = 500.0f;
 
