@@ -9,6 +9,8 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/SkyLight.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -70,7 +72,7 @@ void AAccraStreetsPreviewWorld::AddSign(float X, float Y, float Z, const FString
     UTextRenderComponent* Label = NewObject<UTextRenderComponent>(this);
     Label->SetupAttachment(SceneRoot);
     Label->SetRelativeLocation(FVector(X, Y, Z));
-    Label->SetRelativeRotation(FRotator(0.0f, 0.0f, 90.0f));
+    Label->SetRelativeRotation(FRotator(0.0f, 90.0f, 0.0f));
     Label->SetText(FText::FromString(Text));
     Label->SetTextRenderColor(Color);
     Label->SetWorldSize(76.0f);
@@ -136,6 +138,15 @@ void AAccraStreetsPreviewWorld::AddStreetLight(float X, float Y)
     Lamp->SetRelativeLocation(FVector(X + 42.0f, Y, 510.0f));
     Lamp->SetRelativeScale3D(FVector(0.22f, 0.22f, 0.10f));
     Lamp->RegisterComponent();
+
+    APointLight* Glow = GetWorld()->SpawnActor<APointLight>(FVector(X + 42.0f, Y, 490.0f), FRotator::ZeroRotator);
+    if (Glow)
+    {
+        Glow->GetLightComponent()->SetIntensity(2800.0f);
+        Glow->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.68f, 0.38f));
+        Glow->GetLightComponent()->SetAttenuationRadius(1050.0f);
+        Glow->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+    }
 }
 
 void AAccraStreetsPreviewWorld::AddVehicle(float X, float Y, const FLinearColor& Paint)
@@ -204,6 +215,15 @@ void AAccraStreetsPreviewWorld::BuildLighting()
     {
         Sun->GetLightComponent()->SetIntensity(8.0f);
         Sun->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.82f, 0.66f));
+    }
+
+    ASkyLight* Ambient = World->SpawnActor<ASkyLight>();
+    if (Ambient)
+    {
+        Ambient->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        Ambient->GetLightComponent()->SetIntensity(1.1f);
+        Ambient->GetLightComponent()->SetLightColor(FLinearColor(0.64f, 0.72f, 0.78f));
+        Ambient->GetLightComponent()->RecaptureSky();
     }
 
     AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>();
