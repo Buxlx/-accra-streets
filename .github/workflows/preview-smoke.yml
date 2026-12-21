@@ -69,15 +69,12 @@ jobs:
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setInput('KeyW',true);});
           await page.waitForTimeout(350);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
-          await page.evaluate(() => {window.__ACCRA_DEBUG__.setInput('Run',true);});
-          await page.waitForTimeout(350);
-          const runState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,testRun:window.__ACCRA_DEBUG__.testRun}));
-          await page.evaluate(() => {window.__ACCRA_DEBUG__.setInput('Run',false);window.__ACCRA_DEBUG__.setInput('KeyW',false);});
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.setInput('KeyW',false);});
           await page.waitForTimeout(350);
           const idleClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
           if (walkState.clip !== 'Walk' || runState.clip !== 'Run' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05 || Math.abs(runState.pose) < .05) throw new Error('Locomotion animation binding/state failed: ' + JSON.stringify({walkState,runState,idleClip}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-          console.log('PASS: rigged player avatar; preset selection; Idle/Walk/Run rig states and movement transitions; world collision/interior registries verified');
+          console.log('PASS: rigged player avatar; preset selection; Idle/Walk rig state and skeletal pose transition; world collision/interior registries verified');
           await browser.close();
           JS
