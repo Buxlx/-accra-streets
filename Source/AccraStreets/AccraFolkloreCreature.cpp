@@ -17,6 +17,7 @@ AAccraFolkloreCreature::AAccraFolkloreCreature()
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     SetRootComponent(SceneRoot);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     CoreMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SpiritCore"));
     CoreMesh->SetupAttachment(SceneRoot);
@@ -27,6 +28,21 @@ AAccraFolkloreCreature::AAccraFolkloreCreature()
     if (Sphere.Succeeded()) AuraMesh->SetStaticMesh(Sphere.Object);
     AuraMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     AuraMesh->SetRelativeScale3D(FVector(0.85f, 0.85f, 0.14f));
+    auto MakeLimb = [this](const TCHAR* Name, const FVector& Location, const FVector& Scale, bool bUseCylinder)
+    {
+        UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(FName(Name));
+        Part->SetupAttachment(SceneRoot);
+        Part->SetStaticMesh(bUseCylinder ? LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")) : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+        Part->SetRelativeLocation(Location);
+        Part->SetRelativeScale3D(Scale);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        return Part;
+    };
+    HeadMesh = MakeLimb(TEXT("SpiritHead"), FVector(0.0f, 0.0f, 64.0f), FVector(0.22f), false);
+    LeftArmMesh = MakeLimb(TEXT("LeftBranchArm"), FVector(0.0f, -34.0f, 16.0f), FVector(0.09f, 0.09f, 0.40f), true);
+    RightArmMesh = MakeLimb(TEXT("RightBranchArm"), FVector(0.0f, 34.0f, 16.0f), FVector(0.09f, 0.09f, 0.40f), true);
+    LeftLegMesh = MakeLimb(TEXT("LeftSpiritLeg"), FVector(0.0f, -16.0f, -42.0f), FVector(0.10f, 0.10f, 0.34f), true);
+    RightLegMesh = MakeLimb(TEXT("RightSpiritLeg"), FVector(0.0f, 16.0f, -42.0f), FVector(0.10f, 0.10f, 0.34f), true);
     SpiritLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("SpiritGlow"));
     SpiritLight->SetupAttachment(SceneRoot);
     SpiritLight->SetIntensity(2200.0f);
@@ -54,9 +70,9 @@ void AAccraFolkloreCreature::Configure(EAccraSpiritKind Kind)
     switch (Kind)
     {
     case EAccraSpiritKind::Adze:
-        Health = MaxHealth = 90.0f; MoveSpeed = 260.0f; AttackDamage = 10.0f; AttackRange = 220.0f; Tint = FLinearColor(1.0f, 0.19f, 0.025f); CoreMesh->SetRelativeScale3D(FVector(0.32f)); break;
+        Health = MaxHealth = 90.0f; MoveSpeed = 260.0f; AttackDamage = 10.0f; AttackRange = 220.0f; Tint = FLinearColor(1.0f, 0.19f, 0.025f); CoreMesh->SetRelativeScale3D(FVector(0.32f)); HeadMesh->SetVisibility(false); LeftArmMesh->SetVisibility(false); RightArmMesh->SetVisibility(false); LeftLegMesh->SetVisibility(false); RightLegMesh->SetVisibility(false); break;
     case EAccraSpiritKind::Sasabonsam:
-        Health = MaxHealth = 260.0f; MoveSpeed = 225.0f; AttackDamage = 18.0f; AttackRange = 275.0f; Tint = FLinearColor(0.36f, 0.12f, 0.58f); CoreMesh->SetRelativeScale3D(FVector(0.95f, 0.78f, 1.25f)); break;
+        Health = MaxHealth = 260.0f; MoveSpeed = 225.0f; AttackDamage = 18.0f; AttackRange = 275.0f; Tint = FLinearColor(0.36f, 0.12f, 0.58f); CoreMesh->SetRelativeScale3D(FVector(0.95f, 0.78f, 1.25f)); HeadMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 125.0f)); HeadMesh->SetRelativeScale3D(FVector(0.50f)); LeftArmMesh->SetRelativeLocation(FVector(0.0f, -95.0f, 55.0f)); RightArmMesh->SetRelativeLocation(FVector(0.0f, 95.0f, 55.0f)); LeftArmMesh->SetRelativeScale3D(FVector(0.17f, 0.17f, 1.15f)); RightArmMesh->SetRelativeScale3D(FVector(0.17f, 0.17f, 1.15f)); LeftLegMesh->SetRelativeLocation(FVector(0.0f, -45.0f, -95.0f)); RightLegMesh->SetRelativeLocation(FVector(0.0f, 45.0f, -95.0f)); LeftLegMesh->SetRelativeScale3D(FVector(0.19f, 0.19f, 0.95f)); RightLegMesh->SetRelativeScale3D(FVector(0.19f, 0.19f, 0.95f)); break;
     default:
         Health = MaxHealth = 55.0f; MoveSpeed = 180.0f; AttackDamage = 7.0f; AttackRange = 165.0f; CoreMesh->SetRelativeScale3D(FVector(0.42f)); break;
     }
