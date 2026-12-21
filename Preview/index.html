@@ -445,7 +445,7 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
  const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
  const offset=third?new THREE.Vector3(Math.sin(yaw)*4.25+.42,1.62,Math.cos(yaw)*4.25):new THREE.Vector3(0,0,0);
  camera.position.lerp(target.clone().add(offset),1-Math.pow(.0008,dt));
- const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel&&!showcaseMixer)showcaseModel.rotation.y+=dt*.12;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
+ const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcaseModel.rotation.y+=dt*.12;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
