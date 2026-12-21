@@ -368,6 +368,23 @@ for(let x=-60;x<60;x+=30)cable(x,-13,x+30,-13,10.3);
 // Ghanaian folklore encounters: designed as respectful, uncanny sightings, not combat enemies.
 const folkloreCreatures=[];
 const fireflySwarm=[];
+let playerCombat={health:100,maxHealth:100,xp:0,stamina:100,attackCooldown:0,invulnerable:0,defeated:0};
+const combatHud=document.createElement('div');
+combatHud.id='combat-hud';
+combatHud.innerHTML='<div class="combat-title">NIGHTFALL SURVIVAL</div><div class="combat-row"><span>HEALTH</span><div class="combat-track"><i id="combat-health"></i></div><b id="combat-health-text">100</b></div><div class="combat-row"><span>STAMINA</span><div class="combat-track"><i id="combat-stamina"></i></div><b id="combat-stamina-text">100</b></div><div id="combat-target">No hostile presence nearby</div><div id="combat-hint">F — strike · Q — dodge</div>';
+Object.assign(combatHud.style,{position:'fixed',left:'22px',bottom:'22px',width:'260px',padding:'13px 15px',background:'linear-gradient(135deg,rgba(9,15,18,.94),rgba(29,20,17,.88))',border:'1px solid rgba(225,173,104,.55)',borderRadius:'8px',color:'#f5e8d3',font:'12px/1.45 Arial,sans-serif',letterSpacing:'.06em',zIndex:'20',display:'none',boxShadow:'0 8px 30px #0008'});
+document.body.appendChild(combatHud);
+const combatStyle=document.createElement('style');combatStyle.textContent='#combat-hud .combat-title{font-weight:800;letter-spacing:.16em;color:#e6b978;margin-bottom:9px}#combat-hud .combat-row{display:grid;grid-template-columns:55px 1fr 28px;gap:8px;align-items:center;margin:5px 0;font-size:10px}#combat-hud .combat-track{height:7px;background:#392f2a;border-radius:8px;overflow:hidden}#combat-hud .combat-track i{display:block;height:100%;width:100%;background:#c65b48;transition:width .12s}#combat-hud .combat-row:nth-child(3) .combat-track i{background:#d6a44e}#combat-target{margin-top:9px;color:#f4c98a;font-weight:700}#combat-hint{margin-top:5px;color:#c4b7a5;font-size:10px}';document.head.appendChild(combatStyle);
+const lootDrops=[];
+function refreshCombatHud(target='No hostile presence nearby'){
+ combatHud.style.display=nightMode?'block':'none';
+ const h=document.getElementById('combat-health'),st=document.getElementById('combat-stamina');
+ if(h)h.style.width=(playerCombat.health/playerCombat.maxHealth*100)+'%';
+ if(st)st.style.width=playerCombat.stamina+'%';
+ const ht=document.getElementById('combat-health-text'),stt=document.getElementById('combat-stamina-text');
+ if(ht)ht.textContent=Math.ceil(playerCombat.health);if(stt)stt.textContent=Math.ceil(playerCombat.stamina);
+ const t=document.getElementById('combat-target');if(t)t.textContent=target;
+}
 const creatureMat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const spiritSkin=creatureMat(0x9a8061),spiritCloth=creatureMat(0x242b25),spiritGold=creatureMat(0xc79b55,.42,.25);
 function addMmoatia(x,z,index){
@@ -381,7 +398,7 @@ function addMmoatia(x,z,index){
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.2,4,8),skin);arm.position.set(side*.2,.4,0);arm.rotation.z=side*.6;g.add(arm);
  }
  g.position.set(x,0,z);g.scale.setScalar(.72);g.visible=false;scene.add(g);
- folkloreCreatures.push({kind:'Mmoatia',mesh:g,homeX:x,homeZ:z,phase:index*2.1,seed:index,alert:false});
+ folkloreCreatures.push({kind:'Mmoatia',mesh:g,homeX:x,homeZ:z,phase:index*2.1,seed:index,alert:false,hp:55,maxHp:55,attack:7,range:1.65,speed:1.8,alive:true,attackTimer:0,hitFlash:0});
 }
 [[-48,8.8],[-20,13.5],[36,8.8],[55,-10.5]].forEach((p,i)=>addMmoatia(p[0],p[1],i));
 function addSasabonsam(){
@@ -399,11 +416,17 @@ function addSasabonsam(){
  const legs=[];
  for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.8,6,10),hide);leg.position.set(side*.22,.78,0);leg.rotation.z=side*.12;g.add(leg);legs.push(leg);const hook=new THREE.Mesh(new THREE.TorusGeometry(.13,.045,6,12,Math.PI*1.5),iron);hook.position.set(side*.22,.23,.08);hook.rotation.x=Math.PI/2;g.add(hook);}
  g.position.set(36,5.8,11);g.scale.setScalar(1.18);g.visible=false;scene.add(g);
- folkloreCreatures.push({kind:'Sasabonsam',mesh:g,homeX:36,homeZ:11,phase:0,legs});
+ folkloreCreatures.push({kind:'Sasabonsam',mesh:g,homeX:36,homeZ:11,phase:0,legs,hp:260,maxHp:260,attack:18,range:2.7,speed:2.25,alive:true,attackTimer:0,hitFlash:0,groundY:0});
 }
 addSasabonsam();
 // Adze: firefly-like lights, drifting in a loose, intelligent cloud after dusk.
 const adzeGlow=new THREE.PointLight(0xff8a3d,0,12,2);scene.add(adzeGlow);
+const adzeCore=new THREE.Group();
+const adzeOrb=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,2),new THREE.MeshStandardMaterial({color:0xffa34d,emissive:0xff5b19,emissiveIntensity:2.5,roughness:.25}));
+adzeCore.add(adzeOrb);
+for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.12,.018,6,32),new THREE.MeshBasicMaterial({color:0xffb85d,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*1.1,0);adzeCore.add(ring);}
+adzeCore.visible=false;scene.add(adzeCore);
+folkloreCreatures.push({kind:'Adze',mesh:adzeCore,homeX:0,homeZ:0,phase:1.4,hp:90,maxHp:90,attack:10,range:2.0,speed:2.6,alive:true,attackTimer:0,hitFlash:0});
 for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3});}
 // palms
 for(const [x,z] of [[-48,11],[-20,12],[36,11],[56,-12]]){cyl(x,3,z,.28,.42,6,mat(0x73533b));for(let k=0;k<8;k++){const a=k*Math.PI/4;const f=new THREE.Mesh(new THREE.ConeGeometry(.32,5,5),k%2?leaf:leaf2);f.position.set(x+Math.cos(a)*1.8,6.2+Math.sin(a)*.5,z+Math.sin(a)*1.8);f.rotation.z=-Math.cos(a)*.7;f.rotation.x=Math.sin(a)*.7;scene.add(f)}}
@@ -440,9 +463,14 @@ document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.00
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!keys.Space)jumpBuffer=.14;keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyN'){nightMode=!nightMode;say(nightMode?'Night falls over the district':'Daylight returns to the coast')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){
  const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.25);
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
- if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.z+1.15);say('Back outside on the street.')}}else{const spirit=folkloreCreatures.find(c=>c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.find(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(spirit?.kind==='Mmoatia')say('Aboatia: a sharp whistle answers from the trees. The little forest spirit leaves a medicinal herb behind.');else if(spirit?.kind==='Sasabonsam')say('Sasabonsam watches from the canopy. The forest guardian does not descend.');else if(spirit)say('A strange firefly circles you, then vanishes into the dark.');else if(item)say(item.label);else if(busDist<8)say('Trotro stop — route board coming soon.');else say('No door or usable object nearby.');}
+ if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.z+1.15);say('Back outside on the street.')}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.find(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(loot){playerCombat.health=Math.min(100,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +12 health, +35 stamina.')}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(item)say(item.label);else if(busDist<8)say('Trotro stop — route board coming soon.');else say('No door or usable object nearby.');}
  }});
 
+document.addEventListener('keydown',e=>{
+ if(e.repeat)return;
+ if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');}}}else if(target)say('Too far away to strike.');}
+ if(e.code==='KeyQ'&&nightMode&&playerCombat.stamina>=18){playerCombat.stamina-=18;const dx=Math.sin(yaw)*-1,dz=Math.cos(yaw)*-1;resolvePlayerMotion(dx*2.1,dz*2.1);playerCombat.invulnerable=.42;say('Dodge!');}
+});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 // Collision geometry: solid wall segments, props and traffic are physical obstacles.
 for(let i=0;i<13;i++){
@@ -476,7 +504,7 @@ function blockedAt(x,z){
   return dx*dx+dz*dz<r*r;
  });
 }
-window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;const next=playerActions[name]||null;if(next){if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.08);next.reset().fadeIn(.08).play();activePlayerAction=next;activePlayerAnim=name;}}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),trafficState:()=>traffic.map(t=>({x:t.mesh.position.x,z:t.z,speed:t.speed,wheels:t.wheels.length,rotation:t.mesh.rotation.y})),pedestrianState:()=>pedestrians.map(p=>({x:p.mesh.position.x,z:p.mesh.position.z,heading:p.heading,reacting:!!p.reacting})),nightState:()=>({enabled:nightMode,lamps:streetLamps.length,active:streetLamps.filter(l=>l.glow.intensity>0).length}),folkloreState:()=>({visible:folkloreCreatures.filter(c=>c.mesh.visible).length,types:folkloreCreatures.map(c=>({kind:c.kind,visible:c.mesh.visible,x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z})),adzeLights:fireflySwarm.filter(f=>f.mesh.material.opacity>.1).length}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;const next=playerActions[name]||null;if(next){if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.08);next.reset().fadeIn(.08).play();activePlayerAction=next;activePlayerAnim=name;}}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),trafficState:()=>traffic.map(t=>({x:t.mesh.position.x,z:t.z,speed:t.speed,wheels:t.wheels.length,rotation:t.mesh.rotation.y})),pedestrianState:()=>pedestrians.map(p=>({x:p.mesh.position.x,z:p.mesh.position.z,heading:p.heading,reacting:!!p.reacting})),nightState:()=>({enabled:nightMode,lamps:streetLamps.length,active:streetLamps.filter(l=>l.glow.intensity>0).length}),folkloreState:()=>({visible:folkloreCreatures.filter(c=>c.mesh.visible).length,types:folkloreCreatures.map(c=>({kind:c.kind,visible:c.mesh.visible,alive:c.alive,hp:c.hp,maxHp:c.maxHp,x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z})),adzeLights:fireflySwarm.filter(f=>f.mesh.material.opacity>.1).length,player:{health:playerCombat.health,stamina:playerCombat.stamina,xp:playerCombat.xp,defeated:playerCombat.defeated},loot:lootDrops.length}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  // Resolve axes independently so the player slides along walls instead of sticking on corners.
  const nx=player.position.x+dx;if(!blockedAt(nx,player.position.z))player.position.x=nx;else horizontalVelocity.x=0;
@@ -490,6 +518,37 @@ sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-M
 const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
 for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
 
+// Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
+playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
+playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);
+let nearestThreat=null,nearestDistance=Infinity;
+for(const c of folkloreCreatures){
+ c.attackTimer=Math.max(0,c.attackTimer-dt);c.hitFlash=Math.max(0,c.hitFlash-dt);
+ if(!c.alive)continue;
+ if(c.kind==='Adze'){
+  const a=clock.elapsedTime*.55+c.phase;
+  c.mesh.position.set(c.homeX+Math.cos(a)*2.3,2.2+Math.sin(a*1.8)*.55,c.homeZ+Math.sin(a)*2.3);
+  c.mesh.visible=nightMode&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<20;
+ }else if(c.kind==='Sasabonsam'){
+  const dist=Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z);
+  c.mesh.visible=nightMode&&dist<25;
+  if(c.mesh.visible){const targetX=player.position.x+(player.position.x-c.mesh.position.x)*.06,targetZ=player.position.z+(player.position.z-c.mesh.position.z)*.06;c.mesh.position.x=THREE.MathUtils.damp(c.mesh.position.x,targetX,c.speed,dt);c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,targetZ,c.speed,dt);c.mesh.position.y=THREE.MathUtils.damp(c.mesh.position.y,dist<13?1.5:5.8,1.1,dt);c.mesh.rotation.y=Math.atan2(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z);}
+ }else{
+  const dist=Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z);
+  c.mesh.visible=nightMode&&dist<22;
+  if(c.mesh.visible&&dist<13){const dx=player.position.x-c.mesh.position.x,dz=player.position.z-c.mesh.position.z,len=Math.max(.001,Math.hypot(dx,dz));c.mesh.position.x+=dx/len*c.speed*dt;c.mesh.position.z+=dz/len*c.speed*dt;}
+ }
+ if(!nightMode){c.mesh.visible=false;continue;}
+ const dx=player.position.x-c.mesh.position.x,dz=player.position.z-c.mesh.position.z,dist=Math.hypot(dx,dz);
+ if(dist<nearestDistance&&c.mesh.visible){nearestDistance=dist;nearestThreat=c;}
+ if(c.mesh.visible&&dist<c.range&&c.attackTimer<=0){
+  c.attackTimer=c.kind==='Sasabonsam'?1.55:1.2;
+  if(playerCombat.invulnerable<=0){playerCombat.health=Math.max(0,playerCombat.health-c.attack);playerCombat.invulnerable=.55;horizontalVelocity.x+=-dx/(dist||1)*2.2;horizontalVelocity.y+=-dz/(dist||1)*2.2;say(c.kind+' hits you for '+c.attack+'.');if(playerCombat.health<=0){playerCombat.health=55;player.position.set(-4,0,3);horizontalVelocity.set(0,0);say('You were overwhelmed. You recover at the safe street with half health.');}}
+ }
+ if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0x7b2516)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.material.userData.combatGlow)o.material.emissive.setHex(o.material.userData.combatGlow)});
+}
+for(const drop of lootDrops){drop.mesh.rotation.y+=dt*1.8;drop.mesh.position.y=.48+Math.sin(clock.elapsedTime*2+drop.x)*.12;}
+refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby');
 // Supernatural sightings are nocturnal and rare; they emerge from the district's trees and shadowed lanes.
 const creatureNight=nightMode?1:0;
 for(const c of folkloreCreatures){
