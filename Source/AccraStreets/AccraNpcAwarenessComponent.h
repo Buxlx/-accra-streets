@@ -34,8 +34,20 @@ struct FAccraNpcStimulusRule
     float CooldownSeconds = 5.0f;
 };
 
+USTRUCT(BlueprintType)
+struct FAccraNpcReactionState
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category="Reaction")
+    FName ReactionId = NAME_None;
+
+    UPROPERTY(BlueprintReadOnly, Category="Reaction")
+    FVector FocusLocation = FVector::ZeroVector;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FAccraNpcReactionChanged, FName, ReactionId, AActor*, StimulusInstigator);
+    FAccraNpcReactionChanged, FName, ReactionId, FVector, FocusLocation);
 
 UCLASS(ClassGroup=(AccraStreets), meta=(BlueprintSpawnableComponent))
 class ACCRASTREETS_API UAccraNpcAwarenessComponent : public UActorComponent
@@ -49,7 +61,7 @@ public:
     bool ReportStimulus(FName StimulusId, AActor* InstigatorActor);
 
     UFUNCTION(BlueprintPure, Category="Accra Streets|NPC Awareness")
-    FName GetActiveReactionId() const { return ActiveReactionId; }
+    FName GetActiveReactionId() const { return ActiveReactionState.ReactionId; }
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|NPC Awareness")
     TArray<FAccraNpcStimulusRule> StimulusRules;
@@ -61,14 +73,11 @@ public:
     FAccraNpcReactionChanged OnReactionEnded;
 
 protected:
-    UPROPERTY(ReplicatedUsing=OnRep_ActiveReaction, VisibleInstanceOnly, BlueprintReadOnly, Category="Accra Streets|NPC Awareness")
-    FName ActiveReactionId = NAME_None;
-
-    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Accra Streets|NPC Awareness")
-    TObjectPtr<AActor> ActiveStimulusInstigator = nullptr;
+    UPROPERTY(ReplicatedUsing=OnRep_ActiveReactionState, VisibleInstanceOnly, BlueprintReadOnly, Category="Accra Streets|NPC Awareness")
+    FAccraNpcReactionState ActiveReactionState;
 
     UFUNCTION()
-    void OnRep_ActiveReaction(FName PreviousReactionId);
+    void OnRep_ActiveReactionState(FAccraNpcReactionState PreviousState);
 
     UFUNCTION()
     void HandleReactionExpired();
