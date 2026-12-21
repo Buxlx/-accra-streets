@@ -15,6 +15,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/Controller.h"
@@ -54,6 +55,21 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
 
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> StreetwearMesh(TEXT("/Game/Accra/Characters/Accra_Player_Streetwear_High.Accra_Player_Streetwear_High"));
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> CampusMesh(TEXT("/Game/Accra/Characters/Accra_Player_Campus_High.Accra_Player_Campus_High"));
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> WorkshopMesh(TEXT("/Game/Accra/Characters/Accra_Player_Workshop_High.Accra_Player_Workshop_High"));
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> FootballMesh(TEXT("/Game/Accra/Characters/Accra_Player_Football_High.Accra_Player_Football_High"));
+    PreviewAvatarMeshes.SetNum(4);
+    PreviewAvatarMeshes[0] = StreetwearMesh.Succeeded() ? StreetwearMesh.Object : nullptr;
+    PreviewAvatarMeshes[1] = CampusMesh.Succeeded() ? CampusMesh.Object : nullptr;
+    PreviewAvatarMeshes[2] = WorkshopMesh.Succeeded() ? WorkshopMesh.Object : nullptr;
+    PreviewAvatarMeshes[3] = FootballMesh.Succeeded() ? FootballMesh.Object : nullptr;
+    if (PreviewAvatarMeshes[0])
+    {
+        GetMesh()->SetSkeletalMesh(PreviewAvatarMeshes[0]);
+        GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -92.0f));
+    }
+
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -85,6 +101,7 @@ void AAccraStreetsCharacter::BeginPlay()
     Super::BeginPlay();
     CurrentStamina = MaxStamina;
     CurrentHealth = MaxHealth;
+    if (PreviewAvatarMeshes.IsValidIndex(0) && PreviewAvatarMeshes[0]) SetNativeAvatarPreset(0);
     auto TintPart = [this](UStaticMeshComponent* Part, const FLinearColor& Tint)
     {
         if (!Part || !PreviewBodyMaterial) return;
@@ -158,6 +175,10 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &AAccraStreetsCharacter::BindNearestSpirit);
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AAccraStreetsCharacter::DodgeSpiritAttack);
     PlayerInputComponent->BindKey(EKeys::N, IE_Pressed, this, &AAccraStreetsCharacter::ToggleDistrictLighting);
+    PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 0);
+    PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 1);
+    PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 2);
+    PlayerInputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 3);
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
@@ -239,6 +260,23 @@ void AAccraStreetsCharacter::AwardFolkloreDefeat(int32 XP)
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.4f, FColor::Green, FString::Printf(TEXT("+%d XP · %d spirits conquered"), XP, DefeatedSpirits));
 }
 
+
+void AAccraStreetsCharacter::SetNativeAvatarPreset(int32 PresetIndex)
+{
+    if (!PreviewAvatarMeshes.IsValidIndex(PresetIndex) || !PreviewAvatarMeshes[PresetIndex])
+    {
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.8f, FColor::Silver, TEXT("Avatar preset not imported yet. Run the native preview setup script."));
+        return;
+    }
+    PreviewAvatarIndex = PresetIndex;
+    GetMesh()->SetSkeletalMesh(PreviewAvatarMeshes[PresetIndex]);
+    GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -92.0f));
+    PreviewTorso->SetHiddenInGame(true); PreviewHead->SetHiddenInGame(true);
+    PreviewLeftArm->SetHiddenInGame(true); PreviewRightArm->SetHiddenInGame(true);
+    PreviewLeftLeg->SetHiddenInGame(true); PreviewRightLeg->SetHiddenInGame(true);
+    static const TCHAR* Names[] = { TEXT("Streetwear"), TEXT("Campus"), TEXT("Workshop"), TEXT("Football") };
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("AVATAR · %s"), Names[PresetIndex]));
+}
 void AAccraStreetsCharacter::ToggleDistrictLighting()
 {
     for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleDayNight(); break; }
