@@ -122,7 +122,7 @@ area("Large soft key",(3,-5,4),520,4,(1,.78,.60),(0,0,1))
 area("Cool fill",(-3,-3,2.5),300,3,(.55,.75,1),(0,0,1))
 area("Hair rim",(1,2,3.5),650,2,(1,.55,.28),(0,0,1.4))
 bpy.ops.object.camera_add(location=(3,-6,2.2));cam=bpy.context.object;cam.rotation_euler=(Vector((0,0,1.08))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.lens=52
-scene=bpy.context.scene;scene.camera=cam;scene.render.engine='CYCLES';scene.cycles.samples=32
+scene=bpy.context.scene;scene.camera=cam;scene.render.engine='CYCLES';scene.cycles.samples=32;scene.cycles.use_denoising=False
 scene.render.resolution_x=900;scene.render.resolution_y=1100;scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'
 # floor
