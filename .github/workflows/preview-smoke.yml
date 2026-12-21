@@ -97,5 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: accra-player-browser-shot
-          path: /tmp/accra-player-preview.png
+          path: |
+            /tmp/accra-player-preview.png
+            /tmp/accra-player-custom.png
           if-no-files-found: ignore
