@@ -145,9 +145,14 @@ bone("root",(0,0,.05),(0,0,.25));bone("pelvis",(0,0,.95),(0,0,1.15),"root")
 bone("spine_01",(0,0,1.15),(0,0,1.42),"pelvis");bone("spine_02",(0,0,1.42),(0,0,1.65),"spine_01")
 bone("neck",(0,0,1.65),(0,0,1.82),"spine_02");bone("head",(0,0,1.82),(0,0,2.16),"neck")
 for s,n in ((-1,"L"),(1,"R")):
- bone("upperarm_"+n,(s*.25,0,1.59),(s*.43,0,1.27),"spine_02")
+ bone("clavicle_"+n,(s*.08,0,1.62),(s*.29,0,1.59),"spine_02")
+ bone("upperarm_"+n,(s*.29,0,1.59),(s*.43,0,1.27),"clavicle_"+n)
  bone("lowerarm_"+n,(s*.43,0,1.27),(s*.46,0,1.02),"upperarm_"+n)
  bone("hand_"+n,(s*.46,0,1.02),(s*.46,0,.90),"lowerarm_"+n)
+ # Five metacarpal/finger chains per hand for expressive gestures and grip animation.
+ for finger in range(5):
+  fx=s*(.405+finger*.027)
+  bone("finger_"+n+"_"+str(finger),(fx,-.045,.96),(fx,-.055,.88),"hand_"+n)
  bone("thigh_"+n,(s*.11,0,1.03),(s*.13,0,.57),"pelvis")
  bone("calf_"+n,(s*.13,0,.57),(s*.14,0,.14),"thigh_"+n)
  bone("foot_"+n,(s*.14,0,.14),(s*.14,-.16,.10),"calf_"+n)
