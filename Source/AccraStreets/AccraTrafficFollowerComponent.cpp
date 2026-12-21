@@ -3,6 +3,8 @@
 #include "Components/SplineComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Net/UnrealNetwork.h"
+#include "CollisionShape.h"
 
 UAccraTrafficFollowerComponent::UAccraTrafficFollowerComponent()
 {
@@ -68,8 +70,11 @@ float UAccraTrafficFollowerComponent::ProbeObstacleSpeedScale() const
 
     FCollisionQueryParams Params(SCENE_QUERY_STAT(AccraTrafficObstacleProbe), true, Owner);
     FHitResult Hit;
-    const bool bBlocked = World->SweepSingleByChannel(
-        Hit, Start, End, FQuat::Identity, ECC_Pawn,
+    FCollisionObjectQueryParams ObjectTypes;
+    ObjectTypes.AddObjectTypesToQuery(ECC_Pawn);
+    ObjectTypes.AddObjectTypesToQuery(ECC_WorldDynamic);
+    const bool bBlocked = World->SweepSingleByObjectType(
+        Hit, Start, End, FQuat::Identity, ObjectTypes,
         FCollisionShape::MakeSphere(ObstacleProbeRadius), Params);
 
     if (!bBlocked) return 1.0f;
@@ -138,4 +143,10 @@ void UAccraTrafficFollowerComponent::AdvanceAlongRoute(float DeltaSeconds)
     {
         CurrentSpeedCmPerSecond = 0.0f;
     }
+}
+
+void UAccraTrafficFollowerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UAccraTrafficFollowerComponent, CurrentSpeedCmPerSecond);
 }
