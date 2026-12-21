@@ -313,6 +313,17 @@ jobs:
           const savedBond = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').companionBonds||{});
           if(!Object.values(savedBond).some(b=>b.xp>=15&&b.kills>=1)) throw new Error('Companion bond experience and kill record did not persist: '+JSON.stringify(savedBond));
           console.log('PASS: spirit companion gains persistent bond XP and kill progression');
+          await page.evaluate(() => {window.__ACCRA_DEBUG__.setSpiritEssence(3);window.__ACCRA_DEBUG__.setPlayerPosition(65.45,30);});
+          await page.keyboard.press('e');
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(69,38));
+          await page.keyboard.press('e');
+          const shrineBond = await page.evaluate(() => ({essence:window.__ACCRA_DEBUG__.neighbourhoodState().spiritEssence,bond:window.__ACCRA_DEBUG__.companionCommandState().alliesState[0].bond}));
+          if(shrineBond.essence!==0||shrineBond.bond.xp<30||shrineBond.bond.level!==2) throw new Error('Shrine did not consume 3 essence and deepen the bound spirit to rank 2: '+JSON.stringify(shrineBond));
+          await page.keyboard.press('j');
+          const rankedJournal = await page.locator('#accra-journal').textContent();
+          if(!rankedJournal?.includes('RANK 2')) throw new Error('Player journal did not display the upgraded spirit bond rank: '+rankedJournal);
+          await page.keyboard.press('Escape');
+          console.log('PASS: shrine consumes 3 essence to upgrade a companion bond, persists rank 2 and displays it in the journal');
           console.log('PASS: weakened Mmoatia can be conquered, becomes a persistent visible follower and joins companion AI');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
