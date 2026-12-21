@@ -41,6 +41,6 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | Q | Dodge with brief invulnerability |
 | N | Toggle day/night (folklore encounters activate at night) |
 | 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
-|  |  |
+
 
 Native gameplay now includes a courier pickup and trotro-stop delivery loop, player cash/XP, night-gated folklore encounters, strike/dodge/bind combat, following spirit allies and collectible essence. The browser still has deeper mission chains, persistent relationship memory, territory reactions, bounty contracts and companion bond ranks that are not yet fully ported to Unreal.
