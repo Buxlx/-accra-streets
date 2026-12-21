@@ -173,41 +173,35 @@ function makeHuman(skin,cloth,variant=0){
 const fallbackPedestrians=[];
 for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i%clothMats.length],i);npc.position.set(-52+i*12,0,i%2?10.1:-10.2);scene.add(npc);fallbackPedestrians.push(npc);pedestrians.push({mesh:npc,phase:i*.9,baseZ:npc.position.z,dir:i%2?1:-1})}
 const characterLoader=new GLTFLoader();
-characterLoader.load('./assets/Accra_Vendor_Amani.glb',gltf=>{
- const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
- // The controllable character uses the same authored, rigged production mesh as the NPCs — never the capsule fallback.
- const hero=cloneSkinned(source);hero.name='Player_Avatar';heroAvatarMesh=hero;
- const look=avatarLooks[selectedAvatarPreset];const heroSkin=look.skin,heroCloth=look.cloth;
- hero.traverse(o=>{if(!o.isMesh||!o.material)return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
-  const mats=Array.isArray(o.material)?o.material:[o.material];
-  for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;
-   if(n.includes('skin -'))m.color.setHex(heroSkin);
-   else if(n.includes('skin highlights'))m.color.setHex(new THREE.Color(heroSkin).multiplyScalar(1.22));
-   else if(n.includes('cloth - indigo'))m.color.setHex(heroCloth);
-   else if(n.includes('trousers'))m.color.setHex(look.trousers);
-  }
- });
- hero.position.set(-4,0,3);hero.scale.setScalar(1.0);hero.rotation.y=Math.PI;
- scene.add(hero);player.visible=false;player.add(hero);hero.position.set(0,0,0);
+let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false;
+function installCharacter(gltf,assetName){
+ const source=gltf.scene;
+ source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+ const hero=cloneSkinned(source);hero.name='Player_Avatar';heroAvatarMesh=hero;hero.rotation.y=Math.PI;
+ // Keep the source PBR textures intact: the high-detail model has a baked 4K material atlas.
+ hero.position.set(0,0,0);hero.scale.setScalar(1);player.add(hero);player.visible=false;
  playerRigBones={};hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
- playerAnimationClips=['Idle','Walk','Run'];
- playerAvatarReady=true;if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;}
- for(let i=0;i<9;i++){const model=cloneSkinned(source);
- // Re-materialise each clone so NPC clothing and skin variants never mutate the shared source.
- const skinVariants=[0x754b37,0x9b674b,0x593c30,0xb47d5d,0x8c5941,0x694331];
- const clothVariants=[0x245b56,0x8b4f3d,0x465c78,0x9a713d,0x526d4c,0x77475d];
- model.traverse(o=>{if(!o.isMesh||!o.material)return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
-  const mats=Array.isArray(o.material)?o.material:[o.material];
-  for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;
-   if(n.includes('skin -'))m.color.setHex(skinVariants[i%skinVariants.length]);
-   else if(n.includes('skin highlights'))m.color.setHex(new THREE.Color(skinVariants[i%skinVariants.length]).multiplyScalar(1.22));
-   else if(n.includes('cloth - indigo'))m.color.setHex(clothVariants[i%clothVariants.length]);
-   else if(n.includes('trousers'))m.color.setHex([0x292b2b,0x3c3530,0x283b3a,0x4a4540][i%4]);
-  }
- });
- model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone})}
- say('Production vendor character loaded into the street preview.');
-},undefined,error=>{console.warn('Vendor GLB unavailable; using procedural fallback characters.',error)});
+ playerMixer=new THREE.AnimationMixer(hero);
+ const walkClip=gltf.animations.find(c=>/walk/i.test(c.name));
+ const runClip=gltf.animations.find(c=>/run/i.test(c.name));
+ const idleClip=gltf.animations.find(c=>/idle/i.test(c.name));
+ playerActions={Idle:idleClip?playerMixer.clipAction(idleClip):null,Walk:walkClip?playerMixer.clipAction(walkClip):null,Run:runClip?playerMixer.clipAction(runClip):null};
+ playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='Idle';
+ playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;}
+ for(let i=0;i<9;i++){
+  const model=cloneSkinned(source);model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
+  const mixer=new THREE.AnimationMixer(model),walk=gltf.animations.find(c=>/walk/i.test(c.name));
+  const walkAction=walk?mixer.clipAction(walk).play():null;
+  fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].mixer=mixer;pedestrians[i].walkAction=walkAction;pedestrians[i].baseRotationY=Math.PI;
+  pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone});
+ }
+ say('High-detail rigged character loaded: '+assetName+'.');
+}
+characterLoader.load('./assets/Accra_HighDetail_Human.glb',gltf=>installCharacter(gltf,'High-detail CC0 human'),undefined,error=>{
+ console.warn('High-detail human unavailable; loading procedural studio character.',error);
+ characterLoader.load('./assets/Accra_Vendor_Amani.glb',gltf=>installCharacter(gltf,'Amani fallback'),undefined,e=>console.warn('Character GLB unavailable; using procedural fallback.',e));
+});
 // A small roaming goat can interrupt the market edge — a rare street moment.
 const goat=new THREE.Group();const goatBody=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),mat(0x8b7860));goatBody.scale.set(1.35,.78,.7);goatBody.position.y=.72;goat.add(goatBody);const goatHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),mat(0x9d896e));goatHead.position.set(.52,1.08,0);goat.add(goatHead);for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,7),cream);horn.position.set(.55,1.42,side*.15);horn.rotation.z=-.35;goat.add(horn);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,7),dark);leg.position.set(-.2,.28,side*.22);goat.add(leg);const leg2=leg.clone();leg2.position.x=.38;goat.add(leg2)}goat.position.set(-34,0,13);goat.visible=false;scene.add(goat);let goatEventAt=22,goatActive=false,goatTimer=0;
 // Rare folklore encounter: a luminous coastal sky-spirit glides above the rooftops.
@@ -272,12 +266,31 @@ function resolvePlayerMotion(dx,dz){
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 for(const t of traffic){t.mesh.position.x+=t.speed*dt;if(t.mesh.position.x>78)t.mesh.position.x=-78;if(t.mesh.position.x< -78)t.mesh.position.x=78}
 
-for(const p of pedestrians){p.phase+=dt*.85;p.mesh.position.x+=Math.sin(p.phase)*dt*.65*p.dir;p.mesh.position.z=p.baseZ+Math.sin(p.phase*.55)*1.4;p.mesh.rotation.y=Math.cos(p.phase)*.25;for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2+limb.phase)*.42;if(p.rigBones){const t=Math.sin(p.phase*2)*.35;for(const n of ['upperarm_L','upperarm_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=t*(n.endsWith('L')?1:-1);for(const n of ['lowerarm_L','lowerarm_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=-.12;for(const n of ['thigh_L','thigh_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=-t*(n.endsWith('L')?1:-1);for(const n of ['calf_L','calf_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=Math.max(0,t*(n.endsWith('L')?1:-1))*.65}}
+for(const p of pedestrians){p.phase+=dt*.85;p.mesh.position.x+=Math.sin(p.phase)*dt*.65*p.dir;p.mesh.position.z=p.baseZ+Math.sin(p.phase*.55)*1.4;p.mesh.rotation.y=(p.baseRotationY||0)+Math.cos(p.phase)*.25;if(p.mixer)p.mixer.update(dt);for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2+limb.phase)*.42;}
 if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=true;spiritTimer=18;spirit.position.set(player.position.x+15,8,-18);say('A coastal spirit has appeared above the rooftops…')}
 if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
 if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
 if(goatActive){goat.position.x+=Math.sin(clock.elapsedTime*1.8)*dt*2.1;goat.position.z=13+Math.sin(clock.elapsedTime*.9)*2.2;goat.rotation.y=Math.sin(clock.elapsedTime*1.8)*.35;goatTimer-=dt;if(goatTimer<=0){goat.visible=false;goatActive=false;goatEventAt=clock.elapsedTime+42+Math.random()*35}}
-if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?10:5)*dt);resolvePlayerMotion(move.x,move.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady&&playerRigBones){const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;const forced=forcedPlayerMotion;const desired=forced|| (movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');if(desired!==activePlayerAnim){activePlayerAnim=desired;}playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);const rate=desired==='Run'?10.5:desired==='Walk'?7.2:1.7;playerGaitTime+=dt*rate;const amplitude=desired==='Run'?.82:desired==='Walk'?.52:0;const gait=Math.sin(playerGaitTime)*amplitude*playerGaitBlend;for(const n of ['clavicle_L','clavicle_R'])if(playerRigBones[n])playerRigBones[n].rotation.z=(n.endsWith('L')?-1:1)*(.025+Math.abs(gait)*.06);for(const n of ['upperarm_L','upperarm_R'])if(playerRigBones[n]){playerRigBones[n].rotation.x=gait*(n.endsWith('L')?-1:1);playerRigBones[n].rotation.z=(n.endsWith('L')?-1:1)*(.025+playerGaitBlend*.035);}for(const n of ['lowerarm_L','lowerarm_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=.10+Math.max(0,gait*(n.endsWith('L')?-1:1))*.35;for(const n of ['thigh_L','thigh_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-gait*(n.endsWith('L')?-1:1);for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.75;for(const n of ['foot_L','foot_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-Math.max(0,-gait*(n.endsWith('L')?-1:1))*.35;if(playerRigBones.spine_01){playerRigBones.spine_01.rotation.x=desired==='Idle'?Math.sin(clock.elapsedTime*1.7)*.012:Math.abs(gait)*.045;playerRigBones.spine_01.rotation.z=Math.sin(playerGaitTime*.5)*.018*playerGaitBlend;}if(playerRigBones.spine_02){playerRigBones.spine_02.rotation.x=Math.abs(gait)*.025;playerRigBones.spine_02.rotation.z=Math.sin(playerGaitTime*.5)*.012*playerGaitBlend;}if(playerRigBones.pelvis)playerRigBones.pelvis.rotation.z=Math.sin(playerGaitTime*.5)*.025*playerGaitBlend;if(playerRigBones.head){playerRigBones.head.rotation.z=Math.sin(clock.elapsedTime*1.25)*.018;playerRigBones.head.rotation.x=Math.sin(clock.elapsedTime*.8)*.012;}for(const n of Object.keys(playerRigBones)){if(n.startsWith('finger_'))playerRigBones[n].rotation.x=.04+playerGaitBlend*.035;}if(heroAvatarMesh)heroAvatarMesh.position.y=Math.abs(Math.sin(playerGaitTime*2))*.035*playerGaitBlend;if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=playerRigBones.upperarm_L?.quaternion.x||0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!keys.KeyW;window.__ACCRA_DEBUG__.rigDriverReady=true;}}player.visible=third;const target=player.position.clone().add(new THREE.Vector3(0,third?2.1:1.7,0));const offset=third?new THREE.Vector3(Math.sin(yaw)*6,2.1,Math.cos(yaw)*6):new THREE.Vector3(0,0,0);camera.position.lerp(target.clone().add(offset),.16);const look=target.clone().add(forward.clone().multiplyScalar(10));look.y+=pitch*5;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
+if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?10:5)*dt);resolvePlayerMotion(move.x,move.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
+ const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
+ const forced=window.__ACCRA_DEBUG__?.forcedMotion||null;
+ const desired=forced||(movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');
+ if(desired!==activePlayerAnim){
+  const next=playerActions[desired]||null;
+  if(next){next.reset().fadeIn(.22).play();}
+  if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.22);
+  activePlayerAction=next;activePlayerAnim=desired;
+ }
+ playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
+ if(playerMixer)playerMixer.update(dt);
+ if(!playerUsesAuthoredClips&&playerRigBones){
+  const gait=Math.sin((playerMixer?.time||clock.elapsedTime)*7)*.48*playerGaitBlend;
+  for(const n of ['upperarm_L','upperarm_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=gait*(n.endsWith('L')?-1:1);
+  for(const n of ['thigh_L','thigh_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=-gait*(n.endsWith('L')?-1:1);
+  for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
+ }
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=Math.sin((playerMixer?.time||playerGaitTime)*6)*playerGaitBlend*.14;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||testKeys.KeyW);window.__ACCRA_DEBUG__.testRun=!!testKeys.Run;window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
+}player.visible=third;const target=player.position.clone().add(new THREE.Vector3(0,third?2.1:1.7,0));const offset=third?new THREE.Vector3(Math.sin(yaw)*6,2.1,Math.cos(yaw)*6):new THREE.Vector3(0,0,0);camera.position.lerp(target.clone().add(offset),.16);const look=target.clone().add(forward.clone().multiplyScalar(10));look.y+=pitch*5;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
