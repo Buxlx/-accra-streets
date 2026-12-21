@@ -133,6 +133,15 @@ jobs:
           const day = await page.evaluate(() => window.__ACCRA_DEBUG__.nightState());
           if(day.enabled) throw new Error('Day/night toggle did not restore daylight');
           console.log('PASS: dynamic day/night transition and streetlamp illumination verified');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(1500);
+          const folklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(folklore.visible < 5 || !folklore.types.some(c=>c.kind==='Sasabonsam'&&c.visible) || !folklore.types.some(c=>c.kind==='Mmoatia'&&c.visible) || folklore.adzeLights < 10) throw new Error('Nocturnal folklore encounter system failed: '+JSON.stringify(folklore));
+          await page.keyboard.press('n');
+          await page.waitForTimeout(500);
+          const hiddenFolklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(hiddenFolklore.visible !== 0 || hiddenFolklore.adzeLights !== 0) throw new Error('Folklore encounters did not recede at daylight: '+JSON.stringify(hiddenFolklore));
+          console.log('PASS: Mmoatia, Sasabonsam and Adze nocturnal encounters verified');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
