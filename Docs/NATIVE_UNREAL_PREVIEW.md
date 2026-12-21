@@ -5,7 +5,7 @@ This is a native Unreal Engine 5.8 C++ playable greybox. It is separate from the
 ## First launch on Windows
 
 1. Download the complete branch ZIP and extract it to a normal writable folder. Do not launch from inside the ZIP.
-2. Confirm Unreal Engine **5.8** is installed.
+2. Confirm Unreal Engine **5.8** is installed, plus Visual Studio 2022 with the **Game development with C++** workload and a Windows 10/11 SDK. Unreal must be able to compile a C++ Editor target.
 3. Double-click `Tools/unreal/launch_native_preview_windows.bat`.
 4. The launcher compiles the Editor target, opens Unreal Editor, creates and saves the playable map first, then attempts to import the optional high-detail player FBX presets.
 5. When Unreal Editor opens, open `/Game/Accra/Maps/L_AccraCoastalPreview` if it is not already selected and press **Play**.
