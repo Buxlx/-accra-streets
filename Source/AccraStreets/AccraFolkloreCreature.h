@@ -38,6 +38,7 @@ private:
     float AttackDamage = 7.0f;
     float AttackRange = 165.0f;
     float AttackCooldown = 0.0f;
+    float CompanionAttackCooldown = 0.0f;
     float WanderPhase = 0.0f;
     FVector HomeLocation = FVector::ZeroVector;
     bool bDefeated = false;
