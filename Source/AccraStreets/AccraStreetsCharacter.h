@@ -15,15 +15,24 @@ class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
 public:
     AAccraStreetsCharacter();
 
+    UFUNCTION(BlueprintPure, Category="Movement|Stamina")
+    float GetStaminaFraction() const { return MaxStamina > 0.0f ? CurrentStamina / MaxStamina : 0.0f; }
+
+    UFUNCTION(BlueprintPure, Category="Movement|Stamina")
+    bool IsSprinting() const { return bWantsToSprint && CurrentStamina > 0.0f && !GetCharacterMovement()->IsCrouching(); }
+
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     void MoveForward(float Value);
     void MoveRight(float Value);
     void StartSprint();
     void StopSprint();
+    void ToggleCrouch();
     void ToggleCameraMode();
+    void UpdateMovementSpeed();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -37,11 +46,30 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float SprintSpeed = 800.0f;
 
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
+    float CrouchSpeed = 220.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float MaxStamina = 100.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float SprintDrainPerSecond = 22.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float StaminaRecoveryPerSecond = 16.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float MinimumSprintStamina = 8.0f;
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Movement|Stamina")
+    float CurrentStamina = 100.0f;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
     float ThirdPersonArmLength = 320.0f;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Camera")
     FVector FirstPersonOffset = FVector(12.0f, 0.0f, 68.0f);
 
+    bool bWantsToSprint = false;
     bool bIsFirstPerson = false;
 };
