@@ -185,11 +185,12 @@ void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, F
     GEngine->GameViewport->GetViewportSize(ViewportSize);
     if (ViewportSize.X <= 0.0f || ViewportSize.Y <= 0.0f) return;
 
-    const float NormalizedX = Location.X / ViewportSize.X;
     const float NormalizedY = Location.Y / ViewportSize.Y;
-    // Keep the left virtual stick and the right look stick clear. The four
-    // action pads occupy the upper-right edge and trigger only on a short tap.
-    if (NormalizedX < 0.86f || NormalizedY > 0.54f) return;
+    const float MobileUI = FMath::Clamp(ViewportSize.Y / 720.0f, 1.0f, 1.65f);
+    const float ActionPadWidth = FMath::Clamp(ViewportSize.Y * 0.23f, 180.0f, 280.0f);
+    const float ActionPadLeft = ViewportSize.X - ActionPadWidth - 24.0f * MobileUI;
+    // Match the visible HUD rectangles exactly; leave both virtual sticks free.
+    if (Location.X < ActionPadLeft || NormalizedY > 0.54f) return;
     MobileActionTouchStarts.Add(static_cast<uint8>(FingerIndex), FVector2D(Location.X, Location.Y));
     if (NormalizedY >= 0.36f && NormalizedY < 0.45f) HandleJumpPressed();
     else if (NormalizedY >= 0.45f && NormalizedY < 0.54f) StartSprint();
