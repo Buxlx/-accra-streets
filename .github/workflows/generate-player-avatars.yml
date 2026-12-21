@@ -122,7 +122,7 @@ jobs:
               inspect(path,("idle","walk","run"),100000)
           for path in crowds:
               inspect(path,("idle","walk"),20000)
-          PYY
+          PY
 
       - name: Publish generated avatar assets
         run: |
