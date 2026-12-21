@@ -13,6 +13,11 @@ The city notices meaningful choices and continues to move without turning into a
 ## Transaction rules
 Currency and inventory rewards use unique idempotency references. Server validates economy changes. World state uses optimistic revisions. Save snapshots are versioned and checksummed. Client reports are never authoritative for money, items, mission completion or vehicle ownership.
 
+## NPC runtime foundations
+- `UAccraNpcRoutineComponent` evaluates deterministic daily routine windows on the authority and replicates activity, destination zone and animation state. Blueprint listeners must still drive navigation and Animation Blueprint transitions.
+- `UAccraNpcAwarenessComponent` accepts server-side stimuli such as nearby players, horns, loud sounds, rain, greetings and dropped items. Rules filter by distance/optional line-of-sight, priority and per-stimulus cooldown; the active reaction is replicated for Blueprint-driven facial/body animation.
+- These are behaviour hooks, not finished NPC AI or authored animation clips. Populate NPC Blueprints with the components, schedule windows, perception/overlap triggers and NavMesh/MoveTo behaviour.
+
 ## Living city schedule
 Morning: shutters rise, delivery carts, school commute, street sweeping.
 Midday: harsh sun, shade-seeking pedestrians, water sellers, slower movement.
