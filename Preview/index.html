@@ -333,9 +333,9 @@ const npcDialogue=[
 ];
  // Persistent neighbourhood reputation and individual NPC memories.
  const SOCIAL_KEY='accra-streets-neighbourhood-v1';
- function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},coastalShrineBlessing:false,playerProgress:{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0},conqueredCreatures:[],npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
+ function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},folkloreBounty:{status:'locked',giver:-1,counts:{Mmoatia:0,Adze:0,Sasabonsam:0}},coastalShrineBlessing:false,playerProgress:{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0},conqueredCreatures:[],npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
  function loadSocial(){
-  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.coastalShrineBlessing=!!saved.coastalShrineBlessing;base.playerProgress={...base.playerProgress,...(saved.playerProgress||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
+  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.folkloreBounty={...base.folkloreBounty,...(saved.folkloreBounty||{}),counts:{...base.folkloreBounty.counts,...(saved.folkloreBounty?.counts||{})}};base.coastalShrineBlessing=!!saved.coastalShrineBlessing;base.playerProgress={...base.playerProgress,...(saved.playerProgress||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
  }
  const neighbourhoodSocial=loadSocial();
 const courierQuest=neighbourhoodSocial.courierQuest;
@@ -441,6 +441,22 @@ function finishCourierQuest(){
  return true;
 }
 
+function beginFolkloreBounty(npcIndex){
+ const bounty=neighbourhoodSocial.folkloreBounty;
+ if(bounty.status==='complete'||bounty.status==='active')return false;
+ bounty.status='active';bounty.giver=npcIndex;bounty.counts={Mmoatia:0,Adze:0,Sasabonsam:0};saveSocial();
+ say('NIGHT WATCH CONTRACT · Defeat one Mmoatia, one Adze and one Sasabonsam. Reward: 180 XP + ₵80.');
+ return true;
+}
+function recordFolkloreBountyKill(kind){
+ const bounty=neighbourhoodSocial.folkloreBounty;
+ if(bounty.status!=='active'||!(kind in bounty.counts)||(bounty.counts[kind]||0)>=1)return;
+ bounty.counts[kind]=1;saveSocial();
+ const remaining=Object.values(bounty.counts).filter(v=>v<1).length;
+ if(!remaining){bounty.status='complete';playerCombat.xp+=180;playerCombat.cash+=80;rememberNpc(bounty.giver,'completed_night_watch_contract',3,5);say('NIGHT WATCH COMPLETE · All three spirits defeated · +180 XP · ₵80. The neighbourhood recognises you as a guardian.');savePlayerProgress();}
+ else{say('NIGHT WATCH · '+kind+' recorded · '+(3-remaining)+'/3 spirit types defeated.');savePlayerProgress();}
+}
+
 // Clickable conversation panel: choices are real game actions, not decorative prompts.
 const conversationPanel=document.createElement('section');
 conversationPanel.id='accra-conversation';
@@ -510,9 +526,24 @@ function talkToPedestrian(index){
   const fisherTrust=neighbourhoodSocial.npcs[7]?.trust||0;
   const fisherUnlocked=neighbourhoodSocial.reputation>=4||fisherTrust>=1;
   if(coastalCacheQuest.claimed){
-   showConversation(index,'You found the cache. The coast keeps its secrets, but I will remember that you came through.',[
-    {label:'Ask for another coastal lead',action:()=>{rememberNpc(index,'asked_for_coastal_lead',1,1);say('There are old footpaths beyond the market. Keep your eyes open after dark.');}},
-    {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+   const bounty=neighbourhoodSocial.folkloreBounty;
+   if(bounty.status==='active'){
+    showConversation(index,'The coast is safer, but the night roads are not. Show me you can face the three kinds of spirit roaming out there.',[
+     {label:'Check night watch progress · '+Object.values(bounty.counts).reduce((a,v)=>a+v,0)+'/3',action:()=>say('Night watch: Mmoatia '+bounty.counts.Mmoatia+'/1 · Adze '+bounty.counts.Adze+'/1 · Sasabonsam '+bounty.counts.Sasabonsam+'/1.')},
+     {label:'I am still on the hunt',action:()=>say('Keep watch after dark. Defeated spirits count automatically.')},
+     {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+    ]);return;
+   }
+   if(bounty.status==='complete'){
+    showConversation(index,'You did what others would not. The night watch contract is complete, and the coast remembers.',[
+     {label:'Ask for another coastal lead',action:()=>{rememberNpc(index,'asked_for_coastal_lead',1,1);say('There are old footpaths beyond the market. Keep your eyes open after dark.');}},
+     {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+    ]);return;
+   }
+   showConversation(index,'You found the cache. I have one more job, but it is not for someone who runs at the first sound in the trees.',[
+    {label:'Accept the night watch contract · 180 XP + ₵80',action:()=>beginFolkloreBounty(index)},
+    {label:'Ask what is out there',action:()=>say('Mmoatia haunt the grove, Adze drift like fire, and Sasabonsam descend from the canopy. Bring down one of each.')},
+    {label:'Not tonight',action:()=>say('The fisher nods. The contract will wait.')}
    ]);return;
   }
   if(coastalCacheQuest.status==='active'){
@@ -927,7 +958,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.code==='KeyJ'){toggleJournal();return;}
  if(e.code==='Escape'&&journalPanel.style.display==='block'){journalPanel.style.display='none';return;}
- if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.8,target.mesh.position.z,0xffb75d);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');savePlayerProgress();if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;if(target.kind==='Mmoatia')raiseTerritoryAlarm(target.mesh.position.x,target.mesh.position.z);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');savePlayerProgress();}}}else if(target)say('Too far away to strike.');}
+ if(e.code==='KeyF'&&nightMode){const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];if(target&&Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)<4.3){if(playerCombat.attackCooldown<=0&&playerCombat.stamina>=12){playerCombat.attackCooldown=.48;playerCombat.stamina-=12;target.hp=Math.max(0,target.hp-(target.kind==='Sasabonsam'?34:target.kind==='Adze'?38:29));target.hitFlash=.22;target.mesh.scale.multiplyScalar(1.07);spawnCombatBurst(target.mesh.position.x,target.mesh.position.y+.8,target.mesh.position.z,0xffb75d);say(target.kind+' struck — '+Math.ceil(target.hp)+' vitality remains.');savePlayerProgress();if(target.hp<=0){target.alive=false;target.mesh.visible=false;playerCombat.xp+=target.kind==='Sasabonsam'?150:target.kind==='Adze'?75:35;playerCombat.defeated++;recordFolkloreBountyKill(target.kind);if(target.kind==='Mmoatia')raiseTerritoryAlarm(target.mesh.position.x,target.mesh.position.z);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0xf2c36b,emissive:0x8c4d12,emissiveIntensity:1.6}));orb.position.set(target.mesh.position.x,.55,target.mesh.position.z);scene.add(orb);lootDrops.push({mesh:orb,x:orb.position.x,z:orb.position.z,kind:target.kind});say(target.kind+' defeated! Essence dropped — approach and press E to claim it.');savePlayerProgress();}}}else if(target)say('Too far away to strike.');}
  if(e.code==='KeyG'&&nightMode){
   const target=folkloreCreatures.filter(c=>c.alive&&c.mesh.visible).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
   if(!target||Math.hypot(player.position.x-target.mesh.position.x,player.position.z-target.mesh.position.z)>4.6)say('Move closer to a weakened spirit before attempting to bind it.');
