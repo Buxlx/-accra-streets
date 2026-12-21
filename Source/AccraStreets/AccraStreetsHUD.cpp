@@ -3,6 +3,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "CanvasItem.h"
+#include "HAL/PlatformMisc.h"
 
 void AAccraStreetsHUD::DrawLabel(float X, float Y, const FString& Text, const FLinearColor& Color, float Scale)
 {
@@ -46,5 +47,24 @@ void AAccraStreetsHUD::DrawHUD()
 
     Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f - 3.0f, H * 0.5f, 6.0f, 1.0f);
     Canvas->DrawRect(FLinearColor(1.0f, 1.0f, 1.0f, 0.72f), W * 0.5f, H * 0.5f - 3.0f, 1.0f, 6.0f);
-    DrawLabel(W - 250.0f, H - 34.0f, TEXT("N  NIGHT  ·  R  RAIN  ·  F  STRIKE  ·  G  BIND"), FLinearColor(0.75f, 0.82f, 0.79f), 0.62f);
+    if (FPlatformMisc::GetPlatformName().Equals(TEXT("Android"), ESearchCase::IgnoreCase))
+    {
+        const float PadX = W - 132.0f;
+        const float PadWidth = 112.0f;
+        const float PadHeight = FMath::Max(48.0f, H * 0.105f);
+        const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE") };
+        const FLinearColor PadFill(0.035f, 0.075f, 0.075f, 0.78f);
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            const float PadY = H * (0.015f + Index * 0.135f);
+            Canvas->DrawRect(PadFill, PadX, PadY, PadWidth, PadHeight);
+            Canvas->DrawRect(FLinearColor(0.92f, 0.68f, 0.38f, 0.95f), PadX, PadY, 3.0f, PadHeight);
+            DrawLabel(PadX + 12.0f, PadY + PadHeight * 0.32f, Labels[Index], FLinearColor::White, 0.72f);
+        }
+        DrawLabel(24.0f, H * 0.58f, TEXT("LEFT STICK  MOVE     RIGHT STICK  LOOK"), FLinearColor(0.86f, 0.9f, 0.86f), 0.62f);
+    }
+    else
+    {
+        DrawLabel(W - 250.0f, H - 34.0f, TEXT("N  NIGHT  ·  R  RAIN  ·  F  STRIKE  ·  G  BIND"), FLinearColor(0.75f, 0.82f, 0.79f), 0.62f);
+    }
 }
