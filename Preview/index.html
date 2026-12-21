@@ -397,7 +397,12 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
   }
  }
  if(window.__ACCRA_DEBUG__){const armBone=playerRigBones?.LeftArm||playerRigBones?.['mixamorig:LeftArm']||playerRigBones?.upperarm_L||playerRigBones?.upperarm_R;const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||testKeys.KeyW);window.__ACCRA_DEBUG__.testRun=!!testKeys.Run;window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
-}player.visible=third;const target=player.position.clone().add(new THREE.Vector3(0,third?2.1:1.7,0));const offset=third?new THREE.Vector3(Math.sin(yaw)*6,2.1,Math.cos(yaw)*6):new THREE.Vector3(0,0,0);camera.position.lerp(target.clone().add(offset),.16);const look=target.clone().add(forward.clone().multiplyScalar(10));look.y+=pitch*5;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
+}player.visible=third;
+ // Tighter over-the-shoulder framing keeps the full player silhouette readable.
+ const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
+ const offset=third?new THREE.Vector3(Math.sin(yaw)*4.25+.42,1.62,Math.cos(yaw)*4.25):new THREE.Vector3(0,0,0);
+ camera.position.lerp(target.clone().add(offset),1-Math.pow(.0008,dt));
+ const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
