@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "InputCoreTypes.h"
 #include "AccraStreetsCharacter.generated.h"
 
 class USpringArmComponent;
@@ -78,6 +79,8 @@ protected:
     void SelectFootballAvatar();
     void HandleJumpPressed();
     void HandleJumpReleased();
+    void HandleTouchPressed(ETouchIndex::Type FingerIndex, FVector Location);
+    void HandleTouchReleased(ETouchIndex::Type FingerIndex, FVector Location);
     void ApplyVehicleOccupancyState();
     void UpdateMovementSpeed();
 
@@ -185,4 +188,5 @@ protected:
     UPROPERTY() TArray<TObjectPtr<AAccraFolkloreCreature>> BoundSpirits;
     float DodgeCooldown = 0.0f;
     float DodgeInvulnerability = 0.0f;
+    TMap<uint8, FVector2D> MobileActionTouchStarts;
 };
