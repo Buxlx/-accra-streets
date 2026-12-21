@@ -35,6 +35,8 @@ public:
     void AwardFolkloreDefeat(int32 XP);
     void AwardBoundSpirit(AAccraFolkloreCreature* Spirit);
     void CollectSpiritEssence();
+    void AcceptCourierParcel();
+    void DeliverCourierParcel();
 
     UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
     bool EnterVehicle(AActor* Vehicle, USceneComponent* SeatPoint, USceneComponent* ExitPoint);
@@ -167,6 +169,8 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Category="Combat") int32 FolkloreXP = 0;
     UPROPERTY(VisibleInstanceOnly, Category="Combat") int32 DefeatedSpirits = 0;
     UPROPERTY(VisibleInstanceOnly, Category="Combat") int32 SpiritEssence = 0;
+    UPROPERTY(VisibleInstanceOnly, Category="Progression") int32 NativeCash = 30;
+    UPROPERTY(VisibleInstanceOnly, Category="Progression") bool bHasCourierParcel = false;
     UPROPERTY() TArray<TObjectPtr<AAccraFolkloreCreature>> BoundSpirits;
     float DodgeCooldown = 0.0f;
     float DodgeInvulnerability = 0.0f;
