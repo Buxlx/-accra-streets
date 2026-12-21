@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Controller.h"
 #include "InputCoreTypes.h"
+#include "Net/UnrealNetwork.h"
 
 AAccraStreetsCharacter::AAccraStreetsCharacter()
 {
@@ -50,6 +51,7 @@ void AAccraStreetsCharacter::BeginPlay()
 void AAccraStreetsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (!HasAuthority()) return;
 
     if (bWantsToSprint && !GetCharacterMovement()->IsCrouching() && CurrentStamina > 0.0f)
     {
@@ -103,12 +105,34 @@ void AAccraStreetsCharacter::StartSprint()
     if (CurrentStamina < MinimumSprintStamina || GetCharacterMovement()->IsCrouching()) return;
     bWantsToSprint = true;
     UpdateMovementSpeed();
+    if (!HasAuthority()) ServerSetSprinting(true);
 }
 
 void AAccraStreetsCharacter::StopSprint()
 {
     bWantsToSprint = false;
     UpdateMovementSpeed();
+    if (!HasAuthority()) ServerSetSprinting(false);
+}
+
+void AAccraStreetsCharacter::ServerSetSprinting_Implementation(bool bNewSprinting)
+{
+    bWantsToSprint = bNewSprinting
+        && CurrentStamina >= MinimumSprintStamina
+        && !GetCharacterMovement()->IsCrouching();
+    UpdateMovementSpeed();
+}
+
+void AAccraStreetsCharacter::OnRep_SprintState()
+{
+    UpdateMovementSpeed();
+}
+
+void AAccraStreetsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AAccraStreetsCharacter, bWantsToSprint);
+    DOREPLIFETIME_CONDITION(AAccraStreetsCharacter, CurrentStamina, COND_OwnerOnly);
 }
 
 void AAccraStreetsCharacter::ToggleCrouch()
