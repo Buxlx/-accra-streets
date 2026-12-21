@@ -56,6 +56,7 @@ jobs:
             esac
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats fbx --out "Exports/Characters/$label-High"
             npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail medium --animations idle,walk --formats glb --out "Exports/Characters/$label-Crowd"
           done
           copy_glb() {
             local dir="$1" stem="$2" texture_size="$3" glb output resized webp
@@ -83,6 +84,10 @@ jobs:
           copy_fbx Exports/Characters/Workshop-High Accra_Player_Workshop_High
           copy_glb Exports/Characters/Football-High Accra_Player_Football 2048
           copy_fbx Exports/Characters/Football-High Accra_Player_Football_High
+          copy_glb Exports/Characters/Streetwear-Crowd Accra_Crowd_Streetwear 512
+          copy_glb Exports/Characters/Campus-Crowd Accra_Crowd_Campus 512
+          copy_glb Exports/Characters/Workshop-Crowd Accra_Crowd_Workshop 512
+          copy_glb Exports/Characters/Football-Crowd Accra_Crowd_Football 512
 
       - name: Validate rigged player exports
         run: |
@@ -123,7 +128,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -f Preview/assets/Accra_Crowd_*.glb
           git add -A Preview/assets Content/Characters
           if ! git diff --cached --quiet; then
             git commit -m "Add rigged Accra player avatar models"
@@ -148,6 +152,7 @@ jobs:
           name: accra-player-avatars
           path: |
             Preview/assets/Accra_Player_*.glb
+            Preview/assets/Accra_Crowd_*.glb
             Content/Characters/*.fbx
             Exports/Characters/
           retention-days: 14
