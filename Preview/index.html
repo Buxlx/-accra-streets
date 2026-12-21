@@ -450,6 +450,7 @@ Object.assign(journalPanel.style,{position:'fixed',right:'22px',top:'130px',widt
 function renderJournal(){
  const courier=courierQuest.status==='available'?'Available: ask a resident about a parcel':courierQuest.status==='carrying'?'Active: deliver the sealed parcel to the trotro stop':'Complete: +60 XP and ₵20 earned';
  const cache=coastalCacheQuest.status==='locked'?'Locked: build trust with the fisher or reach reputation +4':coastalCacheQuest.status==='active'?'Active: recover the green-beacon cache at the market lane':'Complete: +90 XP and ₵35 earned';
+ const shrine=neighbourhoodSocial.coastalShrineBlessing?'Discovered: permanent +15 max health and 20% spirit damage resistance':coastalCacheQuest.claimed?'Unlocked: find the stone arch beyond the market lane':'Locked: recover the fisher’s coastal cache first';
  const allies=conqueredCompanions.length?conqueredCompanions.map(a=>a.creature.kind).join(', '):'None yet';
  const relationships=neighbourhoodSocial.npcs.map((n,i)=>'<div class="journal-row"><span>'+npcRoles[i]+'</span><b>TRUST '+(n.trust>0?'+':'')+n.trust+'</b></div>').join('');
  journalPanel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:10px;letter-spacing:.2em;color:#7ed9b5;font-weight:900">PLAYER JOURNAL</div><button id="journal-close" type="button" style="border:1px solid #ffffff33;border-radius:6px;background:#ffffff10;color:#fff;padding:5px 9px;cursor:pointer">CLOSE</button></div>'+
@@ -457,6 +458,7 @@ function renderJournal(){
  '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:10px 0 5px">MISSIONS</div>'+
  '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Neighbourhood courier</b><br>'+courier+'</div>'+
  '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Coastal supply recovery</b><br>'+cache+'</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Hidden coastal shrine</b><br>'+shrine+'</div>'+
  '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:12px 0 5px">CONQUERED FOLKLORE</div><div style="padding:9px;background:#ffffff0c;border-radius:7px">'+allies+'<br><small style="color:#9eaaa4">T sends allies after a nearby hostile · H toggles guard/follow. Current stance: '+companionStance+'.</small></div>'+
  '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:12px 0 5px">NEIGHBOURHOOD RELATIONSHIPS</div>'+relationships+
  '<div style="margin-top:12px;padding-top:9px;border-top:1px solid #ffffff20;color:#9eaaa4">LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation+'</div>';
