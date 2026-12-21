@@ -51,3 +51,27 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | N | Toggle day/night |
 | R | Toggle moving tropical rain |
 | 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
+
+## Android native preview (Galaxy A42 / Android 12)
+
+The Unreal project now includes an Android ARM64 packaging target and touch input for the native C++ pawn. The intended first device profile is a landscape Android 12 phone such as the Galaxy A42.
+
+### Required workstation setup
+
+1. Install Unreal Engine **5.8** with Android support enabled in the Epic Games Launcher.
+2. In Unreal's Android settings, install the engine-matched Android SDK, NDK and JDK using the Turnkey setup flow. Do not substitute a random system NDK; Unreal 5.8 expects its supported toolchain.
+3. Install Visual Studio 2022 with the C++ game-development workload and Windows SDK.
+4. Extract the project ZIP to a writable Windows folder and run `Tools/unreal/build_android_preview_windows.bat`.
+5. The script first builds the editor target and runs the map/avatar import script, then cooks and packages the Android ARM64 Development build into `Build/Android`.
+6. Copy the resulting APK to the phone and install it. Android may ask you to allow installation from the file manager used to open it.
+
+### Native phone controls
+
+- Built-in Unreal virtual joysticks: left stick moves; right stick rotates the camera.
+- The four native HUD pads at the upper-right edge: **E** interact, **F** strike, **G** bind a weakened spirit, **Q** dodge.
+- The action pads trigger on a short tap, so dragging the camera does not activate them.
+- Landscape orientation is selected for the game viewport.
+
+### Important build status
+
+The Android target, touch handlers and packaging script are committed as source. An APK has **not** yet been produced or tested on a physical Android device in this environment. Packaging still requires the matching Unreal 5.8 Android SDK/NDK/JDK installed on the Windows build machine. The Galaxy A42 is the target device, not a claim of measured frame rate or verified compatibility.
