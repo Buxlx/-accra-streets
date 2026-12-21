@@ -114,6 +114,16 @@ jobs:
           const vehicleCollision = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,v=d.trafficState()[0];return d.blockedAt(v.x,v.z);});
           if (!vehicleCollision) throw new Error('Moving vehicle is not registered as a player collision obstacle');
           console.log('PASS: moving traffic acceleration, wheel rig and player/vehicle collision verified');
+          const crowdBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(crowdBefore.length < 9) throw new Error('Pedestrian crowd did not initialise: '+JSON.stringify(crowdBefore));
+          await page.waitForTimeout(850);
+          const crowdAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
+          if(crowdAfter.every((p,i) => Math.hypot(p.x-crowdBefore[i].x,p.z-crowdBefore[i].z)<0.08)) throw new Error('Pedestrian patrol navigation is not moving');
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,p=d.pedestrianState()[0];d.setPlayerPosition(p.x,p.z+1);});
+          await page.waitForTimeout(250);
+          const reacting = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState()[0].reacting);
+          if(!reacting) throw new Error('Pedestrian did not react to nearby player');
+          console.log('PASS: pedestrian patrol movement and player-awareness avoidance verified');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
