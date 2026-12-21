@@ -135,8 +135,10 @@ jobs:
           if(courierAccepted.status!=='carrying'||!courierAccepted.markerVisible) throw new Error('Pedestrian courier errand did not start: '+JSON.stringify(courierAccepted));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(8,1.2));
           await page.keyboard.press('e');
-          const courierComplete = await page.evaluate(() => ({q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp}));
+          const courierComplete = await page.evaluate(() => ({q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
           if(courierComplete.q.status!=='complete'||courierComplete.q.deliveries!==1||courierComplete.xp<courierBefore.xp+60) throw new Error('Trotro parcel delivery failed to award its reward: '+JSON.stringify(courierComplete));
+          if(courierComplete.social.reputation<4||courierComplete.social.npcs[0].lastMemory!=='delivered_parcel'||!courierComplete.social.saved) throw new Error('NPC memory/reputation did not persist the successful delivery: '+JSON.stringify(courierComplete.social));
+          console.log('PASS: NPC remembers a completed delivery, trust rises and neighbourhood reputation persists to local storage');
           console.log('PASS: clickable branching NPC dialogue, courier acceptance, gold destination beacon, delivery completion and 60 XP reward verified');
           const shop = await page.evaluate(() => window.__ACCRA_DEBUG__.interactables.find(o=>o.label.includes('Shop counter')));
           if(!shop) throw new Error('Shop counter interaction point is missing');
