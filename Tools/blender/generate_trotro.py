@@ -133,7 +133,7 @@ sun=bpy.data.objects.new("L_Vehicle_Key",sun_data); bpy.context.collection.objec
 cam_data=bpy.data.cameras.new("CAM_Trotro_Hero"); cam=bpy.data.objects.new("CAM_Trotro_Hero",cam_data)
 bpy.context.collection.objects.link(cam); cam.location=(6,-8,4)
 direction=Vector((0,0,1.35))-Vector(cam.location); cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler(); cam_data.lens=55
-scene=bpy.context.scene; scene.camera=cam; scene.render.engine='BLENDER_EEVEE_NEXT'
+scene=bpy.context.scene; scene.camera=cam; scene.render.engine='BLENDER_EEVEE'
 scene.eevee.taa_render_samples=32; scene.render.resolution_x=1280; scene.render.resolution_y=720
 scene.render.image_settings.file_format='PNG'; scene.render.filepath=os.path.join(OUT,"Accra_Trotro_Preview.png")
 scene.view_settings.view_transform='AgX'; bpy.ops.render.render(write_still=True)
