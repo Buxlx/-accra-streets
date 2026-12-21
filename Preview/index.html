@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Accra Streets — playable block preview</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}
+.brand{position:absolute;top:22px;left:24px;font-weight:900;letter-spacing:.16em;font-size:13px}.brand span{display:block;color:#f2b56d;font-size:10px;letter-spacing:.24em;margin-top:5px}
+#mission{position:absolute;left:24px;bottom:26px;background:#101a1ccc;border:1px solid #ffffff28;border-radius:12px;padding:13px 16px;max-width:290px;font-size:12px;line-height:1.5}
+#mission b{display:block;color:#f5c17e;font-size:10px;letter-spacing:.15em;margin-bottom:4px}
+#help{position:absolute;right:22px;top:22px;text-align:right;font-size:11px;line-height:1.8;color:#e8e4d9}
+#help strong{color:#ffd18e}#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#101a1ddd;border:1px solid #ffffff33;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#10232bdd,#10232d88);color:white;z-index:3}
+.card{width:min(440px,calc(100% - 36px));padding:28px;border:1px solid #ffffff35;border-radius:18px;background:#101a1deF;box-shadow:0 20px 80px #0008}
+.card h1{font-size:28px;line-height:1.05;margin:0 0 8px;letter-spacing:-.04em}.card p{color:#c7d0ca;font-size:13px;line-height:1.6}.card button{border:0;border-radius:9px;background:#e7a95f;color:#1a211f;font-weight:900;padding:13px 18px;cursor:pointer;margin-top:8px}
+#start small{display:block;color:#9eaaa4;margin-top:14px;font-size:10px}
+</style>
+</head>
+<body>
+<div id="start"><div class="card"><h1>ACCRA STREETS</h1><p>A first playable slice of the Coastal Neo-Realism district. Walk the block, explore the market edge and find the trotro stop.</p><button id="enter">ENTER THE STREET</button><small>WASD move · Mouse look · Shift sprint · Space jump · V camera · E interact · Esc release mouse</small></div></div>
+<div id="hud"><div class="brand">ACCRA STREETS<span>COASTAL DISTRICT / BUILD 0.1</span></div><div id="help"><strong>WASD</strong> Move<br><strong>SHIFT</strong> Sprint · <strong>SPACE</strong> Jump<br><strong>V</strong> First / third person<br><strong>E</strong> Interact</div><div id="cross"></div><div id="mission"><b>FREE ROAM</b>Explore the street. The city is a work in progress — this preview demonstrates movement, camera and a first environment block.</div><div id="toast"></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.010);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0));const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>mat(c));
+const concrete=mat(0x827f73),road=mat(0x353b3b),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function ground(){box(0,-.25,0,150,.5,120,mat(0x9b896b),false);box(0,.015,0,150,.12,15,road,false);box(0,.08,8.2,150,.18,2.8,concrete,false);box(0,.08,-8.2,150,.18,2.8,concrete,false);for(let x=-70;x<70;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-70;x<70;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
+ground();
+// mixed-use shopfronts, with varied heights and layered facade details
+for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;box(x,h/2,z,w,h,d,plaster[i%plaster.length]);box(x,h+.18,z,w+.2,.35,d+.2,mat(0x665d50));box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
+// rooftop water tanks and antennas
+for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
+// roadside kiosk + market stalls
+for(let i=0;i<5;i++){const x=-35+i*16;box(x,1.3,15,4.4,2.6,3.2,mat(i%2?0x8b6246:0x4e6c5c));box(x,2.75,15,4.8,.22,3.6,awning);box(x,1.6,13.35,3.5,1.1,.12,dark);for(let j=0;j<3;j++)cyl(x-1+j,1.2,13.2,.28,.28,.35,orange)}
+// trotro: blue/cream minibus with windows, bumper, wheels and roof rack
+const van=new THREE.Group();van.position.set(8,.1,1.2);scene.add(van);
+function vbox(x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;van.add(o);return o}
+vbox(0,1.35,0,5.3,2.3,2.35,white);vbox(0,.65,0,5.35,.65,2.4,blue);vbox(0,2.02,0,4.6,.72,2.18,blue);for(let x=-1.7;x<=1.8;x+=1.15)vbox(x,2.02,1.12,.88,.55,.08,mat(0x314d55,.25));vbox(-2.68,1.2,0,.16,.5,2.45,metal);vbox(0,.42,1.22,5.4,.18,.15,metal);for(const x of [-1.75,1.75])for(const z of [-1.18,1.18]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.28,24),dark);w.rotation.x=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;van.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,16),metal);hub.rotation.x=Math.PI/2;hub.position.set(x,.55,z);van.add(hub)}vbox(0,2.78,0,3.4,.12,1.6,metal);for(let x=-1.4;x<=1.4;x+=.45)vbox(x,2.95,0,.07,.28,1.6,metal);
+// streetlights and poles with overhead cables
+for(let x=-62;x<=62;x+=20){cyl(x,4.3,10.4,.13,.16,8.5,metal);box(x+1.3,8.4,10.4,2.8,.12,.12,metal);box(x+2.4,8.05,10.4,.7,.18,.5,mat(0xe8c98a))}
+for(let x=-60;x<=60;x+=30){cyl(x,5,-13,.16,.2,10,mat(0x5d5143));}
+function cable(x1,z1,x2,z2,y){const pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new THREE.Vector3(x1+(x2-x1)*t,y-.8*Math.sin(Math.PI*t),z1+(z2-z1)*t))}const curve=new THREE.CatmullRomCurve3(pts);const o=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.035,5,false),dark);scene.add(o)}
+for(let x=-60;x<60;x+=30)cable(x,-13,x+30,-13,10.3);
+// palms
+for(const [x,z] of [[-48,11],[-20,12],[36,11],[56,-12]]){cyl(x,3,z,.28,.42,6,mat(0x73533b));for(let k=0;k<8;k++){const a=k*Math.PI/4;const f=new THREE.Mesh(new THREE.ConeGeometry(.32,5,5),k%2?leaf:leaf2);f.position.set(x+Math.cos(a)*1.8,6.2+Math.sin(a)*.5,z+Math.sin(a)*1.8);f.rotation.z=-Math.cos(a)*.7;f.rotation.x=Math.sin(a)*.7;scene.add(f)}}
+// produce crates, stools, bins, jerrycans and drain
+for(let i=0;i<7;i++){const x=-48+i*4.2;box(x,.55,11.5,1.25,1.05,1.05,mat(i%2?0x98623b:0x6b7950));for(let j=0;j<4;j++)cyl(x-.4+(j%2)*.5,.9,11.1+Math.floor(j/2)*.5,.16,.16,.18,orange)}
+for(let i=0;i<6;i++){const x=-45+i*7.8; cyl(x,.45,7.2,.42,.42,.75,mat(0x9a6440),12);box(x,.86,7.2,.9,.12,.9,mat(0xb68a5b))}
+box(0,.03,10.8,150,.12,.3,dark,false);for(let x=-70;x<70;x+=2.2)box(x,.1,10.8,.12,.16,.4,metal,false);
+// player capsule and camera
+const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,6,12),mat(0x354f5a));body.position.y=1.05;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),mat(0x8b5d43));head.position.y=1.82;head.castShadow=true;player.add(head);const shirt=new THREE.Mesh(new THREE.BoxGeometry(.84,.42,.48),mat(0xc18b52));shirt.position.y=1.2;player.add(shirt);player.position.set(-4,0,3);
+let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const toast=document.getElementById('toast');let toastTimer=0;
+function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyE'){const d=player.position.distanceTo(new THREE.Vector3(8,0,1.2));say(d<8?'Trotro stop — route board coming soon.':'Nothing nearby to interact with.')}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?10:5)*dt);player.position.add(move);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;body.visible=third;head.visible=third;shirt.visible=third;const target=player.position.clone().add(new THREE.Vector3(0,third?2.1:1.7,0));const offset=third?new THREE.Vector3(Math.sin(yaw)*6,2.1,Math.cos(yaw)*6):new THREE.Vector3(0,0,0);camera.position.lerp(target.clone().add(offset),.16);const look=target.clone().add(forward.clone().multiplyScalar(10));look.y+=pitch*5;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
