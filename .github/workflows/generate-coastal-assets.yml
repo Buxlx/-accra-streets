@@ -81,8 +81,8 @@ jobs:
           size, kind = struct.unpack_from("<I4s", data, 12)
           doc = json.loads(data[20:20+size])
           skins = doc.get("skins", [])
-          if not skins or len(skins[0].get("joints", [])) < 15:
-              raise SystemExit("Vendor character is missing its humanoid skeleton")
+          if not skins or len(skins[0].get("joints", [])) < 30:
+              raise SystemExit("Vendor character is missing the full 30-joint humanoid rig")
           attrs = [primitive.get("attributes", {}) for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", [])]
           if not any("JOINTS_0" in a and "WEIGHTS_0" in a for a in attrs):
               raise SystemExit("Vendor mesh is not skinned to its rig")
@@ -90,11 +90,11 @@ jobs:
           if "Plane" in names:
               raise SystemExit("Studio floor leaked into runtime character model")
           vertex_count = sum(doc.get("accessors", [])[primitive["attributes"]["POSITION"]]["count"] for mesh in doc.get("meshes", []) for primitive in mesh.get("primitives", []))
-if vertex_count < 1500:
-    raise SystemExit(f"Vendor character mesh too low density: {vertex_count} vertices")
-if len(doc.get("materials", [])) < 8:
-    raise SystemExit(f"Vendor character lacks distinct material regions: {len(doc.get('materials', []))}")
-print(f"PASS: {len(skins[0]['joints'])} skeleton joints; {vertex_count} vertices; {len(doc.get('materials', []))} materials; skinned mesh; no studio floor")
+          if vertex_count < 1500:
+              raise SystemExit(f"Vendor character mesh too low density: {vertex_count} vertices")
+          if len(doc.get("materials", [])) < 8:
+              raise SystemExit(f"Vendor character lacks distinct material regions: {len(doc.get('materials', []))}")
+          print(f"PASS: {len(skins[0]['joints'])} skeleton joints; {vertex_count} vertices; {len(doc.get('materials', []))} materials; skinned mesh; no studio floor")
           PY
 
       - name: Upload generated district assets
