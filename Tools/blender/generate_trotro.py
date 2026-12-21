@@ -154,4 +154,73 @@ for obj in bpy.context.scene.objects:
     if obj.type in {"MESH","CURVE"}: obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Trotro_Hero.glb"),export_format="GLB",use_selection=True,export_apply=True)
 export_fbx_compat(os.path.join(OUT,"Accra_Trotro_Hero.fbx"), apply_scale_options="FBX_SCALE_ALL")
-print("Exported Accra_Trotro_Hero.glb and .fbx")
+# Compose the exported hero vehicle into the exported district mesh for a
+# gameplay-distance street review. This is a Blender asset assembly preview,
+# not an Unreal runtime screenshot.
+district_glb = os.path.join(OUT, "Accra_Coastal_Block.glb")
+if os.path.isfile(district_glb):
+    bpy.ops.import_scene.gltf(filepath=district_glb)
+
+    vehicle_meshes = [
+        obj for obj in bpy.context.scene.objects
+        if obj.name.startswith(("SM_Trotro", "TXT_"))
+    ]
+    if vehicle_meshes:
+        bounds = [
+            obj.matrix_world @ Vector(corner)
+            for obj in vehicle_meshes
+            for corner in obj.bound_box
+        ]
+        min_z = min(point.z for point in bounds)
+        center_x = (min(point.x for point in bounds) + max(point.x for point in bounds)) * 0.5
+        center_y = (min(point.y for point in bounds) + max(point.y for point in bounds)) * 0.5
+        offset = Vector((4.0 - center_x, -19.0 - center_y, -min_z))
+        vehicle_set = set(vehicle_meshes)
+        roots = [obj for obj in vehicle_meshes if obj.parent not in vehicle_set]
+        for obj in roots:
+            obj.location += offset
+
+    coastal_world = bpy.data.worlds.new("W_Gameplay_Coastal_Haze")
+    bpy.context.scene.world = coastal_world
+    coastal_world.use_nodes = True
+    coastal_world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.19, 0.28, 0.34, 1)
+    coastal_world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.46
+
+    sun_data = bpy.data.lights.new("L_Gameplay_Coastal_Sun", "SUN")
+    sun_data.energy = 2.0
+    sun_data.angle = math.radians(20)
+    sun_obj = bpy.data.objects.new("L_Gameplay_Coastal_Sun", sun_data)
+    bpy.context.collection.objects.link(sun_obj)
+    sun_obj.rotation_euler = (math.radians(28), math.radians(-24), math.radians(-28))
+
+    fill_data = bpy.data.lights.new("L_Gameplay_Street_Fill", "AREA")
+    fill_data.energy = 2800
+    fill_data.shape = "DISK"
+    fill_data.size = 16
+    fill_obj = bpy.data.objects.new("L_Gameplay_Street_Fill", fill_data)
+    bpy.context.collection.objects.link(fill_obj)
+    fill_obj.location = (3, -30, 12)
+    fill_obj.rotation_euler = (math.radians(22), 0, math.radians(12))
+
+    gameplay_camera_data = bpy.data.cameras.new("CAM_Gameplay_Street_Review")
+    gameplay_camera = bpy.data.objects.new("CAM_Gameplay_Street_Review", gameplay_camera_data)
+    bpy.context.collection.objects.link(gameplay_camera)
+    gameplay_camera.location = (19, -44, 7.5)
+    target = Vector((0, -16.0, 3.2))
+    gameplay_camera.rotation_euler = (target - Vector(gameplay_camera.location)).to_track_quat("-Z", "Y").to_euler()
+    gameplay_camera_data.lens = 36
+
+    gameplay_scene = bpy.context.scene
+    gameplay_scene.camera = gameplay_camera
+    gameplay_scene.render.engine = "CYCLES"
+    gameplay_scene.cycles.samples = 24
+    gameplay_scene.cycles.device = "CPU"
+    gameplay_scene.cycles.use_denoising = True
+    gameplay_scene.render.resolution_x = 1600
+    gameplay_scene.render.resolution_y = 900
+    gameplay_scene.render.resolution_percentage = 100
+    gameplay_scene.render.image_settings.file_format = "PNG"
+    gameplay_scene.render.filepath = os.path.join(OUT, "Accra_Gameplay_Street_Preview.png")
+    gameplay_scene.view_settings.view_transform = "AgX"
+    bpy.ops.render.render(write_still=True)
+\nprint("Exported Accra_Trotro_Hero.glb and .fbx")
