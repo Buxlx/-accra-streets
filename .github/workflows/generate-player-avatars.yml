@@ -65,7 +65,7 @@ jobs:
             resized="/tmp/${stem}-resized.glb"
             webp="/tmp/${stem}-webp.glb"
             /tmp/gltf-tools/node_modules/.bin/gltf-transform resize "$glb" "$resized" --width "$texture_size" --height "$texture_size"
-            /tmp/gltf-tools/node_modules/.bin/gltf-transform webp "$resized" "$webp" --slots "baseColor"
+            /tmp/gltf-tools/node_modules/.bin/gltf-transform webp "$resized" "$webp" --slots "*" --quality 90 --effort 6
             /tmp/gltf-tools/node_modules/.bin/gltf-transform meshopt "$webp" "$output" --level medium
             echo "Optimized ${stem}: $(du -h "$glb" | cut -f1) -> $(du -h "$output" | cut -f1)"
           }
@@ -90,7 +90,7 @@ jobs:
           import json, struct
           from pathlib import Path
 
-          def inspect(path, expected, min_triangles):
+          def inspect(path, expected, min_triangles, max_bytes):
               data=path.read_bytes()
               magic,version,total=struct.unpack_from("<4sII",data,0)
               if magic!=b"glTF" or version!=2 or total!=len(data):
@@ -105,18 +105,18 @@ jobs:
                       if primitive.get("mode",4)!=4: continue
                       accessor=primitive.get("indices",primitive["attributes"]["POSITION"])
                       triangles+=doc["accessors"][accessor]["count"]//3
-              if joints<60 or triangles<min_triangles or not all(any(key in clip for clip in clips) for key in expected):
-                  raise SystemExit(f"Character gate failed: {path.name}: {joints} joints, {triangles:,} triangles, clips={clips}")
-              print(f"PASS {path.name}: {triangles:,} triangles, {joints} joints, clips={clips}")
+              if path.stat().st_size>max_bytes or joints<60 or triangles<min_triangles or not all(any(key in clip for clip in clips) for key in expected):
+                  raise SystemExit(f"Character gate failed: {path.name}: {path.stat().st_size/1048576:.1f} MB, {joints} joints, {triangles:,} triangles, clips={clips}")
+              print(f"PASS {path.name}: {path.stat().st_size/1048576:.1f} MB, {triangles:,} triangles, {joints} joints, clips={clips}")
 
           players=sorted(Path("Preview/assets").glob("Accra_Player_*.glb"))
           crowds=sorted(Path("Preview/assets").glob("Accra_Crowd_*.glb"))
           if len(players)!=4 or len(crowds)!=4:
               raise SystemExit(f"Expected four HD players and four crowd LODs; found {len(players)} and {len(crowds)}")
           for path in players:
-              inspect(path,("idle","walk","run"),100000)
+              inspect(path,("idle","walk","run"),100000,32*1024*1024)
           for path in crowds:
-              inspect(path,("idle","walk"),20000)
+              inspect(path,("idle","walk"),20000,14*1024*1024)
           PY
 
       - name: Publish generated avatar assets
