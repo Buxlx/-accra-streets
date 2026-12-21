@@ -140,6 +140,16 @@ jobs:
           if(courierComplete.social.reputation<4||courierComplete.social.npcs[0].lastMemory!=='delivered_parcel'||!courierComplete.social.saved) throw new Error('NPC memory/reputation did not persist the successful delivery: '+JSON.stringify(courierComplete.social));
           console.log('PASS: NPC remembers a completed delivery, trust rises and neighbourhood reputation persists to local storage');
           console.log('PASS: clickable branching NPC dialogue, courier acceptance, gold destination beacon, delivery completion and 60 XP reward verified');
+          const mechanicBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[1],state:window.__ACCRA_DEBUG__.mechanicState(),cash:window.__ACCRA_DEBUG__.folkloreState().player.cash}));
+          if(!mechanicBefore.state.unlocked) throw new Error('Reliable neighbourhood reputation did not unlock the mechanic service: '+JSON.stringify(mechanicBefore));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), mechanicBefore.p);
+          await page.keyboard.press('e');
+          const mechanicOffer = await page.locator('#accra-conversation-line').textContent();
+          if(!mechanicOffer?.includes('tune-up')) throw new Error('Trusted mechanic did not offer the tune-up service: '+mechanicOffer);
+          await page.locator('#accra-conversation-options button').first().click();
+          const mechanicAfter = await page.evaluate(() => ({state:window.__ACCRA_DEBUG__.mechanicState(),cash:window.__ACCRA_DEBUG__.folkloreState().player.cash,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
+          if(mechanicAfter.cash!==mechanicBefore.cash-12||mechanicAfter.social.npcs[1].lastMemory!=='bought_mechanic_tuneup'||mechanicAfter.state.trust<=mechanicBefore.state.trust) throw new Error('Mechanic tune-up transaction/trust update failed: '+JSON.stringify({mechanicBefore,mechanicAfter}));
+          console.log('PASS: reputation unlocks the mechanic, clickable tune-up charges ₵12 and records lasting trust');
           const shop = await page.evaluate(() => window.__ACCRA_DEBUG__.interactables.find(o=>o.label.includes('Shop counter')));
           if(!shop) throw new Error('Shop counter interaction point is missing');
           const cashBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().player.cash);
