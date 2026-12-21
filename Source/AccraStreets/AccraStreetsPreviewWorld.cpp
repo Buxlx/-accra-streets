@@ -15,15 +15,17 @@
 #include "Engine/SkyLight.h"
 #include "Engine/PointLight.h"
 #include "Components/PointLightComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/Engine.h"
+#include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
 
 AAccraStreetsPreviewWorld::AAccraStreetsPreviewWorld()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     SetRootComponent(SceneRoot);
 
@@ -45,6 +47,7 @@ void AAccraStreetsPreviewWorld::BeginPlay()
     Super::BeginPlay();
     BuildStreet();
     BuildLighting();
+    BuildRain();
 }
 
 UStaticMeshComponent* AAccraStreetsPreviewWorld::AddBlock(const FVector& Location, const FVector& Scale, const FLinearColor& Color, bool bCollision)
@@ -258,21 +261,77 @@ void AAccraStreetsPreviewWorld::BuildLighting()
         AmbientLight->GetLightComponent()->RecaptureSky();
     }
 
-    AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>();
-    if (Fog)
+    WeatherFog = World->SpawnActor<AExponentialHeightFog>();
+    if (WeatherFog)
     {
-        Fog->GetComponent()->SetFogDensity(0.006f);
-        Fog->GetComponent()->SetFogHeightFalloff(0.22f);
-        Fog->GetComponent()->SetFogInscatteringColor(FLinearColor(0.55f, 0.48f, 0.40f));
+        WeatherFog->GetComponent()->SetFogDensity(0.006f);
+        WeatherFog->GetComponent()->SetFogHeightFalloff(0.22f);
+        WeatherFog->GetComponent()->SetFogInscatteringColor(FLinearColor(0.55f, 0.48f, 0.40f));
     }
 }
 
 void AAccraStreetsPreviewWorld::ToggleDayNight()
 {
     bNight = !bNight;
-    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : 8.0f);
+    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : bRaining ? 5.2f : 8.0f);
     if (AmbientLight) AmbientLight->GetLightComponent()->SetIntensity(bNight ? 0.24f : 1.1f);
     for (APointLight* Glow : StreetGlows) if (Glow) Glow->GetLightComponent()->SetIntensity(bNight ? 2800.0f : 0.0f);
     for (TActorIterator<AAccraFolkloreCreature> It(GetWorld()); It; ++It) It->SetNightActive(bNight);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, bNight ? FColor::Cyan : FColor::Yellow, bNight ? TEXT("NIGHT FALLS · Spirits awaken") : TEXT("DAYLIGHT RETURNS"));
+}
+
+void AAccraStreetsPreviewWorld::BuildRain()
+{
+    if (!CubeMesh) return;
+    RainInstances = NewObject<UInstancedStaticMeshComponent>(this, TEXT("TropicalRainInstances"));
+    RainInstances->SetupAttachment(SceneRoot);
+    RainInstances->SetStaticMesh(CubeMesh);
+    RainInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RainInstances->SetCastShadow(false);
+    RainInstances->SetReceivesDecals(false);
+    RainInstances->RegisterComponent();
+    UMaterialInstanceDynamic* RainMat = BaseMaterial ? UMaterialInstanceDynamic::Create(BaseMaterial, this) : nullptr;
+    if (RainMat)
+    {
+        RainMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.30f, 0.48f, 0.58f));
+        RainMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.30f, 0.48f, 0.58f));
+        RainInstances->SetMaterial(0, RainMat);
+    }
+    RainDropLocations.Reserve(220);
+    for (int32 Index = 0; Index < 220; ++Index)
+    {
+        const FVector Location(FMath::FRandRange(-1800.0f, 1800.0f), FMath::FRandRange(-1800.0f, 1800.0f), FMath::FRandRange(100.0f, 1500.0f));
+        RainDropLocations.Add(Location);
+        RainInstances->AddInstance(FTransform(FRotator(8.0f, 0.0f, 0.0f), Location, FVector(0.018f, 0.018f, 0.42f)), true);
+    }
+    RainInstances->SetVisibility(false);
+}
+
+void AAccraStreetsPreviewWorld::ToggleRain()
+{
+    bRaining = !bRaining;
+    if (RainInstances) RainInstances->SetVisibility(bRaining);
+    if (WeatherFog) WeatherFog->GetComponent()->SetFogDensity(bRaining ? 0.012f : 0.006f);
+    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : bRaining ? 5.2f : 8.0f);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan, bRaining ? TEXT("TROPICAL SHOWER · Rain moves with you") : TEXT("RAIN CLEARED"));
+}
+
+void AAccraStreetsPreviewWorld::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (!bRaining || !RainInstances) return;
+    const ACharacter* Player = UGameplayStatics::GetPlayerCharacter(this, 0);
+    const FVector Center = Player ? Player->GetActorLocation() : FVector::ZeroVector;
+    for (int32 Index = 0; Index < RainDropLocations.Num(); ++Index)
+    {
+        FVector& Drop = RainDropLocations[Index];
+        Drop.Z -= 2600.0f * DeltaSeconds;
+        if (Drop.Z < Center.Z - 80.0f)
+        {
+            Drop.X = FMath::FRandRange(-1800.0f, 1800.0f);
+            Drop.Y = FMath::FRandRange(-1800.0f, 1800.0f);
+            Drop.Z = Center.Z + FMath::FRandRange(900.0f, 1600.0f);
+        }
+        RainInstances->UpdateInstanceTransform(Index, FTransform(FRotator(8.0f, 0.0f, 0.0f), Center + Drop, FVector(0.018f, 0.018f, 0.42f)), true, false, true);
+    }
 }
