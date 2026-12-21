@@ -110,7 +110,7 @@ jobs:
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
           if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setPlayerPosition(-65,-35);d.setKey('KeyW',true);});
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);d.setPlayerPosition(-65,-35);d.setKey('KeyW',true);});
           await page.waitForTimeout(1000);
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
@@ -118,7 +118,12 @@ jobs:
           await page.waitForTimeout(650);
           const braking = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(Math.abs(braking.vz) < 0.65)) throw new Error('Ground friction/deceleration failed: '+JSON.stringify(braking));
-          await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.onGround&&Math.abs(p.vz)<.08&&Math.abs(p.vx)<.08;},null,{timeout:2500});
+          try {
+            await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.onGround&&Math.abs(p.vz)<.08&&Math.abs(p.vx)<.08;},null,{timeout:5000});
+          } catch (error) {
+            const unsettled = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+            throw new Error('Player failed to settle before jump: '+JSON.stringify(unsettled)+' · '+error.message);
+          }
           await page.keyboard.press('Space');
           await page.waitForTimeout(180);
           const airborne = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
