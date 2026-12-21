@@ -31,6 +31,16 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Accra Streets|Vehicle")
     bool IsInVehicle() const { return bIsInVehicle; }
+    float GetHealthFraction() const { return MaxHealth > 0.0f ? CurrentHealth / MaxHealth : 0.0f; }
+    float GetStaminaFractionNative() const { return MaxStamina > 0.0f ? CurrentStamina / MaxStamina : 0.0f; }
+    float GetHealthValue() const { return CurrentHealth; }
+    int32 GetNativeCash() const { return NativeCash; }
+    int32 GetNativeXP() const { return FolkloreXP; }
+    int32 GetSpiritEssenceCount() const { return SpiritEssence; }
+    int32 GetBoundSpiritCount() const { return BoundSpirits.Num(); }
+    bool HasCourierParcel() const { return bHasCourierParcel; }
+    int32 GetDefeatedSpiritCount() const { return DefeatedSpirits; }
+    FText GetNativeInteractionPrompt() const { return Interaction ? Interaction->GetCurrentPrompt() : FText::GetEmpty(); }
     void ReceiveFolkloreDamage(float Damage);
     void AwardFolkloreDefeat(int32 XP);
     void AwardBoundSpirit(AAccraFolkloreCreature* Spirit);
