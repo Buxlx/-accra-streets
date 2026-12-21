@@ -11,8 +11,16 @@ bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=Fal
 def material(name,color,rough=.72,metal=0):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Roughness"].default_value=rough; p.inputs["Metallic"].default_value=metal
+ # Fine-scale material breakup keeps skin, cotton and leather from reading as flat plastic.
+ nodes=m.node_tree.nodes; links=m.node_tree.links
+ tex=nodes.new("ShaderNodeTexNoise"); tex.inputs["Scale"].default_value=145 if name.startswith("Skin") else 82
+ tex.inputs["Detail"].default_value=3.2; tex.inputs["Roughness"].default_value=.72
+ bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.11 if name.startswith("Skin") else .19
+ bump.inputs["Distance"].default_value=.018 if name.startswith("Skin") else .028
+ links.new(tex.outputs["Fac"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],p.inputs["Normal"])
  if name.startswith("Skin"):
-  p.inputs["Subsurface Weight"].default_value=.08
+  p.inputs["Subsurface Weight"].default_value=.10
+  p.inputs["Subsurface Radius"].default_value=(1.0,.42,.22)
  return m
 skin=material("Skin - deep warm umber",(0.20,.075,.035),.48)
 skinlight=material("Skin highlights",(0.29,.12,.065),.52)
@@ -42,6 +50,12 @@ parts.append(capsule("Neck",(0,0,1.68),(0,0,1.82),.085,skin))
 # head, jaw and facial structure
 parts.append(uv("Head",(0,-.012,2.00),(.19,.17,.245),skin,48,32))
 parts.append(uv("Jaw",(0,-.015,1.88),(.15,.15,.12),skin))
+# Subtle cheek planes, eyelids, nostrils and ear folds give the face readable anatomy.
+for side in (-1,1):
+ parts.append(uv("Cheek",(side*.105,-.135,1.955),(.075,.055,.075),skinlight,24,16))
+ parts.append(uv("Lower eyelid",(side*.078,-.169,2.018),(.043,.014,.012),skinlight,20,12))
+ parts.append(uv("Nostril",(side*.022,-.232,1.965),(.012,.009,.009),hair,12,8))
+ parts.append(uv("Ear inner",(side*.194,-.044,2.005),(.014,.027,.038),skinlight,16,10))
 parts.append(uv("Nose",(0,-.178,1.99),(.045,.065,.075),skinlight,24,16))
 parts.append(uv("Mouth",(0,-.169,1.89),(.055,.018,.014),material("Lips",(.105,.025,.018),.55),24,12))
 for side in (-1,1):
@@ -51,16 +65,21 @@ for side in (-1,1):
  parts.append(uv("Eye",(x,-.176,2.045),(.031,.012,.019),white,24,16))
  parts.append(uv("Iris",(x,-.187,2.045),(.012,.007,.013),iris,20,12))
  parts.append(capsule("Eyebrow",(x-side*.035,-.169,2.09),(x+side*.035,-.169,2.10),.012,hair))
-# tightly curled hair cap and short curl clusters
-parts.append(uv("HairCap",(0,.006,2.17),(.197,.178,.115),hair,40,24))
-for i in range(44):
+# Tapered hairline and dense curl silhouette rather than a smooth helmet.
+parts.append(uv("HairCap",(0,.006,2.17),(.202,.181,.125),hair,48,32))
+parts.append(uv("Temple fade L",(-.165,-.005,2.105),(.045,.13,.10),hair,24,16))
+parts.append(uv("Temple fade R",(.165,-.005,2.105),(.045,.13,.10),hair,24,16))
+for i in range(88):
  a=random.random()*math.tau; z=random.uniform(2.13,2.24); rr=math.sqrt(random.random())
  x=.19*rr*math.cos(a); y=.17*rr*math.sin(a)
- parts.append(uv("HairCurl",(x,y,z),(.025,.024,.022),hair,10,8))
+ parts.append(uv("HairCurl",(x,y,z),(.019,.019,.018),hair,12,8))
 # arms with shoulder, upper arm, elbow, forearm and hands
 for side in (-1,1):
  x=side
- parts.append(uv("Shoulder",(x*.30,0,1.59),(.13,.14,.14),shirt))
+ parts.append(uv("Shoulder",(x*.30,0,1.59),(.145,.15,.15),shirt))
+ # Rolled short sleeves with a contrasting stitched cuff.
+ parts.append(capsule("Sleeve",(x*.31,0,1.57),(x*.405,0,1.34),.105,shirt,.082))
+ parts.append(capsule("Sleeve cuff",(x*.405,0,1.34),(x*.418,0,1.30),.084,shirttrim,.078))
  parts.append(capsule("UpperArm",(x*.34,0,1.55),(x*.43,-.005,1.27),.085,skin,.067))
  parts.append(uv("Elbow",(x*.43,-.005,1.27),(.07,.07,.07),skin))
  parts.append(capsule("Forearm",(x*.43,-.005,1.27),(x*.46,-.035,1.02),.064,skin,.048))
@@ -71,7 +90,9 @@ for side in (-1,1):
  parts.append(capsule("Thumb",(x*.40,-.07,.99),(x*.37,-.075,.92),.018,skin,.012))
  # trousers and articulated legs
  parts.append(capsule("Thigh",(x*.115,0,1.02),(x*.13,0,.58),.115,trouser,.085))
- parts.append(uv("Knee",(x*.13,-.004,.57),(.085,.09,.09),trouser))
+ parts.append(uv("Knee",(x*.13,-.004,.57),(.09,.095,.10),trouser))
+ parts.append(uv("Knee panel",(x*.13,-.087,.58),(.075,.018,.07),trouser,20,12))
+ parts.append(capsule("Outer trouser seam",(x*.205,-.01,.58),(x*.205,-.01,.18),.008,shirttrim))
  parts.append(capsule("Shin",(x*.13,0,.55),(x*.14,-.015,.14),.072,trouser,.052))
  parts.append(uv("Foot",(x*.14,-.065,.105),(.085,.16,.045),shoe))
  parts.append(uv("SandalStrap",(x*.14,-.11,.14),(.075,.035,.018),shirttrim,20,12))
@@ -98,6 +119,16 @@ parts.append(uv("Watch face",(-.46,-.083,1.055),(.032,.012,.032),white,20,12))
 for side in (-1,1):
  bpy.ops.mesh.primitive_torus_add(major_segments=24,minor_segments=8,location=(side*.46,-.035,1.05),major_radius=.052,minor_radius=.008)
  o=bpy.context.object;o.name="Woven wrist bracelet";o.data.materials.append(shirttrim);parts.append(o)
+# Footwear and tailored garment details improve the close third-person silhouette.
+for side in (-1,1):
+ x=side*.14
+ parts.append(uv("Sneaker sole",(x,-.075,.075),(.105,.205,.045),material("Rubber sole",(.025,.028,.027),.92),24,12))
+ parts.append(uv("Sneaker upper",(x,-.085,.13),(.10,.18,.075),material("Canvas sneaker",(.12,.16,.15),.82),24,16))
+ for lace in range(3):
+  parts.append(capsule("Shoe lace",(x-.045,-.21,.16+lace*.012),(x+.045,-.21,.16+lace*.012),.008,shirttrim))
+ parts.append(uv("Trouser pocket",(side*.235,-.132,.91),(.065,.018,.10),trouser,20,12))
+parts.append(capsule("Collar back",(-.08,.13,1.68),(.08,.13,1.68),.025,shirttrim))
+parts.append(uv("Satchel fabric label",(.235,-.207,1.12),(.045,.009,.025),shirttrim,16,10))
 # Join character meshes for clean single mesh export, retaining material slots
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:o.select_set(True)
