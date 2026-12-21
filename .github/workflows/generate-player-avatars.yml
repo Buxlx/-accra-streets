@@ -46,10 +46,12 @@ jobs:
           npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/workshop-mechanic.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Workshop
           npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/footballer.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Football
           copy_glb() {
-            local dir="$1" stem="$2" glb
+            local dir="$1" stem="$2" glb output
             glb="$(find "$dir" -maxdepth 2 -type f -name '*.glb' | head -n 1)"
             test -n "$glb"
-            cp "$glb" "Preview/assets/${stem}.glb"
+            output="Preview/assets/${stem}.glb"
+            npx --yes @gltf-transform/cli@4.5.1 optimize "$glb" "$output" --compress quantize --texture-compress webp --texture-size 1024
+            echo "Optimized ${stem}: $(du -h "$output" | cut -f1)"
           }
           copy_fbx() {
             local dir="$1" stem="$2" fbx
