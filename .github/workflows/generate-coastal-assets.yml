@@ -30,8 +30,8 @@ jobs:
       - name: Generate district mesh exports
         run: |
           blender --background --python-exit-code 1 --python Tools/blender/generate_coastal_block.py
-          blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
 
       - name: Validate generated files
         run: |
