@@ -40,6 +40,7 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | G | Bind a weakened spirit (below 30% health) |
 | Q | Dodge with brief invulnerability |
 | N | Toggle day/night (folklore encounters activate at night) |
+| R | Toggle moving tropical rain |
 | 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
 
 
