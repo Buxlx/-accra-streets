@@ -401,7 +401,8 @@ let activeConversationNpc=-1;
 function closeConversation(){conversationPanel.style.display='none';activeConversationNpc=-1;}
 function showConversation(index,line,choices){
  activeConversationNpc=index;
- const relationship=neighbourhoodSocial.npcs[index]||{trust:0,encounters:0};\n document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase()+' · TRUST '+(relationship.trust>0?'+':'')+relationship.trust+' · '+relationship.encounters+' MEETINGS';
+ const relationship=neighbourhoodSocial.npcs[index]||{trust:0,encounters:0};
+ document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase()+' · TRUST '+(relationship.trust>0?'+':'')+relationship.trust+' · '+relationship.encounters+' MEETINGS';
  document.getElementById('accra-conversation-line').textContent=line;
  const box=document.getElementById('accra-conversation-options');box.replaceChildren();
  choices.forEach((choice,i)=>{
