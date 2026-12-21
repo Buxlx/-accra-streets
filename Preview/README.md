@@ -23,9 +23,9 @@ The preview loads Three.js from jsDelivr, so an internet connection is required.
 - E: interact with the trotro stop prompt
 - R: toggle a tropical rain shower
 
-The district has looping trotro traffic, articulated procedural pedestrians with walk-cycle limb motion, a rare roaming-goat event, and a rare luminous coastal-spirit encounter. Press R for rain. Rendering now uses antialiasing, a higher device-pixel-ratio cap, ACES tone mapping, higher-resolution shadows, and weathered procedural facade/road textures.
+The district has looping trotro traffic, a generated rigged vendor character (when `Preview/assets/Accra_Vendor_Amani.glb` has been published), per-NPC skin/clothing material variants, a rare roaming-goat event, and a rare luminous coastal-spirit encounter. Press R for rain. The current browser scene also adds facade balconies, security grilles, shop-sign panels, AC condensers, rain streaks, shutters, drain details, ACES tone mapping, and high-resolution shadows. A GitHub Actions browser smoke test checks module syntax and catches uncaught runtime errors using headless Chromium.
 - Esc: release the pointer
 
 ## Scope
 
-This remains a browser prototype, not a photoreal Unreal build. Human silhouettes now have more complete heads, facial features, ears, necks, arms, hands, legs and shoes, with simple walk-cycle motion. The city still relies heavily on procedural geometry; these changes improve readability and rendering but do not yet deliver scanned human characters, detailed skeletal animation, realistic skin shading, or a production-grade open-world environment. The generated FBX assets still need importing and material/lighting review inside Unreal.
+This remains a browser prototype, not a photoreal Unreal build. The browser scene remains a work-in-progress. Its generated character is a procedural Blender model, not a photogrammetry scan or AI-generated photoreal human; the preview's skeletal animation is still a basic walk-cycle driver. Architecture is hand-authored procedural geometry rather than scanned city assets. The smoke test verifies that the page boots, not that the art is photorealistic or that Unreal imports are production-ready. Generated FBX assets still need importing and material/lighting review inside Unreal. The generated FBX assets still need importing and material/lighting review inside Unreal.
