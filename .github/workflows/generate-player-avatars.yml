@@ -17,7 +17,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       ARA3D_VERSION: 0.30.0
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
@@ -40,17 +40,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Exports/Characters Content/Characters Preview/assets
-          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail high --animations idle,walk,run --formats fbx --out Exports/Characters/Streetwear-High
-          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail medium --animations idle,walk,run --formats glb --out Exports/Characters/Streetwear-Web
-          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/campus-woman.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Campus
-          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/workshop-mechanic.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Workshop
-          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/footballer.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Football
+          # High-detail hero bodies (130k–170k triangles) with full 2K textures.
+          # Separate low-detail crowd LODs keep the street populated efficiently.
+          for profile in streetwear-hero campus-woman workshop-mechanic footballer; do
+            case "$profile" in
+              streetwear-hero) label=Streetwear ;;
+              campus-woman) label=Campus ;;
+              workshop-mechanic) label=Workshop ;;
+              footballer) label=Football ;;
+            esac
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail high --animations idle,walk,run --formats glb,fbx --out "Exports/Characters/$label-High"
+            npx --yes "ara3d@$ARA3D_VERSION" export --params "Tools/characters/$profile.json" --detail low --animations idle,walk --formats glb --out "Exports/Characters/$label-Crowd"
+          done
           copy_glb() {
-            local dir="$1" stem="$2" glb output
+            local dir="$1" stem="$2" texture_size="$3" glb output
             glb="$(find "$dir" -maxdepth 2 -type f -name '*.glb' | head -n 1)"
             test -n "$glb"
             output="Preview/assets/${stem}.glb"
-            npx --yes @gltf-transform/cli@4.5.1 optimize "$glb" "$output" --compress quantize --texture-compress webp --texture-size 1024
+            npx --yes @gltf-transform/cli@4.5.1 optimize "$glb" "$output" --compress quantize --texture-compress webp --texture-size "$texture_size"
             echo "Optimized ${stem}: $(du -h "$output" | cut -f1)"
           }
           copy_fbx() {
@@ -59,14 +66,18 @@ jobs:
             test -n "$fbx"
             cp "$fbx" "Content/Characters/${stem}.fbx"
           }
-          copy_glb Exports/Characters/Streetwear-Web Accra_Player_Streetwear
+          copy_glb Exports/Characters/Streetwear-High Accra_Player_Streetwear 2048
           copy_fbx Exports/Characters/Streetwear-High Accra_Player_Streetwear_High
-          copy_glb Exports/Characters/Campus Accra_Player_Campus
-          copy_fbx Exports/Characters/Campus Accra_Player_Campus
-          copy_glb Exports/Characters/Workshop Accra_Player_Workshop
-          copy_fbx Exports/Characters/Workshop Accra_Player_Workshop
-          copy_glb Exports/Characters/Football Accra_Player_Football
-          copy_fbx Exports/Characters/Football Accra_Player_Football
+          copy_glb Exports/Characters/Campus-High Accra_Player_Campus 2048
+          copy_fbx Exports/Characters/Campus-High Accra_Player_Campus
+          copy_glb Exports/Characters/Workshop-High Accra_Player_Workshop 2048
+          copy_fbx Exports/Characters/Workshop-High Accra_Player_Workshop
+          copy_glb Exports/Characters/Football-High Accra_Player_Football 2048
+          copy_fbx Exports/Characters/Football-High Accra_Player_Football
+          copy_glb Exports/Characters/Streetwear-Crowd Accra_Crowd_Streetwear 1024
+          copy_glb Exports/Characters/Campus-Crowd Accra_Crowd_Campus 1024
+          copy_glb Exports/Characters/Workshop-Crowd Accra_Crowd_Workshop 1024
+          copy_glb Exports/Characters/Football-Crowd Accra_Crowd_Football 1024
 
       - name: Validate rigged player exports
         run: |
@@ -92,7 +103,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Preview/assets/Accra_Player_*.glb Content/Characters/*.fbx
+          git add Preview/assets/Accra_Player_*.glb Preview/assets/Accra_Crowd_*.glb Content/Characters/*.fbx
           if ! git diff --cached --quiet; then
             git commit -m "Add rigged Accra player avatar models"
             # Other build/QA jobs may publish commits at the same time. Retry
@@ -116,6 +127,7 @@ jobs:
           name: accra-player-avatars
           path: |
             Preview/assets/Accra_Player_*.glb
+            Preview/assets/Accra_Crowd_*.glb
             Content/Characters/*.fbx
             Exports/Characters/
           retention-days: 14
