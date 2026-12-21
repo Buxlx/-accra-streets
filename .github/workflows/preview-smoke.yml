@@ -313,10 +313,10 @@ jobs:
           await page.screenshot({path:'/tmp/accra-player-custom.png'});
           if(errors.length) throw new Error('Custom avatar browser runtime errors: '+errors.join(' | ')+' Console: '+consoleMessages.join(' | '));
           console.log('PASS: runtime custom avatar built with a 65-bone game rig and idle/walk/run clips');
-          const progressBeforeReload = await page.evaluate(() => {window.__ACCRA_DEBUG__.saveProgress();const p=window.__ACCRA_DEBUG__.folkloreState().player;return {cash:p.cash,xp:p.xp,stamina:p.stamina,maxHealth:p.maxHealth,damageReduction:p.damageReduction,defeated:p.defeated};});
+          const progressBeforeReload = await page.evaluate(() => {window.__ACCRA_DEBUG__.saveProgress();const p=window.__ACCRA_DEBUG__.folkloreState().player;return {cash:p.cash,xp:p.xp,stamina:p.stamina,health:p.health,maxHealth:p.maxHealth,damageReduction:p.damageReduction,defeated:p.defeated};});
           await page.reload({waitUntil:'domcontentloaded'});
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:120000});
-          const progressAfterReload = await page.evaluate(() => {const p=window.__ACCRA_DEBUG__.folkloreState().player;return {cash:p.cash,xp:p.xp,stamina:p.stamina,maxHealth:p.maxHealth,damageReduction:p.damageReduction,defeated:p.defeated};});
+          const progressAfterReload = await page.evaluate(() => {return window.__ACCRA_DEBUG__.progressState();});
           if(JSON.stringify(progressBeforeReload)!==JSON.stringify(progressAfterReload)) throw new Error('Player progression did not persist after reload: '+JSON.stringify({progressBeforeReload,progressAfterReload}));
           console.log('PASS: cash, XP, stamina, max health, spirit ward and creature defeats persist across reloads');
           await browser.close();
