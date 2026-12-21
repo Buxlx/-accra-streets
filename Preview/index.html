@@ -31,7 +31,7 @@ import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
 import { clone as cloneSkinned } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 const showcaseHost=document.getElementById('avatar-stage');
 const showcaseScene=new THREE.Scene();
-const showcaseCamera=new THREE.PerspectiveCamera(30,1,.1,40);showcaseCamera.position.set(0,1.28,5.2);showcaseCamera.lookAt(0,1.02,0);
+const showcaseCamera=new THREE.PerspectiveCamera(30,1,.1,40);showcaseCamera.position.set(0,1.2,4.8);showcaseCamera.lookAt(0,.95,0);
 const showcaseRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
 showcaseRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));showcaseRenderer.outputColorSpace=THREE.SRGBColorSpace;showcaseRenderer.toneMapping=THREE.ACESFilmicToneMapping;showcaseRenderer.toneMappingExposure=1.12;showcaseRenderer.shadowMap.enabled=true;showcaseRenderer.shadowMap.type=THREE.PCFSoftShadowMap;showcaseHost.appendChild(showcaseRenderer.domElement);
 showcaseScene.add(new THREE.HemisphereLight(0xdce9e4,0x182321,2.0));
@@ -45,9 +45,11 @@ function setAvatarShowcase(source,clips=[]){
  if(showcaseMixer)showcaseMixer.stopAllAction();showcaseMixer=null;
  showcaseModel=cloneSkinned(source);
  showcaseModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});
- const bounds=new THREE.Box3().setFromObject(showcaseModel),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const scale=2.08/Math.max(size.y,.1);showcaseModel.scale.setScalar(scale);
- showcaseModel.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ // Ara3D GLBs are already authored in metre-scale with the feet at the
+ // origin. Do not rescale from skinned-mesh bind-pose bounds: those bounds can
+ // under-report the deformed body and crop the torso/head in the showcase.
+ showcaseModel.scale.setScalar(.92);
+ showcaseModel.position.set(0,0,0);
  showcaseModel.rotation.y=-.28;showcaseScene.add(showcaseModel);
  let skinnedMeshes=0,vertices=0;showcaseModel.traverse(o=>{if(o.isSkinnedMesh){skinnedMeshes++;if(o.geometry?.attributes?.position)vertices+=o.geometry.attributes.position.count;}});
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
