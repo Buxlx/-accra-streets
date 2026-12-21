@@ -25,6 +25,8 @@ character_cpp = read("Source/AccraStreets/AccraStreetsCharacter.cpp")
 map_script = read("Tools/unreal/create_native_preview_map.py")
 launcher = read("Tools/unreal/launch_native_preview_windows.bat")
 config = read("Config/DefaultEngine.ini")
+input_config = read("Config/DefaultInput.ini")
+android_launcher = read("Tools/unreal/build_android_preview_windows.bat")
 docs = read("Docs/NATIVE_UNREAL_PREVIEW.md")
 spirit_h = read("Source/AccraStreets/AccraFolkloreCreature.h")
 spirit_cpp = read("Source/AccraStreets/AccraFolkloreCreature.cpp")
@@ -64,6 +66,21 @@ game_mode_cpp = read("Source/AccraStreets/AccraStreetsGameMode.cpp")
 assert "DrawHUD" in hud_h and all(item in hud_cpp for item in ("HEALTH", "STAMINA", "COURIER JOB", "ESSENCE")), "Native HUD is missing gameplay status panels"
 assert "HUDClass = AAccraStreetsHUD::StaticClass()" in game_mode_cpp, "GameMode must activate the native HUD"
 assert "ToggleDistrictRain" in character_h and "EKeys::R" in character_cpp, "Native R key must toggle tropical rain"
+
+assert "[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]" in config, "Android packaging target settings are missing"
+for setting in ("PackageName=com.accra.streets", "bBuildForArm64=True", "Orientation=Landscape"):
+    assert setting in config, f"Missing Android build setting: {setting}"
+assert "DefaultVirtualJoysticks" in input_config and "bAlwaysShowTouchInterface=True" in input_config, "Android movement/look sticks must be enabled"
+for feature in ("BindTouch(IE_Pressed", "BindTouch(IE_Released", "HandleTouchPressed", "HandleTouchReleased"):
+    assert feature in character_cpp, f"Missing native touch input: {feature}"
+touch_release = character_cpp[character_cpp.find("HandleTouchReleased"):]
+for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", "DodgeSpiritAttack()"):
+    assert action in touch_release, f"Missing mobile touch action: {action}"
+for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE"):
+    assert label in hud_cpp, f"Missing Android HUD action pad: {label}"
+assert "BuildCookRun" in android_launcher and "-platform=Android" in android_launcher and "-archivedirectory=" in android_launcher, "Android packaging launcher is incomplete"
+assert "Galaxy A42" in docs and "Android native preview" in docs, "Android device setup documentation is missing"
+
 assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
-print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night and launcher are wired.")
+print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night, Android touch controls and packaging launcher are wired.")
 print("NOTE: this is static integrity validation; Unreal Engine compilation and in-editor playtest are still required.")
