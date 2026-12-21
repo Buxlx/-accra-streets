@@ -21,6 +21,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/Engine.h"
 #include "Kismet/GameplayStatics.h"
+#include "GameFramework/Character.h"
 #include "EngineUtils.h"
 
 AAccraStreetsPreviewWorld::AAccraStreetsPreviewWorld()
@@ -334,4 +335,5 @@ void AAccraStreetsPreviewWorld::Tick(float DeltaSeconds)
         }
         RainInstances->UpdateInstanceTransform(Index, FTransform(FRotator(8.0f, 0.0f, 0.0f), Center + Drop, FVector(0.018f, 0.018f, 0.42f)), true, false, true);
     }
+    RainInstances->MarkRenderStateDirty();
 }
