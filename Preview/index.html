@@ -455,7 +455,37 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
  const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
  const offset=third?new THREE.Vector3(Math.sin(yaw)*4.25+.42,1.62,Math.cos(yaw)*4.25):new THREE.Vector3(0,0,0);
- camera.position.lerp(target.clone().add(offset),1-Math.pow(.0008,dt));
+ const desiredCamera=target.clone().add(offset);
+ // Camera boom collision: sweep a small sphere from the shoulder target to the
+ // desired camera point. Buildings and door frames push the camera forward,
+ // preventing the view from clipping through solid walls when turning indoors.
+ function cameraPointBlocked(point){
+  if(point.y<.32)return true;
+  const radius=.24;
+  return colliders.some(c=>{
+   if(c.kind!=='wall'&&c.kind!=='door')return false;
+   const qx=THREE.MathUtils.clamp(point.x,c.x-c.hx,c.x+c.hx);
+   const qz=THREE.MathUtils.clamp(point.z,c.z-c.hz,c.z+c.hz);
+   const dx=point.x-qx,dz=point.z-qz;
+   return dx*dx+dz*dz<radius*radius;
+  });
+ }
+ const boom=desiredCamera.clone().sub(target),boomLength=boom.length();
+ let safeCamera=desiredCamera.clone();
+ if(third&&boomLength>.001){
+  const direction=boom.clone().normalize(),samples=Math.ceil(boomLength/.18);
+  for(let i=1;i<=samples;i++){
+   const distance=boomLength*i/samples;
+   const point=target.clone().addScaledVector(direction,distance);
+   if(cameraPointBlocked(point)){
+    safeCamera=target.clone().addScaledVector(direction,Math.max(.35,distance-.32));
+    break;
+   }
+  }
+ }
+ camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
+ // Never let camera smoothing leave the camera on the far side of a wall.
+ if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
  const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
