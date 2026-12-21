@@ -23,9 +23,9 @@ The preview loads Three.js from jsDelivr, so an internet connection is required.
 - E: interact with the trotro stop prompt
 - R: toggle a tropical rain shower
 
-The district also has looping trotro traffic, walking pedestrians and a rare roaming-goat street event.
+The district has looping trotro traffic, articulated procedural pedestrians with walk-cycle limb motion, a rare roaming-goat event, and a rare luminous coastal-spirit encounter. Press R for rain. Rendering now uses antialiasing, a higher device-pixel-ratio cap, ACES tone mapping, higher-resolution shadows, and weathered procedural facade/road textures.
 - Esc: release the pointer
 
 ## Scope
 
-This is a lightweight browser greybox-plus slice, not the Unreal build and not a substitute for importing the generated FBX assets into Unreal. It demonstrates a navigable street, simple player movement, camera switching, a trotro prop, market dressing, shopfronts, palms, poles and overhead cables. The scene uses procedural primitives and is intended to evolve as production meshes and materials are integrated.
+This remains a browser prototype, not a photoreal Unreal build. Human silhouettes now have more complete heads, facial features, ears, necks, arms, hands, legs and shoes, with simple walk-cycle motion. The city still relies heavily on procedural geometry; these changes improve readability and rendering but do not yet deliver scanned human characters, detailed skeletal animation, realistic skin shading, or a production-grade open-world environment. The generated FBX assets still need importing and material/lighting review inside Unreal.
