@@ -27,10 +27,11 @@
     "jacket": "racing_jacket",
     "bottom": "baggy_jeans",
     "shoes": "sneakers",
-    "accessories": ["cuban_chain", "watch"],
+    "accessories": ["cuban_chain", "watch", "shoulder_drape"],
     "carry": "backpack",
     "garmentStyles": {
-      "oversized_tee": {"pattern": "kente", "color": "#c18a2d", "color2": "#173f39"},
+      "oversized_tee": {"pattern": "ankara", "color": "#c18a2d", "color2": "#173f39"},
+      "shoulder_drape": {"pattern": "kente", "color": "#d4a642", "color2": "#173f39"},
       "racing_jacket": {"pattern": "solid", "color": "#142a2c"},
       "baggy_jeans": {"pattern": "denim", "color": "#293d54"}
     },
