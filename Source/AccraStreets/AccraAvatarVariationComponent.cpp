@@ -64,13 +64,25 @@ void UAccraAvatarVariationComponent::ApplyAppearanceLocally()
     if (Style->AnimationClass) CharacterMesh->SetAnimInstanceClass(Style->AnimationClass);
 
     FRandomStream Random(AppearanceSeed);
-    if (!Style->MaterialPalette.IsEmpty())
+    if (!Style->MaterialPalettes.IsEmpty())
     {
-        const int32 MaterialCount = CharacterMesh->GetNumMaterials();
-        for (int32 Index = 0; Index < MaterialCount; ++Index)
+        const int32 PaletteIndex = Random.RandRange(0, Style->MaterialPalettes.Num() - 1);
+        const FAccraAvatarMaterialPalette& Palette = Style->MaterialPalettes[PaletteIndex];
+        const int32 SlotCount = FMath::Min(CharacterMesh->GetNumMaterials(), Palette.SlotMaterials.Num());
+        for (int32 Index = 0; Index < SlotCount; ++Index)
         {
-            UMaterialInterface* Material = Style->MaterialPalette[Random.RandRange(0, Style->MaterialPalette.Num() - 1)];
-            if (Material) CharacterMesh->SetMaterial(Index, Material);
+            if (Palette.SlotMaterials[Index])
+            {
+                CharacterMesh->SetMaterial(Index, Palette.SlotMaterials[Index]);
+            }
+        }
+    }
+
+    for (const FAccraAvatarMorphSetting& Morph : Style->MorphSettings)
+    {
+        if (!Morph.MorphTargetName.IsNone())
+        {
+            CharacterMesh->SetMorphTarget(Morph.MorphTargetName, FMath::Clamp(Morph.Weight, -1.0f, 1.0f));
         }
     }
 
