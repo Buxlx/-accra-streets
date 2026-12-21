@@ -59,6 +59,10 @@ protected:
     void DodgeSpiritAttack();
     void ToggleDistrictLighting();
     void SetNativeAvatarPreset(int32 PresetIndex);
+    void SelectStreetwearAvatar();
+    void SelectCampusAvatar();
+    void SelectWorkshopAvatar();
+    void SelectFootballAvatar();
     void HandleJumpPressed();
     void HandleJumpReleased();
     void ApplyVehicleOccupancyState();
