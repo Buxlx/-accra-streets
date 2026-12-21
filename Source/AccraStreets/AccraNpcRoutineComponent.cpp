@@ -29,7 +29,7 @@ UAccraNpcRoutineComponent::UAccraNpcRoutineComponent()
 void UAccraNpcRoutineComponent::BeginPlay()
 {
     Super::BeginPlay();
-    const FRandomStream Random(ScheduleSeed);
+    FRandomStream Random(ScheduleSeed);
     EffectiveMinuteOffset = Random.RandRange(-MaxScheduleTimeJitterMinutes, MaxScheduleTimeJitterMinutes);
     ReevaluateRoutine();
 }
