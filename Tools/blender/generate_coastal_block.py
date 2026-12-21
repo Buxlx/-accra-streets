@@ -381,6 +381,28 @@ scene.render.filepath=os.path.join(OUT,"Accra_Coastal_Block_Preview.png")
 scene.view_settings.view_transform='AgX'
 bpy.ops.render.render(write_still=True)
 
+# GLB/FBX do not support Blender's procedural Noise -> ColorRamp -> Principled
+# graph used by the beauty render above. Restore each material's authored base
+# colour before export so external DCC/game importers do not substitute white.
+def simplify_materials_for_game_export():
+    for material in bpy.data.materials:
+        if not material.use_nodes:
+            continue
+        principled = next((node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+        if principled is None:
+            continue
+        base_input = principled.inputs.get("Base Color")
+        if base_input is not None:
+            for link in list(base_input.links):
+                material.node_tree.links.remove(link)
+            base_input.default_value = material.diffuse_color
+        normal_input = principled.inputs.get("Normal")
+        if normal_input is not None:
+            for link in list(normal_input.links):
+                material.node_tree.links.remove(link)
+
+simplify_materials_for_game_export()
+
 # Export all scene geometry as GLB and FBX
 bpy.ops.object.select_all(action='DESELECT')
 for obj in bpy.context.scene.objects:
