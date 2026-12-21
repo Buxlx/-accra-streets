@@ -12,6 +12,8 @@ class USceneComponent;
 class ADirectionalLight;
 class ASkyLight;
 class APointLight;
+class AExponentialHeightFog;
+class UInstancedStaticMeshComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsPreviewWorld : public AActor
@@ -21,6 +23,8 @@ class ACCRASTREETS_API AAccraStreetsPreviewWorld : public AActor
 public:
     AAccraStreetsPreviewWorld();
     void ToggleDayNight();
+    void ToggleRain();
+    virtual void Tick(float DeltaSeconds) override;
 
 protected:
     virtual void BeginPlay() override;
@@ -43,9 +47,15 @@ private:
     UPROPERTY()
     TObjectPtr<ASkyLight> AmbientLight;
     UPROPERTY()
+    TObjectPtr<AExponentialHeightFog> WeatherFog;
+    UPROPERTY()
+    TObjectPtr<UInstancedStaticMeshComponent> RainInstances;
+    UPROPERTY()
     TArray<TObjectPtr<APointLight>> StreetGlows;
 
     bool bNight = false;
+    bool bRaining = false;
+    TArray<FVector> RainDropLocations;
 
     UStaticMeshComponent* AddBlock(const FVector& Location, const FVector& Scale, const FLinearColor& Color, bool bCollision = true);
     void AddWindow(const FVector& Location, const FVector& Scale, const FLinearColor& Color);
@@ -56,4 +66,5 @@ private:
     void AddSign(float X, float Y, float Z, const FString& Text, const FColor& Color);
     void BuildStreet();
     void BuildLighting();
+    void BuildRain();
 };
