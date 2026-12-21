@@ -43,6 +43,11 @@ Night: quieter lanes, generator hum, security lights, music pockets and sparse t
 Rain: umbrellas, awnings, puddle reflections, slower traffic, drain flow and altered footstep audio.
 Dusty season: softer distant contrast, dry foliage, dust on vehicles and changed ambience.
 
+## Rideable trotro entry/exit
+- `AAccraRideableVehicle` is a single-seat interactable vehicle actor with a server-owned occupant, driver seat attachment point and exit point. Set its inherited mesh to the generated trotro asset in an Unreal Blueprint child.
+- The interaction prompt becomes "Enter trotro". The server checks occupancy and attaches the player; F requests exit and the server releases the seat and places the player at the configured exit point.
+- This is boarding/occupancy only. Steering, acceleration, braking, wheel suspension, passenger seating and route-based drive controls are not implemented by this actor; use a properly configured Chaos vehicle pawn for player driving.
+
 ## Ambient traffic foundation
 - `AAccraTrafficVehicle` is a replicated static-mesh vehicle actor. Assign the generated trotro mesh and a road-lane Spline Component.
 - `UAccraTrafficFollowerComponent` follows that route on the server, applies seeded cruise-speed variation, scales speed for traffic density, probes Pawns/WorldDynamic obstacles and brakes smoothly. Actor movement and current speed replicate to clients.
