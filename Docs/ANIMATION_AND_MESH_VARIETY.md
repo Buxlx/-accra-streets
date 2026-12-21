@@ -1,0 +1,27 @@
+# Accra Streets — Animation, Mesh Variety & Physicality
+
+## Movement coverage
+Every human player preset and NPC needs idle, relaxed walk, hurried walk, jog, sprint, exhausted sprint, start/stop, pivot, turn-in-place, jump, land, stumble recovery, crouch, vault, mantle, ladder climb, sit/stand, vehicle enter/exit, phone use, pickup, handover, greeting, flinch, laugh, frustration and celebration. Context variants include carrying a load, wet-ground caution, hot-day fatigue, stairs, slopes and uneven road surfaces.
+
+## Rig families
+Use one canonical human skeleton family for compatible human presets. Robots, quadrupeds and stylised creatures receive separate rig families and animation profiles. Never retarget incompatible proportions blindly. IK Rig/Retargeter is for compatible skeletons; Control Rig handles foot grounding, hand placement and head/eye look-at.
+
+## Unreal animation architecture
+- Animation Blueprints: locomotion state machines and blend spaces.
+- Linked Anim Layers: outfit/tool overlays without duplicating the base graph.
+- Motion Warping: authored vaults, mantles, door entries and vehicle seats.
+- Control Rig and IK: foot placement, hand contact and look-at corrections.
+- Animation curves/gameplay tags: footsteps, dust, puddle ripples, camera response and interaction windows.
+- Replicate high-level movement state and montage events; do not replicate every bone transform for ordinary locomotion.
+
+## Variety without chaos
+Blend 3–5 idle variants with deterministic per-NPC seeds and long cooldowns. Choose variants on state entry, never randomly every frame. Drive gait from speed, acceleration, turn rate, carried load and surface type. Give characters subtle stride-length, cadence, shoulder-sway and head-motion offsets. Use distance-based animation budgets: full updates nearby, reduced updates mid-distance, cheap poses far away.
+
+## Mesh variety matrix
+For each clothing and prop family target 3 silhouette variants, 4 material/colour variants, 2 wear states and 2 accessory combinations. Reuse UV layouts and material instances. Character customisation layers: body archetype within rig-safe bounds; head/hair; top/bottom/footwear/outerwear; accessories; parameterised colours and roughness; animation profile.
+
+## Secondary motion
+Use lightweight cloth only on hero pieces; bones or baked motion for crowds. Restrained hair motion. Vehicle suspension, wheel rotation, steering, brake dive and door motion are separate animation channels. Market parasols, hanging fabric, cables, palm fronds and loose signs respond to wind with bounded motion. Foot IK and contact FX adapt to kerbs, puddles and stairs.
+
+## Mesh quality gates
+Real-world centimetre scale, consistent pivots, clean normals, UVs, no accidental internal faces, sensible material slots, LODs or measured Nanite suitability, collision plan, and close-up plus gameplay-distance review.
