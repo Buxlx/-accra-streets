@@ -175,7 +175,8 @@ for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i
 const characterLoader=new GLTFLoader();
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
-const avatarCache=[],avatarLoadPromises=[];
+const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
+const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let ara3dModulePromise=null;
 let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false;
 async function getAraCreateCharacter(){
@@ -207,11 +208,20 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
  say('Loaded '+assetName+' avatar.');
 }
-function spawnCrowd(){
+async function getCrowdTemplate(index){
+ if(crowdCache[index])return crowdCache[index];
+ if(!crowdLoadPromises[index])crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{crowdCache[index]=g;return g;});
+ return crowdLoadPromises[index];
+}
+async function spawnCrowd(){
  if(crowdSpawned)return;
  const available=avatarCache.map((g,i)=>g?i:-1).filter(i=>i>=0);if(!available.length)return;
  for(let i=0;i<9;i++){
-  const gltf=avatarCache[available[i%available.length]],model=cloneSkinned(gltf.scene);
+  const preset=available[i%available.length];
+  // Distant pedestrians use dedicated low-poly exports; if one is missing,
+  // retain the matching high-detail player model rather than a primitive.
+  const gltf=await getCrowdTemplate(preset).catch(()=>avatarCache[preset]);
+  const model=cloneSkinned(gltf.scene);
   model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
   const mixer=new THREE.AnimationMixer(model),walk=getClip(gltf,'walk');if(walk)mixer.clipAction(walk).play();
   fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].mixer=mixer;pedestrians[i].baseRotationY=Math.PI;
