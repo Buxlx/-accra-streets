@@ -4,6 +4,16 @@ Blender 5.x / 4.x. Produces a detailed, game-ready GLB + FBX source mesh.
 Dimensions are authored in metres; vehicle faces +X.
 """
 import bpy, math, os
+
+
+def export_fbx_compat(filepath, **requested):
+    """Call the installed Blender FBX operator using only supported options."""
+    operator = bpy.ops.export_scene.fbx
+    supported = {p.identifier for p in operator.get_rna_type().properties}
+    options = {key: value for key, value in requested.items() if key in supported}
+    options["filepath"] = filepath
+    operator(**options)
+
 from mathutils import Vector
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
 OUT=os.path.join(ROOT,"Exports"); os.makedirs(OUT,exist_ok=True)
@@ -143,5 +153,5 @@ bpy.ops.object.select_all(action="DESELECT")
 for obj in bpy.context.scene.objects:
     if obj.type in {"MESH","CURVE"}: obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Trotro_Hero.glb"),export_format="GLB",use_selection=True,export_apply=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"Accra_Trotro_Hero.fbx"),object_types={'MESH'},apply_scale_options="FBX_SCALE_ALL")
+export_fbx_compat(os.path.join(OUT,"Accra_Trotro_Hero.fbx"), apply_scale_options="FBX_SCALE_ALL")
 print("Exported Accra_Trotro_Hero.glb and .fbx")
