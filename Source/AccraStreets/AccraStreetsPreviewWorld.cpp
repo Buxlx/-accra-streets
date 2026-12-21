@@ -1,6 +1,8 @@
 #include "AccraStreetsPreviewWorld.h"
 #include "AccraFolkloreCreature.h"
 #include "AccraSpiritEssence.h"
+#include "AccraStreetNpcCharacter.h"
+#include "Engine/SkeletalMesh.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -217,6 +219,23 @@ void AAccraStreetsPreviewWorld::BuildStreet()
     SpawnSpirit(FVector(1050.0f, 480.0f, 110.0f), EAccraSpiritKind::Mmoatia);
     SpawnSpirit(FVector(-3300.0f, 850.0f, 110.0f), EAccraSpiritKind::Adze);
     SpawnSpirit(FVector(4900.0f, -450.0f, 150.0f), EAccraSpiritKind::Sasabonsam);
+
+    USkeletalMesh* NpcMesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Accra/Characters/Accra_Player_Campus_High.Accra_Player_Campus_High"));
+    auto SpawnLocal = [this, NpcMesh](const FVector& Location, bool bDropoff)
+    {
+        AAccraStreetNpcCharacter* Local = GetWorld()->SpawnActor<AAccraStreetNpcCharacter>(Location, FRotator(0.0f, 180.0f, 0.0f));
+        if (!Local) return;
+        Local->SetActorLabel(bDropoff ? TEXT("Trotro Stop Courier") : TEXT("Market Courier"));
+        Local->SetCourierDropoff(bDropoff);
+        if (NpcMesh)
+        {
+            Local->GetMesh()->SetSkeletalMesh(NpcMesh);
+            Local->GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -92.0f));
+        }
+    };
+    SpawnLocal(FVector(820.0f, -520.0f, 96.0f), false);
+    SpawnLocal(FVector(0.0f, 0.0f, 96.0f), true);
+
 }
 
 void AAccraStreetsPreviewWorld::BuildLighting()
