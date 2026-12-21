@@ -7,6 +7,7 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UAccraAvatarVariationComponent;
+class UAccraFootstepSurfaceComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -45,6 +46,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Avatar")
     TObjectPtr<UAccraAvatarVariationComponent> AvatarVariation;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
+    TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
