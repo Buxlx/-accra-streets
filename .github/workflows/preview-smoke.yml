@@ -186,15 +186,15 @@ jobs:
           if(cacheComplete.q.status!=='complete'||!cacheComplete.q.claimed||cacheComplete.q.visible||cacheComplete.xp<fisherBefore.xp+90||cacheComplete.cash<fisherBefore.cash+35||cacheComplete.social.npcs[7].lastMemory!=='recovered_coastal_cache') throw new Error('Coastal cache recovery rewards or persistent fisher memory failed: '+JSON.stringify(cacheComplete));
           console.log('PASS: trusted fisher unlocks clickable coastal recovery mission, physical beacon cache, 90 XP, ₵35 and persistent relationship reward');
           const shrineBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.folkloreState().player,s:window.__ACCRA_DEBUG__.coastalShrineState()}));
-          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(71.45,31));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(65.45,30));
           await page.keyboard.press('e');
           const shrineEntered = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalShrineState());
           if(!shrineEntered.unlocked||!shrineEntered.inside) throw new Error('Completed coastal recovery did not unlock the hidden shrine: '+JSON.stringify(shrineEntered));
-          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(78,39));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(69,38));
           await page.keyboard.press('e');
           const shrineBlessed = await page.evaluate(() => ({s:window.__ACCRA_DEBUG__.coastalShrineState(),p:window.__ACCRA_DEBUG__.folkloreState().player,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
           if(!shrineBlessed.s.blessing||shrineBlessed.s.healthCap!==115||shrineBlessed.p.xp<shrineBefore.p.xp+50||shrineBlessed.social.npcs[7].lastMemory!=='received_coastal_spirit_ward') throw new Error('Coastal altar did not grant its persistent ward and rewards: '+JSON.stringify(shrineBlessed));
-          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(72.4,32.2));
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(66.4,31.2));
           await page.keyboard.press('e');
           const shrineExited = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalShrineState());
           if(shrineExited.inside) throw new Error('Player could not exit the hidden coastal grotto');
