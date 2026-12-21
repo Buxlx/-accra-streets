@@ -145,6 +145,7 @@ void AAccraStreetsPreviewWorld::AddStreetLight(float X, float Y)
     APointLight* Glow = GetWorld()->SpawnActor<APointLight>(FVector(X + 42.0f, Y, 490.0f), FRotator::ZeroRotator);
     if (Glow)
     {
+        StreetGlows.Add(Glow);
         Glow->GetLightComponent()->SetIntensity(2800.0f);
         Glow->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.68f, 0.38f));
         Glow->GetLightComponent()->SetAttenuationRadius(1050.0f);
