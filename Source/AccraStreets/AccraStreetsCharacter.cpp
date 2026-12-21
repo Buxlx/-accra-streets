@@ -182,7 +182,7 @@ void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, F
 {
     if (!GEngine || !GEngine->GameViewport) return;
     FVector2D ViewportSize(0.0f, 0.0f);
-    GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
+    GEngine->GameViewport->GetViewportSize(ViewportSize);
     if (ViewportSize.X <= 0.0f || ViewportSize.Y <= 0.0f) return;
 
     const float NormalizedX = Location.X / ViewportSize.X;
@@ -201,7 +201,7 @@ void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, 
     const FVector2D End(Location.X, Location.Y);
     const float Travel = FVector2D::Distance(*Start, End);
     MobileActionTouchStarts.Remove(TouchKey);
-    if (Travel > 48.0f || !GetWorld() || !GetWorld()->GetGameViewport()) return;
+    if (Travel > 48.0f || !GEngine || !GEngine->GameViewport) return;
 
     FVector2D ViewportSize(0.0f, 0.0f);
     GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
