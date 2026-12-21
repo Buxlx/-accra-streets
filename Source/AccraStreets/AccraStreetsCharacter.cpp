@@ -123,14 +123,6 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
         GetMesh()->SetBoneRotationByName(TEXT("calf_L"), FRotator(0.0f, 0.0f, FMath::Max(0.0f, Gait) * 0.72f), EBoneSpaces::ComponentSpace);
         GetMesh()->SetBoneRotationByName(TEXT("calf_R"), FRotator(0.0f, 0.0f, FMath::Max(0.0f, -Gait) * 0.72f), EBoneSpaces::ComponentSpace);
     }
-    if (GEngine)
-    {
-        const FString Quest = bHasCourierParcel ? TEXT("DELIVER PARCEL") : TEXT("FIND MARKET COURIER");
-        const FString Prompt = Interaction ? Interaction->GetCurrentPrompt().ToString() : FString();
-        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  ₵%d  |  XP %d  |  ESSENCE %d  |  ALLIES %d  |  %s  |  E: %s"), CurrentHealth, CurrentStamina, NativeCash, FolkloreXP, SpiritEssence, BoundSpirits.Num(), *Quest, *Prompt);
-        GEngine->AddOnScreenDebugMessage(-710, 0.0f, FColor::White, Hud);
-    }
-
     if (bIsInVehicle && !CurrentVehicle.IsValid())
     {
         bIsInVehicle = false;
