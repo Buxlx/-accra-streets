@@ -32,6 +32,7 @@ jobs:
           blender --background --python-exit-code 1 --python Tools/blender/generate_coastal_block.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_vendor_character.py
 
       - name: Validate generated files
         run: |
@@ -70,5 +71,9 @@ jobs:
             Exports/Accra_Street_Dressing.fbx
             Exports/Accra_Street_Dressing_Preview.png
             Exports/Accra_Gameplay_Street_Preview.png
+            Exports/Accra_Vendor_Amani.glb
+            Exports/Accra_Vendor_Amani.fbx
+            Exports/Accra_Vendor_Amani_Preview.png
+            Exports/Vendor_Character_Source.blend
           if-no-files-found: error
           retention-days: 14
