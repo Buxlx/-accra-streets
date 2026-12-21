@@ -5,6 +5,10 @@ This project is not blocked on paid generative AI. Use these sources as optional
 ## Recommended sources
 
 - [Poly Haven](https://polyhaven.com/) — CC0 HDRIs, scanned PBR materials and models; no account required. Best for asphalt, concrete, plaster, metal, wood, glass and lighting environments.
+- [3D Valley](https://3dvalley.com/library) — a free-account library of CC0 GLB models, PBR textures, HDRIs, animations and audio. Its library search and downloads are free; text/image-to-3D generation, rigging, remeshing, generated textures and prompt-generated animation consume credits. Use it for curated props and animation clips, not paid generation.
+- [3D Valley MCP/API](https://3dvalley.com/mcp-server) — optional agent workflow for searching/downloading the CC0 library. Requires a free account and OAuth connection; generation tools are not free.
+- [Kenney](https://kenney.nl/assets) — CC0 game-ready asset packs, especially useful for modular props and prototyping. Upgrade materials and replace stylised hero assets before close-up use.
+- [Poly Haven public API](https://polyhaven.com/our-api) — free API with no key for CC0 assets. API usage requires a project-specific User-Agent and a visible “Powered by Poly Haven” credit when using the live API in the product.
 - [ambientCG](https://ambientcg.com/) — CC0 PBR materials, decals and HDRIs. Prefer 2K for district assets and 4K for hero close-ups.
 - [Fab free content](https://www.fab.com/) — filter Price > Free. Check each listing's licence and Unreal compatibility before adding it.
 - [Epic free content guide](https://dev.epicgames.com/documentation/unreal-engine/free-epic-games-content-for-unreal-engine) — official guide to free assets in Fab.
