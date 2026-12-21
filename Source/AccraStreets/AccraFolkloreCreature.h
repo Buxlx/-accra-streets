@@ -32,6 +32,11 @@ private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> SceneRoot;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoreMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> AuraMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> HeadMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> LeftArmMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RightArmMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> LeftLegMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RightLegMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> SpiritLight;
     EAccraSpiritKind SpiritKind = EAccraSpiritKind::Mmoatia;
     float Health = 55.0f;
