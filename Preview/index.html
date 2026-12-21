@@ -347,8 +347,9 @@ const courierQuest={status:'available',giver:-1,deliveries:0,reward:0};
   neighbourhoodSocial.events++;saveSocial();
  }
  function rememberFolkloreWitnesses(x,z){
-  pedestrians.forEach((p,i)=>{const d=Math.hypot(p.mesh.position.x-x,p.mesh.position.z-z);if(d<26){const n=neighbourhoodSocial.npcs[i];if(n){n.witnessedFolklore++;n.lastMemory='witnessed_folklore';}}});
-  neighbourhoodSocial.reputation=Math.max(-100,neighbourhoodSocial.reputation-1);neighbourhoodSocial.events++;saveSocial();
+  let witnesses=0;
+  pedestrians.forEach((p,i)=>{const d=Math.hypot(p.mesh.position.x-x,p.mesh.position.z-z);if(d<26){const n=neighbourhoodSocial.npcs[i];if(n){n.witnessedFolklore++;n.lastMemory='witnessed_folklore';witnesses++;}}});
+  if(witnesses){neighbourhoodSocial.reputation=Math.max(-100,neighbourhoodSocial.reputation-1);neighbourhoodSocial.events++;saveSocial();}
  }
 
 const courierMarker=new THREE.Group();
