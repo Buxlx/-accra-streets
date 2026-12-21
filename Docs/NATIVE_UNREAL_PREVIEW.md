@@ -10,7 +10,7 @@ This is a real Unreal Engine 5.6 C++ runtime scene, separate from the browser pr
 4. Run `Tools/unreal/create_native_preview_map.py` from the repository.
 5. Open `/Game/Accra/Maps/L_AccraCoastalPreview` if it is not already open, then press **Play**.
 
-The script creates and saves the actual `.umap` inside the Unreal project. The native game mode spawns the C++ world builder at runtime and uses the placed PlayerStart.
+The script imports the four staged high-detail player FBX files into `/Game/Accra/Characters`, shares the Streetwear skeleton across presets, creates and saves the actual `.umap`, and places the PlayerStart. The native game mode spawns the C++ world builder at runtime.
 
 ## Included in this native preview
 
@@ -23,7 +23,7 @@ The script creates and saves the actual `.umap` inside the Unreal project. The n
 
 ## Important scope note
 
-This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The street architecture and character are generated from Unreal's built-in primitive meshes. Imported high-quality environment, vehicle and character assets still need to be added. Unreal Engine 5.6 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
+This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The player and two local couriers use the staged high-detail skeletal character meshes; buildings, vehicles and folklore spirits are still procedural blockouts. High-quality scanned environment and vehicle assets still need to be integrated. Unreal Engine 5.6 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
 
 ## Native preview controls
 
@@ -36,11 +36,11 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | V | Toggle first-person / third-person camera |
 | Left Ctrl | Crouch |
 | E | Talk to a local, accept/deliver courier parcel, interact |
-| F | Strike a nearby spirit |
+| F | Strike a nearby spirit (also exits a vehicle when seated) |
 | G | Bind a weakened spirit (below 30% health) |
 | Q | Dodge with brief invulnerability |
 | N | Toggle day/night (folklore encounters activate at night) |
 | 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
-| F (while seated) | Exit a vehicle when seated |
+|  |  |
 
 Native gameplay now includes a courier pickup and trotro-stop delivery loop, player cash/XP, night-gated folklore encounters, strike/dodge/bind combat, following spirit allies and collectible essence. The browser still has deeper mission chains, persistent relationship memory, territory reactions, bounty contracts and companion bond ranks that are not yet fully ported to Unreal.
