@@ -44,18 +44,8 @@ bool UAccraNpcAwarenessComponent::ReportStimulus(FName StimulusId, AActor* Insti
     AActor* Owner = GetOwner();
     if (!Owner || StimulusId.IsNone()) return false;
 
-    if (!Owner->HasAuthority())
-    {
-        ServerReportStimulus(StimulusId, InstigatorActor);
-        return true;
-    }
-
+    if (!Owner->HasAuthority()) return false;
     return TryApplyStimulus(StimulusId, InstigatorActor);
-}
-
-void UAccraNpcAwarenessComponent::ServerReportStimulus_Implementation(FName StimulusId, AActor* InstigatorActor)
-{
-    TryApplyStimulus(StimulusId, InstigatorActor);
 }
 
 bool UAccraNpcAwarenessComponent::TryApplyStimulus(FName StimulusId, AActor* InstigatorActor)
