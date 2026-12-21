@@ -51,6 +51,6 @@
     "teeth": "teeth_base",
     "tongue": true,
     "attractiveness": 0.76,
-    "breast": 0.52
+    "breastSize": 0.52
   }
 }
