@@ -250,11 +250,15 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
  for(const child of playerFallbackChildren)child.visible=false;
  activeAraCharacter=character;activeAraIsCustom=index===4;heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=Math.PI;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
  playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={};activePlayerAction=null;activePlayerAnim='';
- playerRigBones={};heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
+ playerRigBones={};let skinnedMeshes=0,vertexCount=0,materialCount=0;
+ heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){skinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;}
+  if(o.isSkinnedMesh&&o.geometry?.attributes?.position)vertexCount+=o.geometry.attributes.position.count;
+  if(o.isMesh&&o.material)materialCount+=Array.isArray(o.material)?o.material.length:1;
+ });
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
  document.getElementById('avatar-customizer').style.display='none';
- if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=label;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerAvatarReady:true,playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
  say('Loaded '+label+' avatar.');
 }
 async function buildCustomAvatar(){
