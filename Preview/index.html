@@ -332,11 +332,12 @@ const npcDialogue=[
  ['I am finishing an order before the afternoon rush.','The stitching takes patience.']
 ];
 const courierQuest={status:'available',giver:-1,deliveries:0,reward:0};
+const coastalCacheQuest=neighbourhoodSocial.coastalCache;
  // Persistent neighbourhood reputation and individual NPC memories.
  const SOCIAL_KEY='accra-streets-neighbourhood-v1';
- function freshSocial(){return {reputation:0,events:0,npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
+ function freshSocial(){return {reputation:0,events:0,coastalCache:{status:'locked',claimed:false,giver:-1},npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
  function loadSocial(){
-  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
+  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
  }
  const neighbourhoodSocial=loadSocial();
  function saveSocial(){try{localStorage.setItem(SOCIAL_KEY,JSON.stringify(neighbourhoodSocial));}catch{}}
@@ -359,6 +360,17 @@ const courierBeam=new THREE.Mesh(new THREE.CylinderGeometry(.055,.34,3.2,12,1,tr
 courierBeam.position.y=1.8;courierMarker.add(courierBeam);
 const courierPin=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffa83d,emissiveIntensity:2.2,metalness:.2,roughness:.25}));
 courierPin.position.y=3.45;courierMarker.add(courierPin);courierMarker.position.set(8,0,1.2);courierMarker.visible=false;scene.add(courierMarker);
+// Discoverable supply cache placed at the far end of the market lane.
+const coastalCache=new THREE.Group();coastalCache.position.set(62,0,27);
+const cacheBase=new THREE.Mesh(new THREE.BoxGeometry(1.15,.72,.78),weathered(0x765239));cacheBase.position.y=.42;cacheBase.castShadow=true;cacheBase.receiveShadow=true;coastalCache.add(cacheBase);
+const cacheLid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,.83),mat(0x9a7048));cacheLid.position.set(0,.86,0);cacheLid.castShadow=true;coastalCache.add(cacheLid);
+for(let x=-1;x<=1;x+=2){const strap=new THREE.Mesh(new THREE.BoxGeometry(.08,.95,.86),metal);strap.position.set(x*.37,.54,0);coastalCache.add(strap);}
+const cacheLock=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.08),mat(0xd2ad64,.35,.72));cacheLock.position.set(0,.68,.45);coastalCache.add(cacheLock);
+const cacheBeacon=new THREE.Mesh(new THREE.TorusGeometry(.92,.055,8,32),new THREE.MeshStandardMaterial({color:0x79d9c0,emissive:0x1c8b72,emissiveIntensity:1.5,transparent:true,opacity:.9}));
+cacheBeacon.rotation.x=-Math.PI/2;cacheBeacon.position.y=.08;coastalCache.add(cacheBeacon);
+const cacheGlow=new THREE.PointLight(0x5ed5b1,0,7);cacheGlow.position.set(0,1.5,0);coastalCache.add(cacheGlow);
+coastalCache.visible=false;scene.add(coastalCache);
+function syncCoastalCache(){coastalCache.visible=coastalCacheQuest.status==='active';cacheGlow.intensity=coastalCache.visible?1.6:0;}
 const streetInteractionHud=document.createElement('div');
 streetInteractionHud.id='street-interaction-hud';
 streetInteractionHud.innerHTML='<div class="street-hud-kicker">NEIGHBOURHOOD</div><div id="street-hud-title">Listen to the streets</div><div id="street-hud-copy">Meet the people moving through Accra.</div><div id="street-hud-prompt"></div><div id="street-hud-reputation" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(225,173,104,.22);font-size:10px;letter-spacing:.08em;color:#e8bd7c">LOCAL REPUTATION · 0</div>';
@@ -370,6 +382,7 @@ function updateStreetInteractionHud(){
  const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
  const nearStop=Math.hypot(player.position.x-8,player.position.z-1.2)<3.2;
  let title='Listen to the streets',copy='Meet the people moving through Accra.',prompt=npcIndex>=0?'E  ·  Talk to '+npcRoles[npcIndex%npcRoles.length]:'';
+ if(coastalCacheQuest.status==='active'){title='Coastal supply recovery';copy='Find the hidden supply cache at the far end of the market lane.';prompt='Green beacon · Recover the cache';}
  if(courierQuest.status==='carrying'){title='Neighbourhood delivery';copy='Take the sealed parcel to the trotro stop. Follow the gold beacon.';prompt=nearStop?'E  ·  Complete delivery':prompt||'Gold beacon · Trotro stop';}
  else if(courierQuest.status==='complete'){title='Errand completed';copy='60 XP earned. You are becoming a familiar face around the neighbourhood.';prompt=prompt||'Explore · Meet more locals';}
  else if(npcIndex>=0){title='Someone has a request';copy='A local resident may need a hand.';}
@@ -382,6 +395,21 @@ function beginCourierQuest(npcIndex){
  courierMarker.visible=true;
  say('ERRAND ACCEPTED · Carry the sealed parcel to the trotro stop. Follow the gold beacon. Reward: 60 XP.');
 }
+function beginCoastalCacheQuest(npcIndex){
+ if(coastalCacheQuest.claimed)return false;
+ coastalCacheQuest.status='active';coastalCacheQuest.giver=npcIndex;saveSocial();syncCoastalCache();
+ say('COASTAL CACHE · Search the far end of the market lane. Follow the green beacon. Reward: 90 XP + ₵35.');
+ return true;
+}
+function finishCoastalCacheQuest(){
+ if(coastalCacheQuest.status!=='active'||Math.hypot(player.position.x-62,player.position.z-27)>3.25)return false;
+ coastalCacheQuest.status='complete';coastalCacheQuest.claimed=true;saveSocial();syncCoastalCache();
+ playerCombat.xp+=90;playerCombat.cash+=35;playerCombat.stamina=Math.min(100,playerCombat.stamina+30);
+ rememberNpc(coastalCacheQuest.giver,'recovered_coastal_cache',2,2);
+ say('CACHE RECOVERED · +90 XP · ₵35 · +30 stamina. The fisher shares your name with trusted locals.');
+ return true;
+}
+syncCoastalCache();
 function finishCourierQuest(){
  if(courierQuest.status!=='carrying')return false;
  courierQuest.status='complete';courierQuest.deliveries++;courierQuest.reward+=60;rememberNpc(courierQuest.giver,'delivered_parcel',2,3);
@@ -433,6 +461,34 @@ function talkToPedestrian(index){
     {label:'Say goodbye',action:()=>say('You part on good terms.')}
    ]);return;
   }
+ }
+ // A trusted fisher reveals a real recovery job and marks a physical cache in the world.
+ if(index===7){
+  const fisherTrust=neighbourhoodSocial.npcs[7]?.trust||0;
+  const fisherUnlocked=neighbourhoodSocial.reputation>=4||fisherTrust>=1;
+  if(coastalCacheQuest.claimed){
+   showConversation(index,'You found the cache. The coast keeps its secrets, but I will remember that you came through.',[
+    {label:'Ask for another coastal lead',action:()=>{rememberNpc(index,'asked_for_coastal_lead',1,1);say('There are old footpaths beyond the market. Keep your eyes open after dark.');}},
+    {label:'Thank the fisher',action:()=>{rememberNpc(index,'thanked_fisher',1,1);say('The fisher gives you a respectful nod.');}}
+   ]);return;
+  }
+  if(coastalCacheQuest.status==='active'){
+   showConversation(index,'The green beacon marks the cache. Bring the supplies back safely; the lane gets quiet near dusk.',[
+    {label:'Ask for the location again',action:()=>say('Head to the far end of the market lane, around the eastern edge of the stalls. Follow the green beacon.')},
+    {label:'I am on it',action:()=>say('Keep your eyes open. The cache is easy to miss without the beacon.')}
+   ]);return;
+  }
+  if(fisherUnlocked){
+   showConversation(index,'You have earned some trust around here. A sealed supply cache was left near the far end of the market lane. Recover it and I will make it worth your while.',[
+    {label:'Recover the hidden cache · Earn 90 XP + ₵35',action:()=>beginCoastalCacheQuest(index)},
+    {label:'Ask why it was left there',action:()=>say('A delivery boat could not reach the landing. The supplies were moved inland and hidden until someone reliable came along.')},
+    {label:'Not now',action:()=>say('The fisher waits by the market edge.')}
+   ]);return;
+  }
+  showConversation(index,'I do not hand out coastal leads to strangers. Help the neighbourhood and build a little trust first.',[
+   {label:'Ask how to earn trust',action:()=>say('Keep your word, help residents and do not bring trouble to their doorstep.')},
+   {label:'Leave the fisher to work',action:()=>say('The fisher turns back toward the market lane.')}
+  ]);return;
  }
  // The apprentice mechanic offers a real service only after the neighbourhood has
  // seen the player act reliably. A damaged relationship can still close that door.
@@ -793,7 +849,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&conversationPanel.
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
  const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
  const atTrotroStop=busDist<3.2;
- if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.z+1.15);say('Back outside on the street.')}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.find(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(loot){playerCombat.health=Math.min(100,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +12 health, +35 stamina.')}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(courierQuest.status==='carrying'&&atTrotroStop)finishCourierQuest();else if(npcIndex>=0)talkToPedestrian(npcIndex);else if(item&&item.label.includes('Shop counter')){const waterPrice=Math.max(3,5-Math.floor(Math.max(0,neighbourhoodSocial.reputation)/3));if(playerCombat.cash>=waterPrice){playerCombat.cash-=waterPrice;playerCombat.health=Math.min(100,playerCombat.health+10);playerCombat.stamina=Math.min(100,playerCombat.stamina+30);rememberNpc(6,'bought_water');say('The shopkeeper recognises you · cold water -₵'+waterPrice+' · +10 health · +30 stamina. Cash: ₵'+playerCombat.cash);}else say('The shopkeeper shakes their head — you need ₵'+waterPrice+' for a bottle of water. Build trust around the neighbourhood for better prices.');}else if(item&&item.label.includes('Sit down')){playerCombat.stamina=Math.min(100,playerCombat.stamina+35);playerCombat.health=Math.min(100,playerCombat.health+8);say('You take a breather · +35 stamina · +8 health.');}else if(item&&item.label.includes('Workshop bench'))say('The mechanic shows you a set of spanners, a worn tyre gauge and a half-finished repair.');else if(item)say(item.label);else if(atTrotroStop)say(courierQuest.status==='complete'?'Trotro stop · You have earned a reputation as a reliable courier.':'Trotro stop · Routes run through the market, coast and residential blocks.');else if(busDist<8)say('Trotro stop · Move closer to the gold marker to interact.');else say('No door or usable object nearby.');}
+ if(door){const m=door.meta;if(player.position.z>m.z){m.doorLeaf.rotation.y=-Math.PI/2;player.position.set(m.x,m.z-1.15);say(['Family home: look around.','Corner shop: browse the shelves.','Workshop: check the tools.'][m.building%3]);}else{m.doorLeaf.rotation.y=0;player.position.set(m.x,m.z+1.15);say('Back outside on the street.')}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.find(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(loot){playerCombat.health=Math.min(100,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +12 health, +35 stamina.')}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(coastalCacheQuest.status==='active'&&Math.hypot(player.position.x-62,player.position.z-27)<3.25)finishCoastalCacheQuest();else if(courierQuest.status==='carrying'&&atTrotroStop)finishCourierQuest();else if(npcIndex>=0)talkToPedestrian(npcIndex);else if(item&&item.label.includes('Shop counter')){const waterPrice=Math.max(3,5-Math.floor(Math.max(0,neighbourhoodSocial.reputation)/3));if(playerCombat.cash>=waterPrice){playerCombat.cash-=waterPrice;playerCombat.health=Math.min(100,playerCombat.health+10);playerCombat.stamina=Math.min(100,playerCombat.stamina+30);rememberNpc(6,'bought_water');say('The shopkeeper recognises you · cold water -₵'+waterPrice+' · +10 health · +30 stamina. Cash: ₵'+playerCombat.cash);}else say('The shopkeeper shakes their head — you need ₵'+waterPrice+' for a bottle of water. Build trust around the neighbourhood for better prices.');}else if(item&&item.label.includes('Sit down')){playerCombat.stamina=Math.min(100,playerCombat.stamina+35);playerCombat.health=Math.min(100,playerCombat.health+8);say('You take a breather · +35 stamina · +8 health.');}else if(item&&item.label.includes('Workshop bench'))say('The mechanic shows you a set of spanners, a worn tyre gauge and a half-finished repair.');else if(item)say(item.label);else if(atTrotroStop)say(courierQuest.status==='complete'?'Trotro stop · You have earned a reputation as a reliable courier.':'Trotro stop · Routes run through the market, coast and residential blocks.');else if(busDist<8)say('Trotro stop · Move closer to the gold marker to interact.');else say('No door or usable object nearby.');}
  }});
 
 document.addEventListener('keydown',e=>{
@@ -834,7 +890,7 @@ function blockedAt(x,z){
   return dx*dx+dz*dz<r*r;
  });
 }
-window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,surfaceMaterialState:()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))}),...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;const next=playerActions[name]||null;if(next){if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.08);next.reset().fadeIn(.08).play();activePlayerAction=next;activePlayerAnim=name;}}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),trafficState:()=>traffic.map(t=>({x:t.mesh.position.x,z:t.z,speed:t.speed,wheels:t.wheels.length,rotation:t.mesh.rotation.y})),pedestrianState:()=>pedestrians.map((p,i)=>({x:p.mesh.position.x,z:p.mesh.position.z,heading:p.heading,reacting:!!p.reacting,fleeing:!!p.fleeing,role:npcRoles[i%npcRoles.length]})),courierQuestState:()=>({...courierQuest,markerVisible:courierMarker.visible}),nightState:()=>({enabled:nightMode,lamps:streetLamps.length,active:streetLamps.filter(l=>l.glow.intensity>0).length}),neighbourhoodState:()=>({reputation:neighbourhoodSocial.reputation,events:neighbourhoodSocial.events,npcs:neighbourhoodSocial.npcs.map(n=>({...n})),saved:!!localStorage.getItem(SOCIAL_KEY)}),mechanicState:()=>({unlocked:neighbourhoodSocial.reputation>=3||(neighbourhoodSocial.npcs[1]?.trust||0)>=2,trust:neighbourhoodSocial.npcs[1]?.trust||0,reputation:neighbourhoodSocial.reputation,price:Math.max(8,12-Math.floor(Math.max(0,neighbourhoodSocial.npcs[1]?.trust||0)/3))}),territoryState:()=>({alarm:folkloreTerritory.alarm,calls:folkloreTerritory.calls,responders:folkloreTerritory.responders,alerted:folkloreCreatures.filter(c=>c.kind==='Mmoatia'&&c.alive&&(c.alertTimer||0)>0).length}),folkloreState:()=>({visible:folkloreCreatures.filter(c=>c.mesh.visible).length,types:folkloreCreatures.map(c=>({kind:c.kind,visible:c.mesh.visible,alive:c.alive,hp:c.hp,maxHp:c.maxHp,x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z})),adzeLights:fireflySwarm.filter(f=>f.mesh.material.opacity>.1).length,adzeSwarmState:()=>fireflySwarm.map(f=>({x:f.mesh.position.x,y:f.mesh.position.y,z:f.mesh.position.z,v:f.velocity.length()})),player:{health:playerCombat.health,stamina:playerCombat.stamina,xp:playerCombat.xp,cash:playerCombat.cash,defeated:playerCombat.defeated},loot:lootDrops.length}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,surfaceMaterialState:()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))}),...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0;const next=playerActions[name]||null;if(next){if(activePlayerAction&&activePlayerAction!==next)activePlayerAction.fadeOut(.08);next.reset().fadeIn(.08).play();activePlayerAction=next;activePlayerAnim=name;}}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,setKey:(code,down)=>{keys[code]=down;if(code==='Space'&&down)jumpBuffer=.14;},setPlayerPosition:(x,z)=>{player.position.set(x,0,z);horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.12;jumpBuffer=0;},physicsState:()=>({x:player.position.x,y:player.position.y,z:player.position.z,vx:horizontalVelocity.x,vz:horizontalVelocity.y,vy,onGround}),trafficState:()=>traffic.map(t=>({x:t.mesh.position.x,z:t.z,speed:t.speed,wheels:t.wheels.length,rotation:t.mesh.rotation.y})),pedestrianState:()=>pedestrians.map((p,i)=>({x:p.mesh.position.x,z:p.mesh.position.z,heading:p.heading,reacting:!!p.reacting,fleeing:!!p.fleeing,role:npcRoles[i%npcRoles.length]})),courierQuestState:()=>({...courierQuest,markerVisible:courierMarker.visible}),coastalCacheState:()=>({...coastalCacheQuest,visible:coastalCache.visible,x:coastalCache.position.x,z:coastalCache.position.z}),nightState:()=>({enabled:nightMode,lamps:streetLamps.length,active:streetLamps.filter(l=>l.glow.intensity>0).length}),neighbourhoodState:()=>({reputation:neighbourhoodSocial.reputation,events:neighbourhoodSocial.events,npcs:neighbourhoodSocial.npcs.map(n=>({...n})),saved:!!localStorage.getItem(SOCIAL_KEY)}),mechanicState:()=>({unlocked:neighbourhoodSocial.reputation>=3||(neighbourhoodSocial.npcs[1]?.trust||0)>=2,trust:neighbourhoodSocial.npcs[1]?.trust||0,reputation:neighbourhoodSocial.reputation,price:Math.max(8,12-Math.floor(Math.max(0,neighbourhoodSocial.npcs[1]?.trust||0)/3))}),territoryState:()=>({alarm:folkloreTerritory.alarm,calls:folkloreTerritory.calls,responders:folkloreTerritory.responders,alerted:folkloreCreatures.filter(c=>c.kind==='Mmoatia'&&c.alive&&(c.alertTimer||0)>0).length}),folkloreState:()=>({visible:folkloreCreatures.filter(c=>c.mesh.visible).length,types:folkloreCreatures.map(c=>({kind:c.kind,visible:c.mesh.visible,alive:c.alive,hp:c.hp,maxHp:c.maxHp,x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z})),adzeLights:fireflySwarm.filter(f=>f.mesh.material.opacity>.1).length,adzeSwarmState:()=>fireflySwarm.map(f=>({x:f.mesh.position.x,y:f.mesh.position.y,z:f.mesh.position.z,v:f.velocity.length()})),player:{health:playerCombat.health,stamina:playerCombat.stamina,xp:playerCombat.xp,cash:playerCombat.cash,defeated:playerCombat.defeated},loot:lootDrops.length}),rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  // Resolve axes independently so the player slides along walls instead of sticking on corners.
  const nx=player.position.x+dx;if(!blockedAt(nx,player.position.z))player.position.x=nx;else horizontalVelocity.x=0;
@@ -878,6 +934,7 @@ for(const c of folkloreCreatures){
  if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0xff542f)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.userData.baseEmissive!==undefined)o.material.emissive.setHex(o.userData.baseEmissive)});
 }
 for(const drop of lootDrops){drop.mesh.rotation.y+=dt*1.8;drop.mesh.position.y=.48+Math.sin(clock.elapsedTime*2+drop.x)*.12;}
+if(coastalCache.visible){cacheBeacon.rotation.z+=dt*.7;cacheBeacon.material.opacity=.58+.3*(.5+.5*Math.sin(clock.elapsedTime*3));}
 refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby',nearestThreat?nearestThreat.hp/nearestThreat.maxHp:0);
 for(let i=combatParticles.length-1;i>=0;i--){const p=combatParticles[i];p.life-=dt;p.vy-=4.5*dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.mesh.material.opacity=Math.max(0,p.life/.42);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();combatParticles.splice(i,1);}}
 // The Adze's fireflies use a compact boids-style flock: cohesion, alignment,
