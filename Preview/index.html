@@ -263,7 +263,7 @@ for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
 for(let i=0;i<7;i++)addCollider(-48+i*4.2,11.5,.72,.62,'prop');
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 function blockedAt(x,z){const r=.38;return colliders.some(c=>Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)}
-window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,keys,player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,keys,setInput:(code,down)=>{keys[code]=down},player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  const nx=player.position.x+dx,nz=player.position.z+dz;
  if(!blockedAt(nx,player.position.z))player.position.x=nx;
