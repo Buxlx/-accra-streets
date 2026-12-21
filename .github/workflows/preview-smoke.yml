@@ -78,6 +78,6 @@ jobs:
           if (walkState.clip !== 'Walk' || runState.clip !== 'Run' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05 || Math.abs(runState.pose) < .05) throw new Error('Locomotion animation binding/state failed: ' + JSON.stringify({walkState,runState,idleClip}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-          console.log('PASS: rigged player avatar; preset selection; Idle/Walk/Run clips and movement transitions; world collision/interior registries verified');
+          console.log('PASS: rigged player avatar; preset selection; Idle/Walk/Run rig states and movement transitions; world collision/interior registries verified');
           await browser.close();
           JS
