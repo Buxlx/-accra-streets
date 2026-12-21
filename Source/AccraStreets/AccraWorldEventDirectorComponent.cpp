@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "Net/UnrealNetwork.h"
+#include <initializer_list>
 
 UAccraWorldEventDirectorComponent::UAccraWorldEventDirectorComponent()
 {
@@ -50,6 +51,7 @@ bool UAccraWorldEventDirectorComponent::TryStartEligibleEvent(FName Zone, FName 
     }
 
     const double Now = GetWorld()->GetTimeSeconds();
+    if (Now - LastAnyEventStartTime < GlobalEventCooldownSeconds) return false;
     TArray<const FAccraWorldEventDefinition*> Eligible;
     float TotalWeight = 0.0f;
 
@@ -83,24 +85,26 @@ bool UAccraWorldEventDirectorComponent::TryStartEligibleEvent(FName Zone, FName 
     }
 
     ActiveEventId = Chosen->EventId;
+    LastAnyEventStartTime = Now;
     LastStartTimeByEvent.Add(Chosen->EventId, Now);
     if (Chosen->bOncePerSession) StartedOnceThisSession.Add(Chosen->EventId);
-    OnRep_ActiveEventId();
+    OnRep_ActiveEventId(NAME_None);
     return true;
 }
 
 void UAccraWorldEventDirectorComponent::FinishActiveEvent()
 {
     if (!GetOwner() || !GetOwner()->HasAuthority() || ActiveEventId.IsNone()) return;
+    const FName EndedEventId = ActiveEventId;
     ActiveEventId = NAME_None;
-    OnRep_ActiveEventId();
+    OnEventEnded.Broadcast(EndedEventId);
 }
 
-void UAccraWorldEventDirectorComponent::OnRep_ActiveEventId()
+void UAccraWorldEventDirectorComponent::OnRep_ActiveEventId(FName PreviousEventId)
 {
     if (ActiveEventId.IsNone())
     {
-        OnEventEnded.Broadcast(NAME_None);
+        if (!PreviousEventId.IsNone()) OnEventEnded.Broadcast(PreviousEventId);
     }
     else
     {
