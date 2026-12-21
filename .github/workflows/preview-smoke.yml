@@ -78,6 +78,17 @@ jobs:
           await page.screenshot({path:'/tmp/accra-avatar-select.png'});
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
+          const radar = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
+          if(!radar.minimap) throw new Error('Live local radar canvas was not mounted');
+          await page.keyboard.press('r');
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
+          const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState().dropY);
+          await page.waitForTimeout(220);
+          const rainAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
+          if(!rainAfter.rainVisible || rainAfter.dropY === rainBefore) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
+          await page.keyboard.press('r');
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === false);
+          console.log('PASS: live local radar is mounted and tropical rain particles move around the player');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdAssetCount === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes >= 4, null, {timeout:60000});
           await page.waitForTimeout(400);
           await page.screenshot({path:'/tmp/accra-player-preview.png'});
