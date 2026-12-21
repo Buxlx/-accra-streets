@@ -282,6 +282,31 @@ for x in (-14.2,-5.8,4.3,13.8):
         cube("SM_Wall_Runoff_Stain",(x+j*.16,-7.765,1.9-random.random()*.35),
              (.035,.012,random.uniform(.45,1.0)),stain_mat,.012)
 
+# STREET BLOCK LAYOUT PASS: put the carriageway and public realm on the
+# street-facing side of the shopfronts, not hidden behind the buildings.
+for obj in bpy.context.scene.objects:
+    name = obj.name
+    if name.startswith(("SM_Road", "SM_Asphalt_Repair", "SM_Shallow_Rain_Puddle")):
+        obj.location.y -= 24.0
+    elif name.startswith("SM_Sidewalk"):
+        obj.location.y -= 8.3
+    elif name.startswith("SM_Laterite_Verge"):
+        obj.location.y -= 9.2
+    elif name.startswith("SM_Kerb_Stone"):
+        obj.location.y -= 7.8
+    elif name.startswith(("SM_Open_Drain", "SM_Drain_Grate")):
+        obj.location.y -= 9.1
+    elif name.startswith(("SM_Utility_Pole", "SM_Cross_Arm", "SM_Overhead_Cable")):
+        obj.location.y -= 12.2
+    elif name.startswith("SM_Kiosk"):
+        obj.location.y -= 7.0
+    elif name.startswith(("SM_Plastic_Stool", "SM_Stool_Leg")):
+        obj.location.y -= 8.3
+    elif name.startswith(("SM_Stacked_Tyre", "SM_Plastic_Crate")):
+        obj.location.y -= 10.2
+    elif name.startswith(("SM_Tropical_Palm", "SM_Palm_")):
+        obj.location.y -= 9.4
+
 # Dusk practicals and humid coastal sky for a high-quality review render.
 for x in (-14,-7,-2,6,14):
     light_data=bpy.data.lights.new("L_Shop_Warm_Practical","POINT")
@@ -300,10 +325,10 @@ sun.rotation_euler=(math.radians(28),math.radians(-24),math.radians(-28))
 camera_data=bpy.data.cameras.new("CAM_Coastal_Block_Hero")
 camera=bpy.data.objects.new("CAM_Coastal_Block_Hero",camera_data)
 bpy.context.collection.objects.link(camera)
-camera.location=(25,-39,15.5)
-direction=Vector((0,-4.0,5.0))-Vector(camera.location)
+camera.location=(24,-52,17.0)
+direction=Vector((0,-14.5,4.6))-Vector(camera.location)
 camera.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
-camera_data.lens=42
+camera_data.lens=36
 scene=bpy.context.scene; scene.camera=camera
 scene.render.engine='CYCLES'
 scene.cycles.samples=32
