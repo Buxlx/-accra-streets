@@ -38,7 +38,7 @@ jobs:
           python3 - <<'PY'
           import os, struct
           root = "Exports"
-          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png"]
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png", "Accra_Gameplay_Street_Preview.png"]
           for name in files:
               path = os.path.join(root, name)
               if not os.path.isfile(path):
