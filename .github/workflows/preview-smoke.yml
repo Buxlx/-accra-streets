@@ -194,6 +194,8 @@ jobs:
           await page.keyboard.press('e');
           const shrineBlessed = await page.evaluate(() => ({s:window.__ACCRA_DEBUG__.coastalShrineState(),p:window.__ACCRA_DEBUG__.folkloreState().player,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
           if(!shrineBlessed.s.blessing||shrineBlessed.s.healthCap!==115||shrineBlessed.p.damageReduction!==0.2||shrineBlessed.p.xp<shrineBefore.p.xp+50||shrineBlessed.social.npcs[7].lastMemory!=='received_coastal_spirit_ward') throw new Error('Coastal altar did not grant its persistent ward and rewards: '+JSON.stringify(shrineBlessed));
+          const wardDamage = await page.evaluate(() => {const before=window.__ACCRA_DEBUG__.folkloreState().player.health,damage=window.__ACCRA_DEBUG__.applyDamage(20),after=window.__ACCRA_DEBUG__.folkloreState().player.health;return {before,damage,after};});
+          if(wardDamage.damage!==16||wardDamage.before-wardDamage.after!==16) throw new Error('Coastal ward did not reduce incoming spirit damage by 20 percent: '+JSON.stringify(wardDamage));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(66.4,31.2));
           await page.keyboard.press('e');
           const shrineExited = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalShrineState());
