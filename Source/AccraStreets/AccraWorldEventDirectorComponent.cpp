@@ -40,9 +40,19 @@ UAccraWorldEventDirectorComponent::UAccraWorldEventDirectorComponent()
     AddDefaultEvent(TEXT("lost_phone_chain"), NAME_None, NAME_None, NAME_None,
                     0.7f, 7200.0f, false,
                     {TEXT("return_phone"), TEXT("ask_reward"), TEXT("ignore")});
+    AddDefaultEvent(TEXT("trotro_route_change"), TEXT("ArterialRoad"), NAME_None, NAME_None,
+                    0.85f, 3600.0f, false,
+                    {TEXT("board"), TEXT("ask_route"), TEXT("walk")});
+    EventPool.Last().MinimumTrafficDensity = 0.65f;
+    AddDefaultEvent(TEXT("street_sound_battle"), TEXT("Commercial"), TEXT("Night"), NAME_None,
+                    0.28f, 10800.0f, false,
+                    {TEXT("watch"), TEXT("meet_dj"), TEXT("leave")});
+    AddDefaultEvent(TEXT("coastal_fog_sunbreak"), TEXT("Coastal"), TEXT("Morning"), NAME_None,
+                    0.42f, 9000.0f, false,
+                    {TEXT("take_photo"), TEXT("visit_lookout"), TEXT("continue")});
 }
 
-bool UAccraWorldEventDirectorComponent::TryStartEligibleEvent(FName Zone, FName TimeOfDay, FName Weather)
+bool UAccraWorldEventDirectorComponent::TryStartEligibleEvent(FName Zone, FName TimeOfDay, FName Weather, float TrafficDensity)
 {
     AActor* Owner = GetOwner();
     if (!Owner || !Owner->HasAuthority() || !GetWorld() || !ActiveEventId.IsNone())
@@ -61,6 +71,7 @@ bool UAccraWorldEventDirectorComponent::TryStartEligibleEvent(FName Zone, FName 
         if (!Event.RequiredZone.IsNone() && Event.RequiredZone != Zone) continue;
         if (!Event.RequiredTimeOfDay.IsNone() && Event.RequiredTimeOfDay != TimeOfDay) continue;
         if (!Event.RequiredWeather.IsNone() && Event.RequiredWeather != Weather) continue;
+        if (FMath::Clamp(TrafficDensity, 0.0f, 1.0f) < Event.MinimumTrafficDensity) continue;
         if (Event.bOncePerSession && StartedOnceThisSession.Contains(Event.EventId)) continue;
 
         const double* LastStart = LastStartTimeByEvent.Find(Event.EventId);
