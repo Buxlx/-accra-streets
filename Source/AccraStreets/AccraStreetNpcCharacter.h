@@ -22,6 +22,7 @@ public:
     virtual void Interact_Implementation(AActor* InteractingActor) override;
     virtual FText GetInteractionPrompt_Implementation() const override;
     virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
+    void SetCourierDropoff(bool bIsDropoff) { bCourierDropoff = bIsDropoff; }
 
     UPROPERTY(BlueprintAssignable, Category="Accra Streets|NPC|Dialogue")
     FAccraNpcTalkRequested OnTalkRequested;
@@ -34,4 +35,7 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
     TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Accra Streets|NPC|Courier")
+    bool bCourierDropoff = false;
 };
