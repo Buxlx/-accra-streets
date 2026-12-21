@@ -12,6 +12,7 @@ class UAccraInteractionComponent;
 class USceneComponent;
 class UStaticMeshComponent;
 class UMaterialInterface;
+class USkeletalMesh;
 class AAccraFolkloreCreature;
 
 UCLASS()
@@ -57,6 +58,7 @@ protected:
     void BindNearestSpirit();
     void DodgeSpiritAttack();
     void ToggleDistrictLighting();
+    void SetNativeAvatarPreset(int32 PresetIndex);
     void HandleJumpPressed();
     void HandleJumpReleased();
     void ApplyVehicleOccupancyState();
@@ -111,6 +113,10 @@ protected:
 
     UPROPERTY()
     TObjectPtr<UMaterialInterface> PreviewBodyMaterial;
+
+    UPROPERTY()
+    TArray<TObjectPtr<USkeletalMesh>> PreviewAvatarMeshes;
+    int32 PreviewAvatarIndex = 0;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float WalkSpeed = 500.0f;
