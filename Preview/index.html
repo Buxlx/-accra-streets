@@ -576,7 +576,7 @@ for(const c of folkloreCreatures){
  }
 }
 for(const c of folkloreCreatures)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.userData.baseEmissive=o.material.emissive.getHex();});
-for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3});}
+for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0xffd88a:0xff8b39,transparent:true,opacity:.0}));scene.add(m);fireflySwarm.push({mesh:m,phase:i*2.399,radius:1.1+(i%6)*.22,height:1.5+(i%5)*.3,velocity:new THREE.Vector3(Math.sin(i*2.399),Math.cos(i*1.71)*.35,Math.cos(i*2.399)).multiplyScalar(.32)});}
 // palms
 for(const [x,z] of [[-48,11],[-20,12],[36,11],[56,-12]]){cyl(x,3,z,.28,.42,6,mat(0x73533b));for(let k=0;k<8;k++){const a=k*Math.PI/4;const f=new THREE.Mesh(new THREE.ConeGeometry(.32,5,5),k%2?leaf:leaf2);f.position.set(x+Math.cos(a)*1.8,6.2+Math.sin(a)*.5,z+Math.sin(a)*1.8);f.rotation.z=-Math.cos(a)*.7;f.rotation.x=Math.sin(a)*.7;scene.add(f)}}
 // produce crates, stools, bins, jerrycans and drain
@@ -699,13 +699,22 @@ for(const c of folkloreCreatures){
 for(const drop of lootDrops){drop.mesh.rotation.y+=dt*1.8;drop.mesh.position.y=.48+Math.sin(clock.elapsedTime*2+drop.x)*.12;}
 refreshCombatHud(nearestThreat?nearestThreat.kind+' · '+Math.ceil(nearestThreat.hp)+' / '+nearestThreat.maxHp+' VIT · F STRIKE':'No hostile presence nearby',nearestThreat?nearestThreat.hp/nearestThreat.maxHp:0);
 for(let i=combatParticles.length-1;i>=0;i--){const p=combatParticles[i];p.life-=dt;p.vy-=4.5*dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.mesh.material.opacity=Math.max(0,p.life/.42);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();combatParticles.splice(i,1);}}
-// The Adze's firefly swarm orbits its visible core instead of the player.
-const adzeX=adzeCore.position.x,adzeZ=adzeCore.position.z;
+// The Adze's fireflies use a compact boids-style flock: cohesion, alignment,
+// separation and a slow orbital bias. The cloud follows the moving spirit core.
+const adzeX=adzeCore.position.x,adzeZ=adzeCore.position.z,adzeCenter=new THREE.Vector3(adzeX,adzeCore.position.y+.35,adzeZ);
 adzeGlow.position.set(adzeX,2.4,adzeZ);adzeGlow.intensity=nightMode&&adzeCore.visible?2.4:0;
-for(const f of fireflySwarm){
- const a=f.phase+clock.elapsedTime*(.22+(f.phase%3)*.025);
- f.mesh.position.set(adzeX+Math.cos(a)*f.radius,adzeCore.position.y+f.height*.28+Math.sin(a*1.7)*.28,adzeZ+Math.sin(a)*f.radius);
- f.mesh.material.opacity=nightMode&&adzeCore.visible?.88*(.55+.45*Math.sin(clock.elapsedTime*3+a)):0;
+const flockPositions=fireflySwarm.map(f=>f.mesh.position.clone());
+for(let i=0;i<fireflySwarm.length;i++){
+ const f=fireflySwarm[i],pos=flockPositions[i],cohesion=new THREE.Vector3(),alignment=new THREE.Vector3(),separation=new THREE.Vector3();let neighbours=0;
+ for(let j=0;j<fireflySwarm.length;j++){if(i===j)continue;const delta=flockPositions[j].clone().sub(pos),d=delta.length();if(d<1.35){cohesion.add(flockPositions[j]);alignment.add(fireflySwarm[j].velocity);neighbours++;}if(d>0.001&&d<.48)separation.addScaledVector(delta,-1/(d*d));}
+ if(neighbours){cohesion.multiplyScalar(1/neighbours).sub(pos);alignment.multiplyScalar(1/neighbours).sub(f.velocity);}
+ const orbit=new THREE.Vector3(-(pos.z-adzeCenter.z),0,pos.x-adzeCenter.x).multiplyScalar(.22);
+ const home=adzeCenter.clone().sub(pos);home.y*=.72;
+ const force=cohesion.multiplyScalar(.62).add(alignment.multiplyScalar(.34)).add(separation.multiplyScalar(.075)).add(orbit).add(home.multiplyScalar(.48));
+ force.add(new THREE.Vector3(Math.sin(clock.elapsedTime*1.7+f.phase),Math.sin(clock.elapsedTime*2.1+f.phase*2)*.22,Math.cos(clock.elapsedTime*1.4+f.phase)).multiplyScalar(.13));
+ f.velocity.addScaledVector(force,dt).clampLength(0,1.35);
+ f.mesh.position.addScaledVector(f.velocity,dt);
+ f.mesh.material.opacity=nightMode&&adzeCore.visible?.88*(.55+.45*Math.sin(clock.elapsedTime*3+f.phase)):0;
 }
 for(const t of traffic){
  // Traffic eases into motion, gently varies cruise speed and carries visible
