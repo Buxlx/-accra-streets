@@ -177,7 +177,7 @@ const avatarProfilePaths=['../Tools/characters/streetwear-hero.json','../Tools/c
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const avatarCache=[],avatarLoadPromises=[];
 let ara3dModulePromise=null;
-let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,crowdSpawned=false;
+let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false;
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
  const module=await ara3dModulePromise;return module.createCharacter;
@@ -194,7 +194,7 @@ async function getAvatarTemplate(index){
 }
 function getClip(character,kind){return character.clip?.(kind)||character.animations?.find(c=>c.name.toLowerCase().includes(kind))||null;}
 function installCharacter(gltf,assetName){
- if(activeAraCharacter){activeAraCharacter.dispose?.();activeAraCharacter=null;}
+ if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
  if(playerMixer)playerMixer.stopAllAction();
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
@@ -242,6 +242,42 @@ async function preloadAvatarAssets(){
   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0');}
   catch(e){try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani');}catch(err){console.warn('Using procedural fallback player.',err);}}
  }
+}
+function installAraCharacter(character,label='Ara custom avatar',index=4){
+ if(playerMixer)playerMixer.stopAllAction();
+ if(activeAraIsCustom&&activeAraCharacter&&activeAraCharacter!==character)activeAraCharacter.dispose?.();
+ if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
+ for(const child of playerFallbackChildren)child.visible=false;
+ activeAraCharacter=character;activeAraIsCustom=index===4;heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=Math.PI;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
+ playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={};activePlayerAction=null;activePlayerAnim='';
+ playerRigBones={};heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
+ playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
+ document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
+ document.getElementById('avatar-customizer').style.display='none';
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=label;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ say('Loaded '+label+' avatar.');
+}
+async function buildCustomAvatar(){
+ const button=document.getElementById('build-custom');button.disabled=true;button.textContent='BUILDING…';
+ try{
+  const createCharacter=await getAraCreateCharacter();
+  const gender=Number(document.getElementById('custom-gender').value),heritage=document.getElementById('custom-heritage').value;
+  const ethnic=heritage==='african'?[1,0,0]:heritage==='asian'?[0,1,0]:heritage==='caucasian'?[0,0,1]:[.65,0,.35];
+  const skinTone=document.getElementById('custom-skin').value,skinTint=skinTone==='deep'?'#a77a5e':skinTone==='warm'?'#d8b194':'#c5a087';
+  const top=document.getElementById('custom-top').value,bottom=document.getElementById('custom-bottom').value,pattern=document.getElementById('custom-pattern').value;
+  const topPatterns={oversized_tee:['jersey','camo','ankara'],camp_shirt:['tropical','solid','linen'],football_shirt:['jersey','stripes','solid'],tank_top:['solid','jersey'],uniform_camp_shirt:['workwear','solid','linen']};
+  const topPattern=topPatterns[top]?.includes(pattern)?pattern:topPatterns[top]?.[0]||'solid';
+  const bottomPatterns={baggy_jeans:'denim',cargo_pants:'workwear',cargo_shorts:'solid',fatigue_pants:'khaki',trousers:'suiting'};
+  const bottomPattern=bottomPatterns[bottom]||'solid';
+  const topColor=document.getElementById('custom-top-color').value,hair=document.getElementById('custom-hair').value,hairColor=document.getElementById('custom-hair-color').value;
+  const seed=Math.floor(Math.random()*1000000000),age=Number(document.getElementById('custom-age').value),build=Number(document.getElementById('custom-build').value),height=Number(document.getElementById('custom-height').value);
+  const skin=heritage==='african'?(gender===1?'young_african_male':'young_african_female'):heritage==='asian'?(gender===1?'young_asian_male':'young_asian_female'):heritage==='caucasian'?(gender===1?'young_caucasian_male':'young_caucasian_female'):'auto';
+  const profile={kind:'ara-character',version:1,preset:'The Adventurer',newFace:seed,params:{name:'Custom Accra Avatar',seed,gender,ageYears:age,muscle:build,weight:.48,height,proportions:.55,african:ethnic[0],asian:ethnic[1],caucasian:ethnic[2],skin,skinTint,eyes:'darkbrown',hair,hairColor,facialHair:gender===1?'short_beard':'none',outfit:'none',top,jacket:'none',bottom,shoes:'sneakers',earrings:gender===0?'small_hoops':'none',accessories:['watch'],carry:'none',garmentStyles:{[top]:{pattern:topPattern,color:topColor,color2:'#d4a642'},[bottom]:{pattern:bottomPattern,color:'#354555'}},rig:'game',faceBones:true,faceShapes:true,speechShapes:true,restPose:'A',animations:true,detail:'high',teeth:'teeth_base',tongue:true}};
+  say('Building custom 3D character…');
+  const character=await createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')});
+  installAraCharacter(character,'Ara custom avatar',4);
+ }catch(error){console.error('Custom avatar build failed',error);say('Avatar build failed. Check connection and try again.');}
+ finally{button.disabled=false;button.textContent='BUILD MY CHARACTER';}
 }
 // A small roaming goat can interrupt the market edge — a rare street moment.
 const goat=new THREE.Group();const goatBody=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),mat(0x8b7860));goatBody.scale.set(1.35,.78,.7);goatBody.position.y=.72;goat.add(goatBody);const goatHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),mat(0x9d896e));goatHead.position.set(.52,1.08,0);goat.add(goatHead);for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,7),cream);horn.position.set(.55,1.42,side*.15);horn.rotation.z=-.35;goat.add(horn);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,7),dark);leg.position.set(-.2,.28,side*.22);goat.add(leg);const leg2=leg.clone();leg2.position.x=.38;goat.add(leg2)}goat.position.set(-34,0,13);goat.visible=false;scene.add(goat);let goatEventAt=22,goatActive=false,goatTimer=0;
