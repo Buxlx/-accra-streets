@@ -64,10 +64,16 @@ jobs:
           page.on('console', msg => {if(msg.type()==='error'||msg.type()==='warning')consoleMessages.push(msg.type()+': '+msg.text());});
           await page.goto('http://127.0.0.1:8000/Preview/?smoke=1', {waitUntil:'networkidle',timeout:60000});
           await page.waitForSelector('canvas', {timeout:30000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.loadedAvatarCount === 4, null, {timeout:120000});
+          for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
+            await page.locator('#avatar-picks [data-avatar="'+index+'"]').click();
+            await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:30000});
+            const showcase = await page.evaluate(() => ({canvas:!!document.querySelector('#avatar-stage canvas'),ready:window.__ACCRA_DEBUG__.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__.showcaseVertexCount,bones:window.__ACCRA_DEBUG__.playerBoneCount,asset:window.__ACCRA_DEBUG__.playerAsset}));
+            if(!showcase.canvas || !showcase.ready || showcase.skinnedMeshes < 1 || showcase.vertices < 15000 || showcase.bones < 60) throw new Error('3D avatar selection showcase failed: '+JSON.stringify(showcase));
+            await page.screenshot({path:'/tmp/accra-avatar-'+label.toLowerCase()+'.png'});
+          }
           await page.locator('#avatar-picks [data-avatar="1"]').click();
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.showcaseReady === true, null, {timeout:30000});
-          const showcase = await page.evaluate(() => ({canvas:!!document.querySelector('#avatar-stage canvas'),ready:window.__ACCRA_DEBUG__.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__.showcaseVertexCount}));
-          if(!showcase.canvas || !showcase.ready || showcase.skinnedMeshes < 1 || showcase.vertices < 15000) throw new Error('3D avatar selection showcase failed: '+JSON.stringify(showcase));
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Campus', null, {timeout:30000});
           await page.screenshot({path:'/tmp/accra-avatar-select.png'});
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
@@ -119,6 +125,10 @@ jobs:
         with:
           name: accra-player-browser-shot
           path: |
+            /tmp/accra-avatar-streetwear.png
+            /tmp/accra-avatar-campus.png
+            /tmp/accra-avatar-workshop.png
+            /tmp/accra-avatar-football.png
             /tmp/accra-avatar-select.png
             /tmp/accra-avatar-custom.png
             /tmp/accra-player-preview.png
