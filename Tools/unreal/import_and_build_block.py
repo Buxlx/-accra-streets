@@ -36,6 +36,12 @@ JOBS = [
         "label": "Street Dressing Kit",
         "location": unreal.Vector(0.0, 1400.0, 0.0),
     },
+    {
+        "file": "Accra_Vendor_Amani.fbx",
+        "folder": "/Game/Accra/Characters",
+        "label": "Player Humanoid - Rigged",
+        "skeletal": True,
+    },
 ]
 
 def import_static_mesh(source, destination, combine_meshes):
@@ -76,6 +82,46 @@ def import_static_mesh(source, destination, combine_meshes):
     if len(candidates) > 1:
         unreal.log_warning("Import produced multiple meshes; using first: " + candidates[0].get_path_name())
     return candidates[0]
+
+def import_skeletal_character(source, destination):
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", str(source))
+    task.set_editor_property("destination_path", destination)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("replace_existing_settings", True)
+
+    options = unreal.FbxImportUI()
+    options.set_editor_property("import_mesh", True)
+    options.set_editor_property("import_as_skeletal", True)
+    options.set_editor_property("import_animations", True)
+    options.set_editor_property("import_materials", True)
+    options.set_editor_property("import_textures", True)
+    task.set_editor_property("options", options)
+
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    imported = task.get_editor_property("imported_object_paths")
+    if not imported:
+        raise RuntimeError("Unreal imported no skeletal assets from: " + str(source))
+
+    skeletal_meshes = []
+    animation_sequences = []
+    for object_path in imported:
+        asset = unreal.load_asset(object_path)
+        if isinstance(asset, unreal.SkeletalMesh):
+            skeletal_meshes.append(asset)
+        elif isinstance(asset, unreal.AnimSequence):
+            animation_sequences.append(asset)
+    if not skeletal_meshes:
+        raise RuntimeError("No SkeletalMesh was created from: " + str(source))
+    if len(animation_sequences) < 3:
+        unreal.log_warning("Expected Idle/Walk/Run animation sequences; imported " + str(len(animation_sequences)))
+    unreal.log("Imported player rig: " + skeletal_meshes[0].get_path_name())
+    for sequence in animation_sequences:
+        unreal.log("Imported animation: " + sequence.get_path_name())
+    return skeletal_meshes[0]
+
 
 def build_level(imported_assets):
     level_path = "/Game/Accra/Maps/L_Accra_Street_Block"
@@ -120,6 +166,10 @@ def main():
         source = EXPORTS / job["file"]
         if not source.exists():
             raise RuntimeError("Missing generated FBX. Download the GitHub Actions artifact first: " + str(source))
+        if job.get("skeletal"):
+            mesh = import_skeletal_character(source, job["folder"])
+            unreal.log("Imported " + job["label"] + " -> " + mesh.get_path_name())
+            continue
         mesh = import_static_mesh(source, job["folder"], job["combine"])
         imported_assets.append((job, mesh))
         unreal.log("Imported " + job["label"] + " -> " + mesh.get_path_name())
