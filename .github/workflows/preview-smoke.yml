@@ -318,6 +318,9 @@ jobs:
           console.log('PASS: conquered ally can finish a hostile, count the defeat and drop collectible essence');
           const savedBond = await page.evaluate(() => JSON.parse(localStorage.getItem('accra-streets-neighbourhood-v1')||'{}').companionBonds||{});
           if(!Object.values(savedBond).some(b=>b.xp>=15&&b.kills>=1)) throw new Error('Companion bond experience and kill record did not persist: '+JSON.stringify(savedBond));
+          await page.keyboard.press('e');
+          const essencePickup = await page.evaluate(() => ({essence:window.__ACCRA_DEBUG__.neighbourhoodState().spiritEssence,loot:window.__ACCRA_DEBUG__.folkloreState().loot}));
+          if(essencePickup.essence<1||essencePickup.loot!==0) throw new Error('Defeated spirit essence orb was not collectible or did not enter inventory: '+JSON.stringify(essencePickup));
           console.log('PASS: spirit companion gains persistent bond XP and kill progression');
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setSpiritEssence(3);window.__ACCRA_DEBUG__.setPlayerPosition(65.45,30);});
           await page.keyboard.press('e');
