@@ -9,10 +9,10 @@
     "seed": 2402,
     "gender": 0,
     "ageYears": 21,
-    "muscle": 0.36,
+    "muscle": 0.32,
     "weight": 0.43,
     "height": 0.54,
-    "proportions": 0.55,
+    "proportions": 0.58,
     "african": 1,
     "asian": 0,
     "caucasian": 0,
@@ -27,11 +27,20 @@
     "bottom": "baggy_jeans",
     "shoes": "sneakers",
     "earrings": "small_hoops",
-    "accessories": ["gold_chains"],
+    "accessories": [
+      "gold_chains"
+    ],
     "carry": "handbag",
     "garmentStyles": {
-      "camp_shirt": {"pattern": "tropical", "color": "#d48b2e", "color2": "#17463e"},
-      "baggy_jeans": {"pattern": "denim", "color": "#33455a"}
+      "camp_shirt": {
+        "pattern": "tropical",
+        "color": "#d48b2e",
+        "color2": "#17463e"
+      },
+      "baggy_jeans": {
+        "pattern": "denim",
+        "color": "#33455a"
+      }
     },
     "detail": "medium",
     "rig": "game",
@@ -41,6 +50,8 @@
     "restPose": "A",
     "animations": true,
     "teeth": "teeth_base",
-    "tongue": true
+    "tongue": true,
+    "attractiveness": 0.84,
+    "breast": 0.58
   }
 }
