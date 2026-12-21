@@ -40,6 +40,6 @@ FText AAccraStreetNpcCharacter::GetInteractionPrompt_Implementation() const
 
 bool AAccraStreetNpcCharacter::CanInteract_Implementation(AActor* InteractingActor) const
 {
-    if (!HasAuthority() || !IsValid(InteractingActor)) return false;
+    if (!IsValid(InteractingActor)) return false;
     return FVector::DistSquared(GetActorLocation(), InteractingActor->GetActorLocation()) <= FMath::Square(350.0f);
 }
