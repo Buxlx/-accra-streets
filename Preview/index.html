@@ -68,9 +68,39 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.f
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0));const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
-function noiseMap(base,rough=.85){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');const n=new THREE.Color(base);ctx.fillStyle='#'+n.getHexString();ctx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,a=Math.random()*.12;ctx.fillStyle=Math.random()>.5?'rgba(255,238,205,'+a+')':'rgba(35,27,20,'+a+')';ctx.fillRect(x,y,1+Math.random()*3,1+Math.random()*3)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.colorSpace=THREE.SRGBColorSpace;return t}
+// Deterministic multi-scale surface maps: broad stains, aggregate grain, pores and
+// directional runoff. Each weathered material now has albedo, height, normal and
+// roughness information instead of a flat colour with random white speckles.
+const surfaceCache=new Map();
+function surfaceMaps(base){
+ const key=typeof base==='number'?base:new THREE.Color(base).getHex();if(surfaceCache.has(key))return surfaceCache.get(key);
+ const size=256,baseColor=new THREE.Color(key),data=new Uint8Array(size*size*4),heightData=new Uint8Array(size*size*4),normalData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);
+ const hash=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
+ const smoothNoise=(x,y,scale,seed)=>{const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);const a=hash(ix,iy,seed),b=hash(ix+1,iy,seed),c=hash(ix,iy+1,seed),d=hash(ix+1,iy+1,seed);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,ux),THREE.MathUtils.lerp(c,d,ux),uy)};
+ const heights=new Float32Array(size*size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x,broad=smoothNoise(x,y,82,key),mid=smoothNoise(x,y,23,key+3),grain=smoothNoise(x,y,5,key+7),fine=hash(x,y,key+11);
+  const runoff=Math.pow(Math.max(0,Math.sin((x*.031+y*.017+key)*2.4)),18)*.16;
+  const pock=(fine>.965?-.18:0),h=THREE.MathUtils.clamp(.12+broad*.34+mid*.27+grain*.2+fine*.07-runoff+pock,0,1);
+  heights[i]=h;
+  const tone=THREE.MathUtils.clamp(.78+(broad-.5)*.28+(mid-.5)*.2+(grain-.5)*.11-runoff*.7, .48,1.12);
+  data[i*4]=Math.min(255,baseColor.r*255*tone);data[i*4+1]=Math.min(255,baseColor.g*255*tone);data[i*4+2]=Math.min(255,baseColor.b*255*tone);data[i*4+3]=255;
+  heightData[i*4]=heightData[i*4+1]=heightData[i*4+2]=h*255;heightData[i*4+3]=255;
+  const rough=THREE.MathUtils.clamp(.66+broad*.2+grain*.12+runoff*.15,.48,1);
+  roughData[i*4]=roughData[i*4+1]=roughData[i*4+2]=rough*255;roughData[i*4+3]=255;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x,l=heights[y*size+Math.max(0,x-1)],r=heights[y*size+Math.min(size-1,x+1)],u=heights[Math.max(0,y-1)*size+x],d=heights[Math.min(size-1,y+1)*size+x];
+  let nx=(l-r)*2.6,ny=(u-d)*2.6,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  normalData[i*4]=(nx*.5+.5)*255;normalData[i*4+1]=(ny*.5+.5)*255;normalData[i*4+2]=(nz*.5+.5)*255;normalData[i*4+3]=255;
+ }
+ const texture=(pixels,colour=false)=>{const t=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;if(colour)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+ const maps={map:texture(data,true),bumpMap:texture(heightData),normalMap:texture(normalData),roughnessMap:texture(roughData)};
+ surfaceCache.set(key,maps);return maps;
+}
+function noiseMap(base){return surfaceMaps(base).map}
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const weathered=(c,r=.92)=>new THREE.MeshStandardMaterial({color:c,map:noiseMap(c),roughness:r});
+const weathered=(c,r=.92)=>new THREE.MeshStandardMaterial({color:0xffffff,...surfaceMaps(c),roughness:r,bumpScale:.045,metalness:0});
 const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>weathered(c));
 const concrete=weathered(0x827f73),road=weathered(0x353b3b),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
 function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
@@ -120,6 +150,7 @@ for(const [x,z] of [[-55,5.9],[-5,-5.8],[44,5.8]]){
  for(let k=0;k<12;k++){const a=k*Math.PI/6;const groove=box(x+Math.cos(a)*.27,.151,z+Math.sin(a)*.27,.035,.009,.16,drainMetal,false);groove.rotation.y=-a;}
 }
 const colliders=[];const doorMeshes=[];const interactables=[];
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
 const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
 function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
 // mixed-use shopfronts, with varied heights and layered facade details
