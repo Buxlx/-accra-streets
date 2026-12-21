@@ -130,7 +130,10 @@ floor=material("Studio floor",(.075,.10,.10),.92)
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.015));bpy.context.object.data.materials.append(floor)
 # output
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"Vendor_Character_Source.blend"))
-# Export only the skinned character and armature; keep studio camera/lights/floor out of runtime asset.
+# Remove the studio floor from the runtime mesh export; retain camera/lights only for the render.
+studio_floor=bpy.data.objects.get("Plane")
+if studio_floor: bpy.data.objects.remove(studio_floor,do_unlink=True)
+# Export only the skinned character and armature; keep studio camera/lights out of runtime asset.
 bpy.ops.object.select_all(action='DESELECT')
 body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Vendor_Amani.glb"),export_format='GLB',use_selection=True,export_apply=True)
