@@ -2,6 +2,15 @@
 
 This is a real Unreal Engine 5.8 C++ runtime scene, separate from the browser prototype. It generates a playable Accra-inspired coastal street block from native Unreal actors and engine meshes when the game starts.
 
+## First launch on Windows
+
+1. Extract the complete repository ZIP to a normal writable folder (not inside the ZIP).
+2. Double-click `Tools/unreal/launch_native_preview_windows.bat`. It defaults to Unreal Engine 5.8 at `C:\\Program Files\\Epic Games\\UE_5.8`.
+3. If Unreal is installed elsewhere, set the Windows environment variable `ACCRA_UE_ROOT` to the Unreal Engine 5.8 installation folder before running the launcher.
+4. The launcher builds the C++ Editor target, opens the project, and runs the setup script to import the staged FBX files and generate the map.
+
+The repository intentionally does not include generated Unreal `.uasset`, `.umap`, `Binaries`, `Intermediate`, or Visual Studio solution files. Unreal creates these locally during the first build/setup. The four source FBX character files are included under `Content/Characters`.
+
 ## Create the map
 
 1. Open `AccraStreets.uproject` in Unreal Engine **5.8** and allow the C++ project to compile.
