@@ -223,4 +223,5 @@ if os.path.isfile(district_glb):
     gameplay_scene.render.filepath = os.path.join(OUT, "Accra_Gameplay_Street_Preview.png")
     gameplay_scene.view_settings.view_transform = "AgX"
     bpy.ops.render.render(write_still=True)
-\nprint("Exported Accra_Trotro_Hero.glb and .fbx")
+
+print("Exported Accra_Trotro_Hero.glb and .fbx")
