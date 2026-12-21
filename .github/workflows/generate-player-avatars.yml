@@ -18,9 +18,18 @@ jobs:
   generate:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      ARA3D_VERSION: 0.30.0
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+
+      - name: Cache Ara3D character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -31,23 +40,32 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Exports/Characters Content/Characters Preview/assets
-          npx --yes ara3d@0.30.0 export --params Tools/characters/streetwear-hero.json --detail high --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Streetwear
-          npx --yes ara3d@0.30.0 export --params Tools/characters/campus-woman.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Campus
-          npx --yes ara3d@0.30.0 export --params Tools/characters/workshop-mechanic.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Workshop
-          npx --yes ara3d@0.30.0 export --params Tools/characters/footballer.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Football
-          copy_asset() {
-            local dir="$1" stem="$2"
-            local glb fbx
+          ARA="npx --yes ara3d@$ARA3D_VERSION"
+          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail high --animations idle,walk,run --formats fbx --out Exports/Characters/Streetwear-High
+          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/streetwear-hero.json --detail medium --animations idle,walk,run --formats glb --out Exports/Characters/Streetwear-Web
+          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/campus-woman.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Campus
+          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/workshop-mechanic.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Workshop
+          npx --yes "ara3d@$ARA3D_VERSION" export --params Tools/characters/footballer.json --detail medium --animations idle,walk,run --formats glb,fbx --out Exports/Characters/Football
+          copy_glb() {
+            local dir="$1" stem="$2" glb
             glb="$(find "$dir" -maxdepth 2 -type f -name '*.glb' | head -n 1)"
-            fbx="$(find "$dir" -maxdepth 2 -type f -name '*.fbx' | head -n 1)"
-            test -n "$glb" && test -n "$fbx"
+            test -n "$glb"
             cp "$glb" "Preview/assets/${stem}.glb"
+          }
+          copy_fbx() {
+            local dir="$1" stem="$2" fbx
+            fbx="$(find "$dir" -maxdepth 2 -type f -name '*.fbx' | head -n 1)"
+            test -n "$fbx"
             cp "$fbx" "Content/Characters/${stem}.fbx"
           }
-          copy_asset Exports/Characters/Streetwear Accra_Player_Streetwear
-          copy_asset Exports/Characters/Campus Accra_Player_Campus
-          copy_asset Exports/Characters/Workshop Accra_Player_Workshop
-          copy_asset Exports/Characters/Football Accra_Player_Football
+          copy_glb Exports/Characters/Streetwear-Web Accra_Player_Streetwear
+          copy_fbx Exports/Characters/Streetwear-High Accra_Player_Streetwear_High
+          copy_glb Exports/Characters/Campus Accra_Player_Campus
+          copy_fbx Exports/Characters/Campus Accra_Player_Campus
+          copy_glb Exports/Characters/Workshop Accra_Player_Workshop
+          copy_fbx Exports/Characters/Workshop Accra_Player_Workshop
+          copy_glb Exports/Characters/Football Accra_Player_Football
+          copy_fbx Exports/Characters/Football Accra_Player_Football
 
       - name: Validate rigged player exports
         run: |
