@@ -9,7 +9,7 @@
 
 AAccraStreetsCharacter::AAccraStreetsCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
 
     bUseControllerRotationPitch = false;
@@ -20,7 +20,9 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
     GetCharacterMovement()->JumpZVelocity = 620.0f;
     GetCharacterMovement()->AirControl = 0.35f;
+    GetCharacterMovement()->bCanCrouch = true;
     GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
@@ -36,7 +38,27 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
 void AAccraStreetsCharacter::BeginPlay()
 {
     Super::BeginPlay();
-    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    CurrentStamina = MaxStamina;
+    UpdateMovementSpeed();
+}
+
+void AAccraStreetsCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    if (bWantsToSprint && !GetCharacterMovement()->IsCrouching() && CurrentStamina > 0.0f)
+    {
+        CurrentStamina = FMath::Max(0.0f, CurrentStamina - SprintDrainPerSecond * DeltaSeconds);
+        if (CurrentStamina <= 0.0f)
+        {
+            bWantsToSprint = false;
+            UpdateMovementSpeed();
+        }
+    }
+    else if (!bWantsToSprint)
+    {
+        CurrentStamina = FMath::Min(MaxStamina, CurrentStamina + StaminaRecoveryPerSecond * DeltaSeconds);
+    }
 }
 
 void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -53,6 +75,7 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Pressed, this, &AAccraStreetsCharacter::StartSprint);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AAccraStreetsCharacter::StopSprint);
+    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCrouch);
     PlayerInputComponent->BindAction(TEXT("ToggleCamera"), IE_Pressed, this, &AAccraStreetsCharacter::ToggleCameraMode);
 }
 
@@ -72,12 +95,41 @@ void AAccraStreetsCharacter::MoveRight(float Value)
 
 void AAccraStreetsCharacter::StartSprint()
 {
-    GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+    if (CurrentStamina < MinimumSprintStamina || GetCharacterMovement()->IsCrouching()) return;
+    bWantsToSprint = true;
+    UpdateMovementSpeed();
 }
 
 void AAccraStreetsCharacter::StopSprint()
 {
-    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    bWantsToSprint = false;
+    UpdateMovementSpeed();
+}
+
+void AAccraStreetsCharacter::ToggleCrouch()
+{
+    if (GetCharacterMovement()->IsCrouching())
+    {
+        UnCrouch();
+    }
+    else
+    {
+        StopSprint();
+        Crouch();
+    }
+    UpdateMovementSpeed();
+}
+
+void AAccraStreetsCharacter::UpdateMovementSpeed()
+{
+    if (GetCharacterMovement()->IsCrouching())
+    {
+        GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
+    }
+    else
+    {
+        GetCharacterMovement()->MaxWalkSpeed = IsSprinting() ? SprintSpeed : WalkSpeed;
+    }
 }
 
 void AAccraStreetsCharacter::ToggleCameraMode()
