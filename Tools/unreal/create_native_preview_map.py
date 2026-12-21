@@ -12,6 +12,7 @@ CHARACTER_DIR = "/Game/Accra/Characters"
 unreal.EditorAssetLibrary.make_directory(CHARACTER_DIR)
 source_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "Content", "Characters"))
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+shared_skeleton = None
 for filename in (
     "Accra_Player_Streetwear_High.fbx",
     "Accra_Player_Campus_High.fbx",
@@ -35,6 +36,8 @@ for filename in (
     options = unreal.FbxImportUI()
     options.import_mesh = True
     options.import_as_skeletal = True
+    if shared_skeleton:
+        options.skeleton = shared_skeleton
     options.import_animations = False
     options.import_materials = True
     options.import_textures = True
@@ -43,6 +46,9 @@ for filename in (
     asset_tools.import_asset_tasks([task])
     if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         raise RuntimeError("Unreal failed to import skeletal mesh: " + asset_path)
+    imported_mesh = unreal.load_asset(asset_path)
+    if imported_mesh and not shared_skeleton:
+        shared_skeleton = imported_mesh.get_editor_property("skeleton")
     unreal.log("Imported native avatar mesh: " + asset_path)
 
 MAP_DIR = "/Game/Accra/Maps"
