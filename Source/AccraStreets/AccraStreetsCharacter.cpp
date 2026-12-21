@@ -213,9 +213,9 @@ void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, 
     if (NormalizedY >= 0.36f && NormalizedY < 0.45f) { HandleJumpReleased(); return; }
     if (NormalizedY >= 0.45f && NormalizedY < 0.54f) { StopSprint(); return; }
     if (Travel > 48.0f) return;
-    if (NormalizedY < 0.135f) TryInteract();
-    else if (NormalizedY < 0.27f) AttackNearestSpirit();
-    else if (NormalizedY < 0.405f) BindNearestSpirit();
+    if (NormalizedY < 0.09f) TryInteract();
+    else if (NormalizedY < 0.18f) AttackNearestSpirit();
+    else if (NormalizedY < 0.27f) BindNearestSpirit();
     else DodgeSpiritAttack();
 }
 
