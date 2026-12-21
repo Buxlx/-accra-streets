@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Kismet/GameplayStatics.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
 #include "AccraSaveGameLibrary.generated.h"
 class UAccraPlayerSaveGame;
 UCLASS()
