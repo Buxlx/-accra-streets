@@ -68,15 +68,15 @@ jobs:
           if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 15 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify(world));
           await page.keyboard.down('W');
           await page.waitForTimeout(350);
-          const walkClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
+          const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX}));
           await page.keyboard.down('Shift');
           await page.waitForTimeout(350);
-          const runClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
+          const runState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX}));
           await page.keyboard.up('Shift');
           await page.keyboard.up('W');
           await page.waitForTimeout(350);
           const idleClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
-          if (walkClip !== 'Walk' || runClip !== 'Run' || idleClip !== 'Idle') throw new Error('Locomotion animation state failed: ' + JSON.stringify({walkClip,runClip,idleClip}));
+          if (walkState.clip !== 'Walk' || runState.clip !== 'Run' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05 || Math.abs(runState.pose) < .05) throw new Error('Locomotion animation binding/state failed: ' + JSON.stringify({walkState,runState,idleClip}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log('PASS: rigged player avatar; preset selection; Idle/Walk/Run clips and movement transitions; world collision/interior registries verified');
