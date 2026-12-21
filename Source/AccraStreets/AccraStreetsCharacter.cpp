@@ -154,6 +154,8 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &AAccraStreetsCharacter::MoveRight);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &APawn::AddControllerYawInput);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &APawn::AddControllerPitchInput);
+    PlayerInputComponent->BindTouch(IE_Pressed, this, &AAccraStreetsCharacter::HandleTouchPressed);
+    PlayerInputComponent->BindTouch(IE_Released, this, &AAccraStreetsCharacter::HandleTouchReleased);
 
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &AAccraStreetsCharacter::HandleJumpPressed);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &AAccraStreetsCharacter::HandleJumpReleased);
@@ -172,6 +174,42 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAccraStreetsCharacter::SelectCampusAvatar);
     PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAccraStreetsCharacter::SelectWorkshopAvatar);
     PlayerInputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AAccraStreetsCharacter::SelectFootballAvatar);
+}
+
+
+void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, FVector Location)
+{
+    if (!GetWorld() || !GetWorld()->GetGameViewport()) return;
+    FVector2D ViewportSize(0.0f, 0.0f);
+    GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
+    if (ViewportSize.X <= 0.0f || ViewportSize.Y <= 0.0f) return;
+
+    const float NormalizedX = Location.X / ViewportSize.X;
+    const float NormalizedY = Location.Y / ViewportSize.Y;
+    // Keep the left virtual stick and the right look stick clear. The four
+    // action pads occupy the upper-right edge and trigger only on a short tap.
+    if (NormalizedX < 0.86f || NormalizedY > 0.54f) return;
+    MobileActionTouchStarts.Add(static_cast<uint8>(FingerIndex), FVector2D(Location.X, Location.Y));
+}
+
+void AAccraStreetsCharacter::HandleTouchReleased(ETouchIndex::Type FingerIndex, FVector Location)
+{
+    const uint8 TouchKey = static_cast<uint8>(FingerIndex);
+    const FVector2D* Start = MobileActionTouchStarts.Find(TouchKey);
+    if (!Start) return;
+    const FVector2D End(Location.X, Location.Y);
+    const float Travel = FVector2D::Distance(*Start, End);
+    MobileActionTouchStarts.Remove(TouchKey);
+    if (Travel > 48.0f || !GetWorld() || !GetWorld()->GetGameViewport()) return;
+
+    FVector2D ViewportSize(0.0f, 0.0f);
+    GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
+    if (ViewportSize.Y <= 0.0f) return;
+    const float NormalizedY = End.Y / ViewportSize.Y;
+    if (NormalizedY < 0.135f) TryInteract();
+    else if (NormalizedY < 0.27f) AttackNearestSpirit();
+    else if (NormalizedY < 0.405f) BindNearestSpirit();
+    else DodgeSpiritAttack();
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
