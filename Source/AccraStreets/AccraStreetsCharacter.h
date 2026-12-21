@@ -6,6 +6,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UAccraAvatarVariationComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -33,6 +34,9 @@ protected:
     void ToggleCrouch();
     void ToggleCameraMode();
     void UpdateMovementSpeed();
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Avatar")
+    TObjectPtr<UAccraAvatarVariationComponent> AvatarVariation;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
