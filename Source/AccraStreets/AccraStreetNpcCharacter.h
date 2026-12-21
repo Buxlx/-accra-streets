@@ -6,6 +6,7 @@
 
 class UAccraNpcAwarenessComponent;
 class UAccraNpcRoutineComponent;
+class UAccraFootstepSurfaceComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetNpcCharacter : public ACharacter
@@ -20,4 +21,7 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Accra Streets|NPC")
     TObjectPtr<UAccraNpcAwarenessComponent> Awareness;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
+    TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
 };
