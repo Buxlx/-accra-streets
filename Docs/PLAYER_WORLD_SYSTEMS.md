@@ -1,0 +1,47 @@
+# Accra Streets — Player, Persistence & Living World
+
+## Player promise
+The city notices meaningful choices and continues to move without turning into a constant scripted interruption. Surprise should emerge from believable local systems.
+
+## Persistence layers
+- Local prototype: SQLite schema in Database/schema.sql and versioned save snapshots.
+- Online game: authenticated service API; server-authoritative inventory, currency, ownership, progression and mission rewards.
+- World simulation: zone state, time, weather, traffic pressure and event cooldowns. Persist meaningful deltas, not every frame.
+- NPC memory: persist relationship flags and recurring story state. Ambient crowds regenerate from deterministic seeds.
+- Content: versioned registry and migrations. Old saves migrate or receive a clear compatibility message.
+
+## Transaction rules
+Currency and inventory rewards use unique idempotency references. Server validates economy changes. World state uses optimistic revisions. Save snapshots are versioned and checksummed. Client reports are never authoritative for money, items, mission completion or vehicle ownership.
+
+## Living city schedule
+Morning: shutters rise, delivery carts, school commute, street sweeping.
+Midday: harsh sun, shade-seeking pedestrians, water sellers, slower movement.
+Evening: food stalls, commuters, football crowds, warm shop lighting.
+Night: quieter lanes, generator hum, security lights, music pockets and sparse traffic.
+Rain: umbrellas, awnings, puddle reflections, slower traffic, drain flow and altered footstep audio.
+Dusty season: softer distant contrast, dry foliage, dust on vehicles and changed ambience.
+
+## Surprise director
+Use eligibility tags (zone, time, weather, player state, NPC density), rarity tiers, per-event cooldowns, per-player repetition protection, a quiet period after high-intensity events, safe fallbacks when ignored, and outcome memory for later dialogue/world changes. Multiplayer server selects one shared event instance and replicates it; clients never roll rewards locally.
+
+## Surprise principles
+1. Foreshadow with a sound, crowd gaze, unusual vehicle, missing sign or changed routine.
+2. Reward curiosity without forcing detours.
+3. Keep the city warm, funny and occasionally strange—not relentlessly hostile.
+4. Allow the player to walk away; never soft-lock the main experience.
+5. Combine systemic ingredients to create emergent stories.
+
+## Unexpected moments to prototype
+- A football rolls into the road; a trotro brakes and passengers shout playful advice.
+- Sudden rain changes movement, traffic and soundscape.
+- A shop loses power; a generator starts and a lantern-lit stall becomes the warmest spot.
+- A familiar NPC takes a different route after a remembered interaction.
+- A vendor's umbrella blows loose and becomes a harmless physics chase.
+- A street musician attracts a small dance circle.
+- A stray goat creates a harmless chain of market reactions.
+- A road diversion changes traffic and reveals a shortcut.
+- A returned lost item later appears in the owner's shop.
+- Rare sunrise haze reveals a landmark silhouette and a photo discovery.
+
+## Player-facing feedback
+Never expose raw database or event IDs. Use dialogue, ambient reactions, journal entries, subtle map updates and visible world changes. Rare events must remain rare.
