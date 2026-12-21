@@ -1,6 +1,6 @@
 # Third-party asset register
 
-No third-party binary assets have been imported or redistributed in this repository yet.
+No third-party binary assets have been imported or redistributed in this repository yet. The Innerscene CC0 male/female rigged base meshes are listed as candidate avatar sources only; no files have been downloaded or included.
 
 When adding assets, record:
 - Asset name and creator
