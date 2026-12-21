@@ -244,12 +244,12 @@ async function getCrowdTemplate(index){
 }
 async function spawnCrowd(){
  if(crowdSpawned)return;
- const available=avatarCache.map((g,i)=>g?i:-1).filter(i=>i>=0);if(!available.length)return;
+ if(!avatarCache.some(Boolean))return;
  for(let i=0;i<9;i++){
-  const preset=available[i%available.length];
-  // Distant pedestrians use dedicated low-poly exports; if one is missing,
-  // retain the matching high-detail player model rather than a primitive.
-  const gltf=await getCrowdTemplate(preset).catch(()=>avatarCache[preset]);
+  const preset=i%crowdAssetPaths.length;
+  // Distant pedestrians use dedicated low-poly exports. Only the chosen player
+  // gets the HD hero download; other hero presets load on demand when selected.
+  const gltf=await getCrowdTemplate(preset).catch(()=>avatarCache[preset]||avatarCache.find(Boolean));
   const model=cloneSkinned(gltf.scene);
   model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
   const mixer=new THREE.AnimationMixer(model),walk=getClip(gltf,'walk');if(walk)mixer.clipAction(walk).play();
@@ -268,10 +268,9 @@ async function selectAvatar(index){
 }
 async function preloadAvatarAssets(){
  try{
-  const first=await getAvatarTemplate(0);
-  if(selectedAvatarPreset===0)installCharacter(first,'Streetwear',0);
-  for(let i=1;i<avatarAssetPaths.length;i++){try{await getAvatarTemplate(i);}catch(error){console.warn('Optional avatar asset failed:',i,error);}}
-  spawnCrowd();
+  const first=await getAvatarTemplate(selectedAvatarPreset);
+  installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
+  await spawnCrowd();
  }catch(error){
   console.warn('Ara3D preset GLBs unavailable; loading bundled fallback.',error);
   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
