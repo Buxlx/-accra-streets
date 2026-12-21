@@ -130,7 +130,7 @@ jobs:
             /tmp/accra-avatar-campus.png
             /tmp/accra-avatar-workshop.png
             /tmp/accra-avatar-football.png
-            /tmp/accra-avatar-select.png
+            /tmp/accra-avatar-*.png
             /tmp/accra-avatar-custom.png
             /tmp/accra-player-preview.png
             /tmp/accra-player-custom.png
