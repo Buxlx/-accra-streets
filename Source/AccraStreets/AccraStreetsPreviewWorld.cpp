@@ -3,6 +3,8 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -44,7 +46,7 @@ UStaticMeshComponent* AAccraStreetsPreviewWorld::AddBlock(const FVector& Locatio
     Mesh->SetStaticMesh(CubeMesh);
     Mesh->SetupAttachment(SceneRoot);
     Mesh->SetRelativeLocation(Location);
-    Mesh->SetRelativeScale3D(Scale);
+    Mesh->SetRelativeScale3D(Scale * 0.02f);
     Mesh->SetCollisionEnabled(bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
     Mesh->SetGenerateOverlapEvents(false);
     if (BaseMaterial)
