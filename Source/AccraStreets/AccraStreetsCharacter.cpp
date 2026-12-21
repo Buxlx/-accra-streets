@@ -8,6 +8,7 @@
 #include "AccraStreetsPreviewWorld.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -179,7 +180,7 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 
 void AAccraStreetsCharacter::HandleTouchPressed(ETouchIndex::Type FingerIndex, FVector Location)
 {
-    if (!GetWorld() || !GetWorld()->GetGameViewport()) return;
+    if (!GEngine || !GEngine->GameViewport) return;
     FVector2D ViewportSize(0.0f, 0.0f);
     GetWorld()->GetGameViewport()->GetViewportSize(ViewportSize);
     if (ViewportSize.X <= 0.0f || ViewportSize.Y <= 0.0f) return;
