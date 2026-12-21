@@ -41,6 +41,7 @@ function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function ground(){box(0,-.25,0,150,.5,120,mat(0x9b896b),false);box(0,.015,0,150,.12,15,road,false);box(0,.08,8.2,150,.18,2.8,concrete,false);box(0,.08,-8.2,150,.18,2.8,concrete,false);for(let x=-70;x<70;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-70;x<70;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
 ground();
+// Shared collision registry is declared before any building or prop is constructed.
 // mixed-use shopfronts, with varied heights and layered facade details
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
 const wallMat=plaster[i%plaster.length],doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
