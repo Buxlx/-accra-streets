@@ -11,7 +11,7 @@ These JSON profiles are the source of truth for the four selectable game avatars
 
 ## Build
 
-The `Generate Accra Player Avatars` GitHub Action runs Ara3D CLI 0.30.0 with the `game` humanoid rig and Idle/Walk/Run clips. Every selectable player now gets a high-detail (HD) GLB with full 2K textures and a matching FBX for Unreal. Separate low-detail, animated GLBs are generated for the pedestrian crowd, with 1K textures, so distant NPCs do not consume hero-level geometry. Both tiers are quantized and use WebP textures. The build fails unless all four HD players and all four crowd LODs contain a valid 60+ joint rig and the expected locomotion clips.
+The `Generate Accra Player Avatars` GitHub Action runs Ara3D CLI 0.30.0 with the `game` humanoid rig and Idle/Walk/Run clips. Every selectable player now gets a high-detail (HD) GLB with full 2K textures and a matching FBX for Unreal. Separate medium-detail, animated GLBs are generated for the pedestrian crowd, with 512-pixel textures, so distant NPCs do not consume hero-level geometry. Both tiers are quantized and use WebP textures. The build fails unless all four HD players and all four crowd LODs contain a valid 60+ joint rig and the expected locomotion clips.
 
 The browser loads the profiles through Ara3D's runtime API so the same data drives the preset selector and custom builder. If the CDN or runtime generation is unavailable, the preview falls back to bundled GLB assets.
 
