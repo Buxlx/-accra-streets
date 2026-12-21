@@ -125,6 +125,45 @@ bpy.ops.object.mode_set(mode='OBJECT')
 body.select_set(True);rig.select_set(True);bpy.context.view_layer.objects.active=rig
 try:bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 except Exception as e:print("AUTO WEIGHT WARNING",e)
+# Authored humanoid animation clips. These are exported as separate GLB animations
+# so the browser and Unreal can use the same Idle / Walk / Run source motions.
+scene=bpy.context.scene
+scene.frame_start=1
+scene.frame_end=61
+rig.animation_data_create()
+def add_rig_clip(name, samples, amplitude, idle=False):
+ action=bpy.data.actions.new(name)
+ rig.animation_data.action=action
+ for frame,phase in samples:
+  scene.frame_set(frame)
+  swing=math.sin(phase)*amplitude
+  for bone_name in ("upperarm_L","upperarm_R","lowerarm_L","lowerarm_R","thigh_L","thigh_R","calf_L","calf_R","foot_L","foot_R","spine_01","spine_02","head"):
+   pb=rig.pose.bones.get(bone_name)
+   if not pb: continue
+   pb.rotation_mode="XYZ"
+   side=-1 if bone_name.endswith("_L") else 1
+   if bone_name.startswith("upperarm_"): rx=swing*side
+   elif bone_name.startswith("lowerarm_"): rx=.10+max(0,swing*side)*.35
+   elif bone_name.startswith("thigh_"): rx=-swing*side
+   elif bone_name.startswith("calf_"): rx=max(0,swing*side)*.75
+   elif bone_name.startswith("foot_"): rx=-max(0,-swing*side)*.35
+   elif bone_name=="spine_01": rx=abs(swing)*.035
+   elif bone_name=="spine_02": rx=abs(swing)*.018
+   elif bone_name=="head": rx=math.sin(phase*.5)*(.012 if idle else .018)
+   else: rx=0
+   pb.rotation_euler=(rx,0,0)
+   pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
+ track=rig.animation_data.nla_tracks.new()
+ track.name=name
+ strip=track.strips.new(name,samples[0][0],action)
+ strip.name=name
+ strip.action_frame_start=samples[0][0]
+ strip.action_frame_end=samples[-1][0]
+ rig.animation_data.action=None
+add_rig_clip("Idle",[(1,0),(31,math.pi),(61,math.tau)],.025,True)
+add_rig_clip("Walk",[(1,0),(9,math.pi/2),(17,math.pi),(25,3*math.pi/2),(33,math.tau)],.48)
+add_rig_clip("Run",[(1,0),(7,math.pi/2),(13,math.pi),(19,3*math.pi/2),(25,math.tau)],.78)
+scene.frame_set(1)
 # camera and studio lighting
 world=bpy.context.scene.world or bpy.data.worlds.new("World");bpy.context.scene.world=world;world.use_nodes=True
 world.node_tree.nodes["Background"].inputs[0].default_value=(.22,.28,.27,1);world.node_tree.nodes["Background"].inputs[1].default_value=.45
@@ -149,7 +188,9 @@ if studio_floor: bpy.data.objects.remove(studio_floor,do_unlink=True)
 # Export only the skinned character and armature; keep studio camera/lights out of runtime asset.
 bpy.ops.object.select_all(action='DESELECT')
 body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active=rig
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Vendor_Amani.glb"),export_format='GLB',use_selection=True,export_apply=True)
+gltf_op=bpy.ops.export_scene.gltf; gltf_supported={p.identifier for p in gltf_op.get_rna_type().properties}
+gltf_opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.glb"),"export_format":"GLB","use_selection":True,"export_apply":True,"export_animations":True,"export_nla_strips":True,"export_force_sampling":True}
+gltf_op(**{k:v for k,v in gltf_opts.items() if k in gltf_supported})
 # FBX exporter compatibility across Blender minor versions
 op=bpy.ops.export_scene.fbx; supported={p.identifier for p in op.get_rna_type().properties}
 opts={"filepath":os.path.join(OUT,"Accra_Vendor_Amani.fbx"),"use_selection":True,"object_types":{'MESH','ARMATURE'},"add_leaf_bones":False,"bake_anim":False}
