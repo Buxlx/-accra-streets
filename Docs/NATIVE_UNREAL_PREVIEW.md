@@ -18,7 +18,8 @@ The script imports the four staged high-detail player FBX files into `/Game/Accr
 - Press 1–4 to switch the four native skeletal player presets.
 - A wide coastal street, sidewalks, road markings, storefront blocks and readable shop signs.
 - Palm trees, parked vehicle blockouts, street poles and warm point lighting.
-- Directional sunlight, skylight and coastal height fog.
+- Directional sunlight, skylight, coastal height fog and moving tropical rain.
+- A native HUD with health/stamina bars, cash, XP, essence, ally count, courier objective and interaction prompts.
 - The existing Unreal project character, interaction, avatar variation, surface-footstep and rideable-vehicle code remains part of the project.
 
 ## Important scope note
