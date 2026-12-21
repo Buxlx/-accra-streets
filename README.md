@@ -50,6 +50,12 @@ The preview is an evolving vertical slice, not a finished AAA game. Street surfa
 
 A native Unreal Engine 5.8 preview now exists alongside the browser build. Open `AccraStreets.uproject`, compile the C++ module, then run `Tools/unreal/create_native_preview_map.py` from **Tools → Execute Python Script**. It imports four high-detail player presets, creates the saved map `/Game/Accra/Maps/L_AccraCoastalPreview`, and sets up a playable street with imported avatars, local courier NPCs, night-gated folklore combat, moving tropical rain and a native gameplay HUD. Press Play. See [Docs/NATIVE_UNREAL_PREVIEW.md](Docs/NATIVE_UNREAL_PREVIEW.md) for exact setup and scope.
 
+## Native Android preview
+
+A native Unreal Engine 5.8 Android ARM64 target is configured for landscape phones, with virtual movement/look sticks and touch action pads for interact, strike, bind and dodge. The first target is Android 12-class hardware such as the Galaxy A42. This is a real Unreal Android packaging path, not a mobile web wrapper.
+
+See [Android native preview setup](Docs/NATIVE_UNREAL_PREVIEW.md#android-native-preview-galaxy-a42--android-12). On a Windows workstation with UE 5.8 and its matching Android SDK/NDK/JDK installed, run `Tools/unreal/build_android_preview_windows.bat` to generate the APK. The repository contains the build configuration and script; a device-tested APK is not yet available.
+
 ## Unreal Engine foundation
 
 The repository also retains the Unreal Engine 5.8 project descriptor, C++ runtime module and starter third-person character. Open `AccraStreets.uproject` with Unreal Engine 5.8 to work on that native project. The browser preview is a separate playable implementation and should not be mistaken for a completed Unreal build.
