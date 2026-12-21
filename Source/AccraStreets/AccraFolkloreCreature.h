@@ -5,6 +5,7 @@
 #include "AccraFolkloreCreature.generated.h"
 
 class UStaticMeshComponent;
+class USceneComponent;
 class UPointLightComponent;
 class AAccraStreetsCharacter;
 
