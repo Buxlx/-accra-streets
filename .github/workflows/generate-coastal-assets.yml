@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Generate district mesh exports
         run: |
@@ -32,7 +32,7 @@ jobs:
           python3 - <<'PY'
           import os, struct
           root = "Exports"
-          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx"]
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png"]
           for name in files:
               path = os.path.join(root, name)
               if not os.path.isfile(path):
