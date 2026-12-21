@@ -40,7 +40,7 @@ public:
     int32 GetBoundSpiritCount() const { return BoundSpirits.Num(); }
     bool HasCourierParcel() const { return bHasCourierParcel; }
     int32 GetDefeatedSpiritCount() const { return DefeatedSpirits; }
-    FText GetNativeInteractionPrompt() const { return Interaction ? Interaction->GetCurrentPrompt() : FText::GetEmpty(); }
+    FText GetNativeInteractionPrompt() const;
     void ReceiveFolkloreDamage(float Damage);
     void AwardFolkloreDefeat(int32 XP);
     void AwardBoundSpirit(AAccraFolkloreCreature* Spirit);
