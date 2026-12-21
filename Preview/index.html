@@ -9,8 +9,10 @@
 .brand{position:absolute;top:22px;left:24px;font-weight:900;letter-spacing:.16em;font-size:13px}.brand span{display:block;color:#f2b56d;font-size:10px;letter-spacing:.24em;margin-top:5px}
 #mission{position:absolute;left:24px;bottom:26px;background:#101a1ccc;border:1px solid #ffffff28;border-radius:12px;padding:13px 16px;max-width:290px;font-size:12px;line-height:1.5}
 #mission b{display:block;color:#f5c17e;font-size:10px;letter-spacing:.15em;margin-bottom:4px}
-#help{position:absolute;right:22px;top:22px;text-align:right;font-size:11px;line-height:1.8;color:#e8e4d9}
-#help strong{color:#ffd18e}#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}
+#help{position:absolute;right:205px;top:22px;text-align:right;font-size:11px;line-height:1.8;color:#e8e4d9}
+#help strong{color:#ffd18e}
+#minimap{position:fixed;right:18px;top:18px;width:172px;height:172px;border:1px solid #ffffff55;border-radius:50%;background:#091317c9;box-shadow:0 8px 28px #0008;pointer-events:none}
+@media(max-width:700px){#minimap{width:116px;height:116px;right:10px;top:10px}#help{display:none}}#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#101a1ddd;border:1px solid #ffffff33;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#10232bdd,#10232d88);color:white;z-index:3}
 .card{width:min(440px,calc(100% - 36px));padding:28px;border:1px solid #ffffff35;border-radius:18px;background:#101a1deF;box-shadow:0 20px 80px #0008}
@@ -1029,6 +1031,27 @@ function resolvePlayerMotion(dx,dz){
  const nx=player.position.x+dx;if(!blockedAt(nx,player.position.z))player.position.x=nx;else horizontalVelocity.x=0;
  const nz=player.position.z+dz;if(!blockedAt(player.position.x,nz))player.position.z=nz;else horizontalVelocity.y=0;
 }
+const minimap=document.getElementById('minimap'),minimapCtx=minimap?.getContext('2d');let minimapTimer=0;
+function drawMinimap(){
+ if(!minimapCtx)return;
+ const ctx=minimapCtx,w=180,h=180,cx=90,cy=90,r=83;
+ ctx.clearRect(0,0,w,h);ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();
+ ctx.fillStyle='#0b171bdc';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#71827b55';ctx.lineWidth=7;
+ for(let x=-4;x<=4;x++) {ctx.beginPath();ctx.moveTo(cx+x*27,0);ctx.lineTo(cx+x*27,h);ctx.stroke();}
+ for(let y=-4;y<=4;y++) {ctx.beginPath();ctx.moveTo(0,cy+y*27);ctx.lineTo(w,cy+y*27);ctx.stroke();}
+ ctx.strokeStyle='#d2b87988';ctx.lineWidth=1.5;ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.stroke();ctx.setLineDash([]);
+ const c=Math.cos(yaw),s=Math.sin(yaw),plot=(x,z)=>{const dx=x-player.position.x,dz=z-player.position.z;return {x:cx+(dx*c-dz*s)*1.62,y:cy+(dx*s+dz*c)*1.62};};
+ for(const v of traffic){const q=plot(v.mesh.position.x,v.mesh.position.z);if(Math.hypot(q.x-cx,q.y-cy)<r){ctx.fillStyle='#79b7d7';ctx.fillRect(q.x-2.5,q.y-2.5,5,5);}}
+ for(const p of pedestrians){const q=plot(p.mesh.position.x,p.mesh.position.z);if(Math.hypot(q.x-cx,q.y-cy)<r){ctx.fillStyle=p.fleeing?'#ff8c61':'#e9c17c';ctx.beginPath();ctx.arc(q.x,q.y,2.2,0,Math.PI*2);ctx.fill();}}
+ for(const ally of conqueredCompanions){const q=plot(ally.creature.mesh.position.x,ally.creature.mesh.position.z);if(Math.hypot(q.x-cx,q.y-cy)<r){ctx.fillStyle='#74e1b1';ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill();}}
+ for(const spirit of folkloreCreatures){if(!spirit.alive||!spirit.mesh.visible)continue;const q=plot(spirit.mesh.position.x,spirit.mesh.position.z);if(Math.hypot(q.x-cx,q.y-cy)<r){ctx.fillStyle='#ff6259';ctx.beginPath();ctx.arc(q.x,q.y,3.3,0,Math.PI*2);ctx.fill();}}
+ ctx.restore();
+ ctx.strokeStyle='#e6d2a4aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle='#f4c078';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('N',cx,12);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-yaw);ctx.fillStyle='#fff4d8';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle='#e8e3d4';ctx.fillText('LOCALS',10,169);ctx.fillStyle='#e9c17c';ctx.fillText('•',48,169);ctx.fillStyle='#ff6259';ctx.fillText('• THREATS',57,169);
+}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
 scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
@@ -1037,6 +1060,8 @@ sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-M
 const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
 for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
 
+// Keep the tropical shower centred on the player and animate every pooled rain streak.
+if(raining){rain.position.set(player.position.x,player.position.y,player.position.z);for(let i=0;i<rainCount;i++){const k=i*3;rainPositions[k+1]-=dt*27;if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}}rainGeo.attributes.position.needsUpdate=true;}
 // Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
 playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
 playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);folkloreTerritory.alarm=Math.max(0,folkloreTerritory.alarm-dt);
@@ -1232,7 +1257,7 @@ if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
  camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
- const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
+ const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
