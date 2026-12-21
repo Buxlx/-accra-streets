@@ -24,6 +24,11 @@ Currency and inventory rewards use unique idempotency references. Server validat
 - `AAccraWorldInteractableActor` is a reusable static-mesh prop base with editable prompt, range and line-of-sight rules plus an `OnInteracted` delegate. Create Blueprint children for shop counters, doors, vehicle entry points, mission objects and pickups.
 - Keyboard interaction is E; controller interaction is the top face button. A mobile touch action still needs to be added to the eventual on-screen HUD.
 
+## Dynamic weather
+- `UAccraWeatherDirectorComponent` is attached to the GameState and selects server-side weather states by weight and duration. It updates the replicated world clock with Clear, CoastalMist, DustHaze, Rain and Thunderstorm states.
+- `Database/weather_profiles.json` records intended sky, visibility, surface-wetness, wind, ambience and NPC tags. Current C++ consumes the state IDs and duration/weight defaults; it does not automatically load the JSON visual/audio fields.
+- Bind `OnWorldWeatherChanged` in an environment Blueprint to sky materials, fog, rain Niagara, surface wetness, audio layers, traffic slowdown and NPC shelter behaviour. Those visual/audio responses still need authored assets and Blueprint wiring.
+
 ## NPC runtime foundations
 - `UAccraNpcRoutineComponent` evaluates deterministic daily routine windows on the authority and replicates activity, destination zone and animation state. Blueprint listeners must still drive navigation and Animation Blueprint transitions.
 - `AAccraStreetNpcCharacter` is a replicated NPC character base with an AIController, walking movement defaults, daily routine and street-awareness components. Configure a skeletal mesh, Animation Blueprint, NavMesh and a behaviour controller/Blueprint for actual crowd movement.
