@@ -146,7 +146,7 @@ direction=Vector((0,0,1.35))-Vector(cam.location); cam.rotation_euler=direction.
 scene=bpy.context.scene; scene.camera=cam; scene.render.engine='CYCLES'
 scene.cycles.samples=24
 scene.cycles.device='CPU'
-scene.cycles.use_denoising=True; scene.render.resolution_x=1280; scene.render.resolution_y=720
+scene.cycles.use_denoising=False; scene.render.resolution_x=1280; scene.render.resolution_y=720
 scene.render.image_settings.file_format='PNG'; scene.render.filepath=os.path.join(OUT,"Accra_Trotro_Preview.png")
 scene.view_settings.view_transform='AgX'; bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
@@ -226,7 +226,7 @@ if os.path.isfile(district_glb):
     gameplay_scene.render.engine = "CYCLES"
     gameplay_scene.cycles.samples = 24
     gameplay_scene.cycles.device = "CPU"
-    gameplay_scene.cycles.use_denoising = True
+    gameplay_scene.cycles.use_denoising = False
     gameplay_scene.render.resolution_x = 1600
     gameplay_scene.render.resolution_y = 900
     gameplay_scene.render.resolution_percentage = 100
