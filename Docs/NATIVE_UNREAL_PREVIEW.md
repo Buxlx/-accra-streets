@@ -14,7 +14,8 @@ The script creates and saves the actual `.umap` inside the Unreal project. The n
 
 ## Included in this native preview
 
-- Third-person C++ player pawn with a visible placeholder body, spring-arm camera, sprint stamina and movement.
+- Third-person C++ player pawn with four imported high-detail skeletal avatar presets (Streetwear, Campus, Workshop and Football), spring-arm camera, sprint stamina and movement.
+- Press 1–4 to switch the four native skeletal player presets.
 - A wide coastal street, sidewalks, road markings, storefront blocks and readable shop signs.
 - Palm trees, parked vehicle blockouts, street poles and warm point lighting.
 - Directional sunlight, skylight and coastal height fog.
