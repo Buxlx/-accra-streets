@@ -196,6 +196,8 @@ jobs:
           if(flockAfter.length !== 18 || flockAfter.every((f,i)=>Math.hypot(f.x-flockBefore[i].x,f.y-flockBefore[i].y,f.z-flockBefore[i].z)<0.015)) throw new Error('Adze firefly flock is not exhibiting live coordinated motion');
           if(flockAfter.some(f=>!Number.isFinite(f.v)||f.v>1.36)) throw new Error('Adze flock velocity became unstable');
           console.log('PASS: 18-firefly boids flock cohesion, motion and velocity bounds verified');
+          await page.keyboard.press('n');
+          await page.waitForTimeout(450);
           const mmoatia = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
           await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), mmoatia);
           const hpBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
@@ -219,6 +221,19 @@ jobs:
           console.log('PASS: nearby NPCs retain a witness memory of the folklore attack');
           console.log('PASS: nearby street pedestrians panic and run away from a folklore territory alarm');
           console.log('PASS: defeating a Mmoatia triggers a timed territorial alarm and nearby kin pursue the player');
+          const bindTarget = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive&&c.visible));
+          if(!bindTarget) throw new Error('No second visible Mmoatia available for binding test');
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), bindTarget);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(160);
+          await page.keyboard.press('g');
+          await page.waitForTimeout(180);
+          const bound = await page.evaluate(() => window.__ACCRA_DEBUG__.conqueredState());
+          if(bound.length!==1||bound[0].kind!=='Mmoatia'||bound[0].alive||!bound[0].visible) throw new Error('Weakened Mmoatia could not be bound as a visible companion: '+JSON.stringify(bound));
+          await page.waitForTimeout(800);
+          const boundFollow = await page.evaluate(() => ({ally:window.__ACCRA_DEBUG__.conqueredState()[0],player:window.__ACCRA_DEBUG__.physicsState()}));
+          if(Math.hypot(boundFollow.ally.x-boundFollow.player.x,boundFollow.ally.z-boundFollow.player.z)>8) throw new Error('Conquered Mmoatia did not follow the player: '+JSON.stringify(boundFollow));
+          console.log('PASS: weakened Mmoatia can be conquered, becomes a persistent visible follower and joins companion AI');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
