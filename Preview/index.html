@@ -407,6 +407,9 @@ function updateStreetInteractionHud(){
  else if(npcIndex>=0){title='Someone has a request';copy='A local resident may need a hand.';}
  else if(nearStop){title='Trotro stop';copy='Routes connect the market, coast and residential blocks.';prompt='E  ·  Check the stop';}
  if(coastalCacheQuest.status==='active'){title='Coastal supply recovery';copy='Find the hidden supply cache at the far end of the market lane.';prompt='Green beacon · Recover the cache';}
+ const nearShrineEntrance=Math.hypot(player.position.x-65.45,player.position.z-30)<3.2,nearShrineAltar=inCoastalShrine&&Math.hypot(player.position.x-69,player.position.z-38)<3.2;
+ if(nearShrineEntrance){title=coastalCacheQuest.claimed?'Hidden coastal shrine':'Sealed coastal arch';copy=coastalCacheQuest.claimed?'A forgotten grotto lies beyond the stone arch.':'The stone arch is sealed. The fisher may know its secret.';prompt=coastalCacheQuest.claimed?'E · Enter the hidden grotto':'Recover the fisher’s coastal cache';}
+ if(nearShrineAltar){title='Ancient coastal altar';copy=neighbourhoodSocial.coastalShrineBlessing?'The spirit ward is bound to you.':'An old coastal presence waits at the altar.';prompt=neighbourhoodSocial.coastalShrineBlessing?'Ward active · +15 health · 20% resistance':'E · Receive the coastal ward';}
  const value=[title,copy,prompt,neighbourhoodSocial.reputation].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
  document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
 }
