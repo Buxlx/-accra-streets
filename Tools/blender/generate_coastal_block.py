@@ -262,8 +262,10 @@ direction=Vector((0,-4.0,5.0))-Vector(camera.location)
 camera.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
 camera_data.lens=42
 scene=bpy.context.scene; scene.camera=camera
-scene.render.engine='BLENDER_EEVEE'
-scene.eevee.taa_render_samples=48
+scene.render.engine='CYCLES'
+scene.cycles.samples=32
+scene.cycles.device='CPU'
+scene.cycles.use_denoising=True
 scene.render.resolution_x=1920; scene.render.resolution_y=1080
 scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
