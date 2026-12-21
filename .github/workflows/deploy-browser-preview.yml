@@ -31,6 +31,8 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: Preview
+      - name: Wait for Pages artifact metadata
+        run: sleep 8
       - name: Publish game
         id: deployment
         uses: actions/deploy-pages@v4
