@@ -6,6 +6,7 @@
 
 class UAccraWorldEventDirectorComponent;
 class UAccraWorldClockComponent;
+class UAccraWeatherDirectorComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsGameState : public AGameStateBase
@@ -20,4 +21,7 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Accra Streets|World")
     TObjectPtr<UAccraWorldClockComponent> WorldClock;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Accra Streets|World")
+    TObjectPtr<UAccraWeatherDirectorComponent> WeatherDirector;
 };
