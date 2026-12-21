@@ -18,6 +18,7 @@ class ACCRASTREETS_API AAccraStreetNpcCharacter : public ACharacter, public IAcc
 
 public:
     AAccraStreetNpcCharacter();
+    virtual void Tick(float DeltaSeconds) override;
 
     virtual void Interact_Implementation(AActor* InteractingActor) override;
     virtual FText GetInteractionPrompt_Implementation() const override;
