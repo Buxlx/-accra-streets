@@ -15,7 +15,8 @@ Open `http://localhost:8000/Preview/` in a WebGL-capable browser. Click **Enter*
 ## What is playable in the preview
 
 - Third-person character movement, jumping, sprinting, camera collision and avatar customisation.
-- A procedural Accra-inspired street block with traffic, trotro interactions, pedestrians and day/night lighting.
+- A procedural Accra-inspired street block with traffic, trotro interactions, pedestrians, day/night lighting and tropical rain.
+- A live local radar showing pedestrians, traffic, conquered allies and nearby folklore threats.
 - NPC conversations with clickable choices, persistent memories, trust and neighbourhood reputation.
 - Courier delivery, coastal supply recovery, a hidden coastal shrine and a multi-creature night-watch contract.
 - Night-time folklore encounters featuring Mmoatia, Adze and Sasabonsam.
@@ -33,6 +34,7 @@ Open `http://localhost:8000/Preview/` in a WebGL-capable browser. Click **Enter*
 | Space | Jump |
 | Shift | Sprint |
 | N | Toggle night/day |
+| R | Toggle tropical rain |
 | E | Interact, talk, deliver, collect essence |
 | F | Strike a nearby folklore creature |
 | G | Bind a weakened creature |
