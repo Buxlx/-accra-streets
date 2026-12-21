@@ -280,7 +280,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
  if(activeAraIsCustom&&activeAraCharacter&&activeAraCharacter!==character)activeAraCharacter.dispose?.();
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  for(const child of playerFallbackChildren)child.visible=false;
- activeAraCharacter=character;activeAraIsCustom=index===4;setAvatarShowcase(character.scene,[]);heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=Math.PI;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
+ activeAraCharacter=character;activeAraIsCustom=index===4;setAvatarShowcase(character.scene,['idle','walk','run'].map(name=>character.clip?.(name)).filter(Boolean));heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=Math.PI;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
  playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={};activePlayerAction=null;activePlayerAnim='';
  playerRigBones={};let skinnedMeshes=0,vertexCount=0,materialCount=0;
  heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){skinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;}
