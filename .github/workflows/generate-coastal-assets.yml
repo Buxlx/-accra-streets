@@ -27,13 +27,14 @@ jobs:
         run: |
           blender --background --python-exit-code 1 --python Tools/blender/generate_coastal_block.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
 
       - name: Validate generated files
         run: |
           python3 - <<'PY'
           import os, struct
           root = "Exports"
-          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png"]
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png"]
           for name in files:
               path = os.path.join(root, name)
               if not os.path.isfile(path):
@@ -61,5 +62,8 @@ jobs:
             Exports/Accra_Trotro_Hero.glb
             Exports/Accra_Trotro_Hero.fbx
             Exports/Accra_Trotro_Preview.png
+            Exports/Accra_Street_Dressing.glb
+            Exports/Accra_Street_Dressing.fbx
+            Exports/Accra_Street_Dressing_Preview.png
           if-no-files-found: error
           retention-days: 14
