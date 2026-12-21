@@ -14,6 +14,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -111,6 +112,17 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
     if (!HasAuthority()) return;
     DodgeCooldown = FMath::Max(0.0f, DodgeCooldown - DeltaSeconds);
     DodgeInvulnerability = FMath::Max(0.0f, DodgeInvulnerability - DeltaSeconds);
+    if (GetMesh() && GetMesh()->GetNumBones() > 0)
+    {
+        const float SpeedAlpha = FMath::Clamp(GetVelocity().Size2D() / FMath::Max(1.0f, SprintSpeed), 0.0f, 1.0f);
+        const float Gait = FMath::Sin(GetWorld()->GetTimeSeconds() * 9.0f) * SpeedAlpha * 34.0f;
+        GetMesh()->SetBoneRotationByName(TEXT("upperarm_L"), FRotator(0.0f, 0.0f, Gait), EBoneSpaces::ComponentSpace);
+        GetMesh()->SetBoneRotationByName(TEXT("upperarm_R"), FRotator(0.0f, 0.0f, -Gait), EBoneSpaces::ComponentSpace);
+        GetMesh()->SetBoneRotationByName(TEXT("thigh_L"), FRotator(0.0f, 0.0f, -Gait), EBoneSpaces::ComponentSpace);
+        GetMesh()->SetBoneRotationByName(TEXT("thigh_R"), FRotator(0.0f, 0.0f, Gait), EBoneSpaces::ComponentSpace);
+        GetMesh()->SetBoneRotationByName(TEXT("calf_L"), FRotator(0.0f, 0.0f, FMath::Max(0.0f, Gait) * 0.72f), EBoneSpaces::ComponentSpace);
+        GetMesh()->SetBoneRotationByName(TEXT("calf_R"), FRotator(0.0f, 0.0f, FMath::Max(0.0f, -Gait) * 0.72f), EBoneSpaces::ComponentSpace);
+    }
     if (GEngine)
     {
         const FString Quest = bHasCourierParcel ? TEXT("DELIVER PARCEL") : TEXT("FIND MARKET COURIER");
