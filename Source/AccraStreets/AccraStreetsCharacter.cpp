@@ -175,10 +175,10 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &AAccraStreetsCharacter::BindNearestSpirit);
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AAccraStreetsCharacter::DodgeSpiritAttack);
     PlayerInputComponent->BindKey(EKeys::N, IE_Pressed, this, &AAccraStreetsCharacter::ToggleDistrictLighting);
-    PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 0);
-    PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 1);
-    PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 2);
-    PlayerInputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AAccraStreetsCharacter::SetNativeAvatarPreset, 3);
+    PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &AAccraStreetsCharacter::SelectStreetwearAvatar);
+    PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAccraStreetsCharacter::SelectCampusAvatar);
+    PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAccraStreetsCharacter::SelectWorkshopAvatar);
+    PlayerInputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AAccraStreetsCharacter::SelectFootballAvatar);
 }
 
 void AAccraStreetsCharacter::MoveForward(float Value)
@@ -260,6 +260,11 @@ void AAccraStreetsCharacter::AwardFolkloreDefeat(int32 XP)
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.4f, FColor::Green, FString::Printf(TEXT("+%d XP · %d spirits conquered"), XP, DefeatedSpirits));
 }
 
+
+void AAccraStreetsCharacter::SelectStreetwearAvatar() { SetNativeAvatarPreset(0); }
+void AAccraStreetsCharacter::SelectCampusAvatar() { SetNativeAvatarPreset(1); }
+void AAccraStreetsCharacter::SelectWorkshopAvatar() { SetNativeAvatarPreset(2); }
+void AAccraStreetsCharacter::SelectFootballAvatar() { SetNativeAvatarPreset(3); }
 
 void AAccraStreetsCharacter::SetNativeAvatarPreset(int32 PresetIndex)
 {
