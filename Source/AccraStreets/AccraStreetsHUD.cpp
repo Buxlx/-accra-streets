@@ -56,16 +56,16 @@ void AAccraStreetsHUD::DrawHUD()
     if (bMobile)
     {
         const float PadWidth = FMath::Clamp(H * 0.23f, 180.0f, 280.0f);
-        const float PadHeight = FMath::Clamp(H * 0.075f, 50.0f, 84.0f);
+        const float PadHeight = FMath::Clamp(H * 0.05f, 40.0f, 62.0f);
         const float PadX = W - PadWidth - 24.0f * UI;
-        const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE"), TEXT("SPACE  JUMP"), TEXT("SHIFT  SPRINT") };
+        const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE"), TEXT("SPACE  JUMP"), TEXT("SHIFT  SPRINT"), TEXT("N  NIGHT"), TEXT("R  RAIN"), TEXT("V  CAMERA") };
         const FLinearColor PadFill(0.035f, 0.075f, 0.075f, 0.82f);
-        for (int32 Index = 0; Index < 6; ++Index)
+        for (int32 Index = 0; Index < 9; ++Index)
         {
-            const float PadY = H * (0.012f + Index * 0.088f);
+            const float PadY = H * (0.008f + Index * 0.058f);
             Canvas->DrawRect(PadFill, PadX, PadY, PadWidth, PadHeight);
             Canvas->DrawRect(FLinearColor(0.92f, 0.68f, 0.38f, 0.95f), PadX, PadY, 4.0f * UI, PadHeight);
-            DrawLabel(PadX + 16.0f * UI, PadY + PadHeight * 0.27f, Labels[Index], FLinearColor::White, 0.72f * UI);
+            DrawLabel(PadX + 16.0f * UI, PadY + PadHeight * 0.27f, Labels[Index], FLinearColor::White, 0.78f * UI);
         }
     }
     else
