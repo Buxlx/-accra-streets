@@ -372,7 +372,7 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
  if(playerUsesAraRuntime&&playerLegs){
   playerLegs.speed=actualSpeed;
   if(playerMixer)playerMixer.update(dt);
-  activeAraCharacter?.update(dt);
+  activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
   activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
  }else{
   if(desired!==activePlayerAnim){
