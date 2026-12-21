@@ -4,7 +4,7 @@
 
 1. Open the [asset-generation workflow](https://github.com/Buxlx/-accra-streets/actions/workflows/generate-coastal-assets.yml).
 2. Open a successful run and download the `accra-coastal-block` artifact.
-3. The ZIP contains the FBX, GLB and PNG files at its top level. Create an `Exports/` folder in the repository root and extract/copy the files into it. The importer expects:
+3. The ZIP contains the FBX, GLB and PNG files at its top level. The `Accra_Gameplay_Street_Preview.png` file is a Blender composition render that assembles the exported district and trotro meshes for a street-level review; it is not captured from Unreal gameplay. Create an `Exports/` folder in the repository root and extract/copy the files into it. The importer expects:
    - `Exports/Accra_Coastal_Block.fbx`
    - `Exports/Accra_Trotro_Hero.fbx`
    - `Exports/Accra_Street_Dressing.fbx`
