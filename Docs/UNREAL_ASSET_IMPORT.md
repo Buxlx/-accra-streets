@@ -19,7 +19,7 @@
 
 ## Save system foundation
 
-The C++ `UAccraPlayerSaveGame` data model and `UAccraSaveGameLibrary` Blueprint function library are in `Source/AccraStreets/`. The player character also has server-authoritative sprint stamina/crouch state, and the replicated GameState owns the world-event director. Avatar mesh/material/accessory variation is provided by `UAccraAvatarVariationComponent`. `AAccraStreetNpcCharacter` hosts routine and awareness components; configure its AI/nav/mesh/animation assets in Unreal.
+The C++ `UAccraPlayerSaveGame` data model and `UAccraSaveGameLibrary` Blueprint function library are in `Source/AccraStreets/`. The player character also has server-authoritative sprint stamina/crouch state. The replicated GameState owns the world-event director and world clock; bind clock delegates to environment lighting, weather, NPC schedules and surprise eligibility. Avatar mesh/material/accessory variation is provided by `UAccraAvatarVariationComponent`. `AAccraStreetNpcCharacter` hosts routine and awareness components; configure its AI/nav/mesh/animation assets in Unreal.
 
 - Call `LoadOrCreatePlayerSave` with a stable slot name when a profile is opened.
 - Update profile, avatar, inventory, mission, discovery, relationship and vehicle fields from trusted gameplay code.
