@@ -142,6 +142,20 @@ jobs:
           const hiddenFolklore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
           if(hiddenFolklore.visible !== 0 || hiddenFolklore.adzeLights !== 0) throw new Error('Folklore encounters did not recede at daylight: '+JSON.stringify(hiddenFolklore));
           console.log('PASS: Mmoatia, Sasabonsam and Adze nocturnal encounters verified');
+          const mmoatia = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive));
+          await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x+1,z), mmoatia);
+          const hpBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(120);
+          const hpAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState().types.find(c=>c.kind==='Mmoatia'&&c.alive).hp);
+          if(hpAfter >= hpBefore) throw new Error('F attack did not damage the Mmoatia: '+JSON.stringify({hpBefore,hpAfter}));
+          await page.waitForTimeout(520);
+          await page.keyboard.press('f');
+          await page.waitForTimeout(180);
+          const defeated = await page.evaluate(() => window.__ACCRA_DEBUG__.folkloreState());
+          if(defeated.types.find(c=>c.kind==='Mmoatia'&&c.x < -40)?.alive === false && defeated.loot < 1) throw new Error('Defeated creature did not drop essence');
+          if(defeated.player.defeated < 1 || defeated.player.xp < 1) throw new Error('Creature defeat did not award progression');
+          console.log('PASS: player melee attacks, creature defeat, XP and essence drop verified');
 
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
