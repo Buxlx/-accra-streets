@@ -259,6 +259,9 @@ async function spawnCrowd(){
   pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone});
  }
  crowdSpawned=true;
+ let crowdSkinnedMeshes=0;for(const pedestrian of pedestrians)pedestrian.mesh?.traverse(o=>{if(o.isSkinnedMesh)crowdSkinnedMeshes++;});
+ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdCache.filter(Boolean).length,crowdSkinnedMeshes});
 }
 async function selectAvatar(index){
  selectedAvatarPreset=index;
