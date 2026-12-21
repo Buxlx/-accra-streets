@@ -51,12 +51,12 @@ void AAccraStreetsHUD::DrawHUD()
     {
         const float PadX = W - 132.0f;
         const float PadWidth = 112.0f;
-        const float PadHeight = FMath::Max(48.0f, H * 0.105f);
-        const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE") };
+        const float PadHeight = FMath::Max(38.0f, H * 0.075f);
+        const TCHAR* Labels[] = { TEXT("E  INTERACT"), TEXT("F  STRIKE"), TEXT("G  BIND"), TEXT("Q  DODGE"), TEXT("SPACE  JUMP"), TEXT("SHIFT  SPRINT") };
         const FLinearColor PadFill(0.035f, 0.075f, 0.075f, 0.78f);
-        for (int32 Index = 0; Index < 4; ++Index)
+        for (int32 Index = 0; Index < 6; ++Index)
         {
-            const float PadY = H * (0.015f + Index * 0.135f);
+            const float PadY = H * (0.012f + Index * 0.088f);
             Canvas->DrawRect(PadFill, PadX, PadY, PadWidth, PadHeight);
             Canvas->DrawRect(FLinearColor(0.92f, 0.68f, 0.38f, 0.95f), PadX, PadY, 3.0f, PadHeight);
             DrawLabel(PadX + 12.0f, PadY + PadHeight * 0.32f, Labels[Index], FLinearColor::White, 0.72f);
