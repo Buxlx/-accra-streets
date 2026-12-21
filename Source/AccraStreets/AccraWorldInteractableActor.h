@@ -6,6 +6,7 @@
 #include "AccraWorldInteractableActor.generated.h"
 
 class UStaticMeshComponent;
+class AAccraWorldInteractableActor;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
     FAccraWorldActorInteracted, AActor*, InteractingActor, AAccraWorldInteractableActor*, TargetActor);
