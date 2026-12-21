@@ -30,6 +30,17 @@ if not exist "%PROJECT_ROOT%\AccraStreets.uproject" (
 )
 
 pushd "%PROJECT_ROOT%"
+echo [Accra Streets] Checking the Unreal 5.8 Android SDK, NDK and JDK with Turnkey...
+call "%UAT%" Turnkey -command=VerifySdk -platform=Android -utf8output
+if errorlevel 1 (
+  echo [Accra Streets] Android toolchain verification failed.
+  echo Open Unreal Engine 5.8, then Platforms ^> Android ^> SDK and install the engine-supported SDK, NDK and JDK.
+  echo Re-run this script after Turnkey reports the Android SDK as valid.
+  popd
+  pause
+  exit /b 1
+)
+
 echo [Accra Streets] Building UE 5.8 editor target before generating the Android map...
 call "%BUILD%" AccraStreetsEditor Win64 Development "%PROJECT_ROOT%\AccraStreets.uproject" -WaitMutex
 if errorlevel 1 (
