@@ -406,7 +406,7 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
  const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
  const forced=forcedPlayerMotion||null;
  const desired=forced||(movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');
- let actualSpeed=dt>0?move.length()/dt:0;if(forced==='Walk')actualSpeed=2.25;if(forced==='Run')actualSpeed=5.6;
+ let actualSpeed=dt>0?move.length()/dt:0;if(forced==='Idle')actualSpeed=0;else if(forced==='Walk')actualSpeed=2.25;else if(forced==='Run')actualSpeed=5.6;
  playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
  if(playerUsesAraRuntime&&playerLegs){
   playerLegs.speed=actualSpeed;
