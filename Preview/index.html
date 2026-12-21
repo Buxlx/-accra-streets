@@ -43,6 +43,50 @@ function ground(){box(0,-.25,0,150,.5,120,mat(0x9b896b),false);box(0,.015,0,150,
 ground();
 // mixed-use shopfronts, with varied heights and layered facade details
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;box(x,h/2,z,w,h,d,plaster[i%plaster.length]);box(x,h+.18,z,w+.2,.35,d+.2,mat(0x665d50));box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
+// Facade dressing pass: balconies, security grilles, shop signs, AC condensers and rain staining.
+const signBoards=[mat(0x263d3b),mat(0x6a3527),mat(0x304d62),mat(0x76502c)];
+const signInk=[mat(0xe6c58b),mat(0xf0dfbd),mat(0xd9b66f)];
+const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2,front=-23-(i%2)*1.5+d/2;
+ // deep-set shop sign and individual lettering-like raised bars
+ box(x,3.05,front+.22,w*.76,.72,.18,signBoards[i%signBoards.length]);
+ for(let k=0;k<3+(i%3);k++)box(x-w*.28+k*w*.18,3.06,front+.34,.48,.055,.025,signInk[(i+k)%signInk.length],false);
+ // window security bars, sill ledges and projecting concrete shades
+ for(let floor=0;floor<Math.floor(h/3.1);floor++)for(let side=0;side<2;side++){
+  const wx=x+(side-.5)*w*.48,wy=4.2+floor*2.65;
+  box(wx,wy-.72,front+.34,1.58,.09,.35,cream);
+  for(let b=-2;b<=2;b++)box(wx+b*.25,wy,front+.32,.035,1.24,.06,rust,false);
+  box(wx,wy+.7,front+.25,1.62,.12,.42,concrete);
+  // balcony platform and rail with corner posts
+  if((i+floor)%3!==0){
+   box(wx,wy-1.02,front+.78,1.95,.12,1.05,concrete);
+   box(wx,wy-.52,front+1.26,1.95,.07,.07,metal,false);
+   for(let q=-4;q<=4;q++)box(wx+q*.22,wy-.78,front+1.26,.045,.48,.045,metal,false);
+   for(const q of [-.94,.94])box(wx+q,wy-.78,front+.82,.075,.5,.075,rust,false);
+  }
+  // wall-mounted AC condenser and pipework
+  if((i+side+floor)%4===0){
+   box(wx+.95,wy-.15,front+.22,.62,.5,.32,white);
+   cyl(wx+.95,wy-.15,front+.395,.16,.16,.025,metal,16).rotation.x=Math.PI/2;
+   box(wx+1.25,wy-.52,front+.2,.035,.75,.035,rust,false);
+  }
+ }
+ // rain streaks and patched plaster under parapet
+ for(let streak=0;streak<5;streak++){
+  const sx=x-w*.42+streak*w*.2;
+  box(sx,h*.56,front+.09,.035,1.1+(streak%3)*.35,.025,mat(0x756958),false);
+ }
+ box(x,h+.55,-23-(i%2)*1.5,w+.35,.18,d+.35,concrete);
+}
+// street-level detail: shutters, door lintels, drain downpipes and varied awning ribs
+for(let i=0;i<13;i++){
+ const x=-58+i*9.5,d=10+(i%3)*2,front=-23-(i%2)*1.5+d/2;
+ box(x,1.62,front+.32,2.35,2.55,.16,metal);
+ for(let slat=0;slat<11;slat++)box(x,0.55+slat*.2,front+.42,2.18,.035,.035,cream,false);
+ for(let rib=-3;rib<=3;rib++)box(x+rib*.55,3.34,front+.48,.035,.48,.035,rust,false);
+ if(i%3===1){box(x+3.25,2.4,front+.22,.45,1.1,.45,white);box(x+3.25,1.85,front+.22,.55,.12,.55,rust)}
+}
 // rooftop water tanks and antennas
 for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
 // roadside kiosk + market stalls
