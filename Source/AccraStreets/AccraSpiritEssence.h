@@ -3,6 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "AccraSpiritEssence.generated.h"
 class USphereComponent;
+class UPrimitiveComponent;
 class UStaticMeshComponent;
 class UPointLightComponent;
 UCLASS()
