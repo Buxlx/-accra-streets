@@ -127,7 +127,7 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
     DodgeInvulnerability = FMath::Max(0.0f, DodgeInvulnerability - DeltaSeconds);
     if (GEngine)
     {
-        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  XP %d  |  ESSENCE %d  |  ALLIES %d"), CurrentHealth, CurrentStamina, FolkloreXP, SpiritEssence, BoundSpirits.Num());
+        const FString Hud = FString::Printf(TEXT("HEALTH %.0f  |  STAMINA %.0f  |  ₵%d  |  XP %d  |  ESSENCE %d  |  ALLIES %d"), CurrentHealth, CurrentStamina, NativeCash, FolkloreXP, SpiritEssence, BoundSpirits.Num());
         GEngine->AddOnScreenDebugMessage(-710, 0.0f, FColor::White, Hud);
     }
 
@@ -285,6 +285,23 @@ void AAccraStreetsCharacter::SetNativeAvatarPreset(int32 PresetIndex)
 void AAccraStreetsCharacter::ToggleDistrictLighting()
 {
     for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleDayNight(); break; }
+}
+
+void AAccraStreetsCharacter::AcceptCourierParcel()
+{
+    if (bHasCourierParcel) { if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("You already carry the parcel. Find the trotro stop.")); return; }
+    bHasCourierParcel = true;
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, TEXT("COURIER JOB ACCEPTED · Deliver the parcel to the trotro stop for ₵20 + 60 XP."));
+}
+
+void AAccraStreetsCharacter::DeliverCourierParcel()
+{
+    if (!bHasCourierParcel) { if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Silver, TEXT("No parcel to deliver. Find the market courier first.")); return; }
+    bHasCourierParcel = false;
+    NativeCash += 20;
+    FolkloreXP += 60;
+    CurrentStamina = FMath::Min(MaxStamina, CurrentStamina + 25.0f);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, TEXT("PARCEL DELIVERED · +₵20 · +60 XP · +25 stamina"));
 }
 
 void AAccraStreetsCharacter::CollectSpiritEssence()
