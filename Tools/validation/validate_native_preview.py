@@ -81,6 +81,7 @@ for action in ("TryInteract()", "AttackNearestSpirit()", "BindNearestSpirit()", 
     assert action in touch_release, f"Missing mobile touch action: {action}"
 for label in ("E  INTERACT", "F  STRIKE", "G  BIND", "Q  DODGE", "SPACE  JUMP", "SHIFT  SPRINT", "N  NIGHT", "R  RAIN", "V  CAMERA"):
     assert label in hud_cpp, f"Missing Android HUD action pad: {label}"
+assert "Turnkey -command=VerifySdk -platform=Android" in android_launcher, "Android packaging launcher must preflight the Android toolchain"
 assert "BuildCookRun" in android_launcher and "-platform=Android" in android_launcher and "-archivedirectory=" in android_launcher, "Android packaging launcher is incomplete"
 assert "Galaxy A42" in docs and "Android native preview" in docs and "Nine native HUD pads" in docs, "Android device setup documentation is missing"
 
