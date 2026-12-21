@@ -49,6 +49,9 @@ function setAvatarShowcase(source,clips=[]){
  const scale=2.08/Math.max(size.y,.1);showcaseModel.scale.setScalar(scale);
  showcaseModel.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  showcaseModel.rotation.y=-.28;showcaseScene.add(showcaseModel);
+ let skinnedMeshes=0,vertices=0;showcaseModel.traverse(o=>{if(o.isSkinnedMesh){skinnedMeshes++;if(o.geometry?.attributes?.position)vertices+=o.geometry.attributes.position.count;}});
+ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+ Object.assign(window.__ACCRA_DEBUG__,{showcaseReady:skinnedMeshes>0,showcaseSkinnedMeshes:skinnedMeshes,showcaseVertexCount:vertices});
  const idle=clips.find(c=>c.name.toLowerCase().includes('idle'));
  if(idle){showcaseMixer=new THREE.AnimationMixer(showcaseModel);showcaseMixer.clipAction(idle).play();}
 }
