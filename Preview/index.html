@@ -190,7 +190,7 @@ characterLoader.load('./assets/Accra_Vendor_Amani.glb',gltf=>{
  hero.position.set(-4,0,3);hero.scale.setScalar(1.0);hero.rotation.y=Math.PI;
  scene.add(hero);player.visible=false;player.add(hero);hero.position.set(0,0,0);
  playerRigBones={};hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone});
- playerAvatarReady=true;window.__ACCRA_DEBUG__.playerAvatarReady=true;
+ playerAvatarReady=true;if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;}
  for(let i=0;i<9;i++){const model=cloneSkinned(source);
  // Re-materialise each clone so NPC clothing and skin variants never mutate the shared source.
  const skinVariants=[0x754b37,0x9b674b,0x593c30,0xb47d5d,0x8c5941,0x694331];
@@ -262,7 +262,7 @@ for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
 for(let i=0;i<7;i++)addCollider(-48+i*4.2,11.5,.72,.62,'prop');
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 function blockedAt(x,z){const r=.38;return colliders.some(c=>Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)}
-window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,player,playerAvatarReady:false,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  const nx=player.position.x+dx,nz=player.position.z+dz;
  if(!blockedAt(nx,player.position.z))player.position.x=nx;
