@@ -74,6 +74,8 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     PreviewHead = MakePart(TEXT("PreviewHead"), Sphere.Succeeded() ? Sphere.Object : nullptr, FVector(0.0f, 0.0f, 78.0f), FVector(0.34f, 0.34f, 0.36f), FLinearColor(0.36f, 0.22f, 0.15f));
     PreviewLeftArm = MakePart(TEXT("PreviewLeftArm"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, -39.0f, 0.0f), FVector(0.16f, 0.16f, 0.66f), FLinearColor(0.36f, 0.22f, 0.15f));
     PreviewRightArm = MakePart(TEXT("PreviewRightArm"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, 39.0f, 0.0f), FVector(0.16f, 0.16f, 0.66f), FLinearColor(0.36f, 0.22f, 0.15f));
+    PreviewLeftArm->SetRelativeRotation(FRotator(0.0f, 0.0f, 90.0f));
+    PreviewRightArm->SetRelativeRotation(FRotator(0.0f, 0.0f, 90.0f));
     PreviewLeftLeg = MakePart(TEXT("PreviewLeftLeg"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, -18.0f, -62.0f), FVector(0.19f, 0.19f, 0.62f), FLinearColor(0.08f, 0.09f, 0.11f));
     PreviewRightLeg = MakePart(TEXT("PreviewRightLeg"), Cylinder.Succeeded() ? Cylinder.Object : nullptr, FVector(0.0f, 18.0f, -62.0f), FVector(0.19f, 0.19f, 0.62f), FLinearColor(0.08f, 0.09f, 0.11f));
 }
