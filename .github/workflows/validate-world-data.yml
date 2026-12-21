@@ -6,6 +6,7 @@ on:
     paths:
       - "Database/**"
       - "Source/**"
+      - "Tools/unreal/**"
       - "Config/**"
       - "AccraStreets.uproject"
       - "Tools/validation/**"
