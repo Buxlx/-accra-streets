@@ -387,7 +387,7 @@ for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
 for(let i=0;i<7;i++)addCollider(-48+i*4.2,11.5,.72,.62,'prop');
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 function blockedAt(x,z){const r=.38;return colliders.some(c=>Math.abs(x-c.x)<c.hx+r&&Math.abs(z-c.z)<c.hz+r)}
-window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,...(smokeTestMode?{setMotion:(name)=>{forcedPlayerMotion=name;playerGaitTime=0}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
+window.__ACCRA_DEBUG__={colliders,interactables,blockedAt,...(smokeTestMode?{setMotion:(name)=>{window.__ACCRA_DEBUG__.forcedMotion=name;playerGaitTime=0}}:{}),player,playerAvatarReady,playerBoneCount:playerRigBones?Object.keys(playerRigBones).length:0,playerAnimationClips,activePlayerAnim,playerUpperArmQuatX:0,moveLength:0,keyW:false,rigDriverReady:true,selectedAvatarPreset,doorCount:colliders.filter(c=>c.kind==='door').length,furnitureCount:colliders.filter(c=>c.kind==='furniture').length};
 function resolvePlayerMotion(dx,dz){
  const nx=player.position.x+dx,nz=player.position.z+dz;
  if(!blockedAt(nx,player.position.z))player.position.x=nx;
@@ -403,7 +403,7 @@ if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true
 if(goatActive){goat.position.x+=Math.sin(clock.elapsedTime*1.8)*dt*2.1;goat.position.z=13+Math.sin(clock.elapsedTime*.9)*2.2;goat.rotation.y=Math.sin(clock.elapsedTime*1.8)*.35;goatTimer-=dt;if(goatTimer<=0){goat.visible=false;goatActive=false;goatEventAt=clock.elapsedTime+42+Math.random()*35}}
 if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){let y=a.array[i*3+1]-dt*22;if(y<0)y=25+Math.random()*5;a.array[i*3+1]=y;a.array[i*3]+=.5*dt}a.needsUpdate=true}forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));move.set(0,0,0);if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?5.6:2.25)*dt);resolvePlayerMotion(move.x,move.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-70,70);player.position.z=THREE.MathUtils.clamp(player.position.z,-45,35);if(keys.Space&&onGround){vy=7.5;onGround=false}vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;onGround=true}if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
  const movingInput=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
- const forced=forcedPlayerMotion||null;
+ const forced=window.__ACCRA_DEBUG__?.forcedMotion||null;
  const desired=forced||(movingInput?((keys.ShiftLeft||keys.ShiftRight)?'Run':'Walk'):'Idle');
  let actualSpeed=dt>0?move.length()/dt:0;if(forced==='Idle')actualSpeed=0;else if(forced==='Walk')actualSpeed=2.25;else if(forced==='Run')actualSpeed=5.6;
  playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
@@ -427,7 +427,7 @@ if(raining){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i+
    for(const n of ['calf_L','calf_R'])if(playerRigBones[n])playerRigBones[n].rotation.x=Math.max(0,gait*(n.endsWith('L')?-1:1))*.7;
   }
  }
- if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||forcedPlayerMotion==='Walk');window.__ACCRA_DEBUG__.testRun=forcedPlayerMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
+ if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third;
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
  const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
