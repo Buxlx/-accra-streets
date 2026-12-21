@@ -175,6 +175,7 @@ void AAccraStreetsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindKey(EKeys::G, IE_Pressed, this, &AAccraStreetsCharacter::BindNearestSpirit);
     PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AAccraStreetsCharacter::DodgeSpiritAttack);
     PlayerInputComponent->BindKey(EKeys::N, IE_Pressed, this, &AAccraStreetsCharacter::ToggleDistrictLighting);
+    PlayerInputComponent->BindKey(EKeys::R, IE_Pressed, this, &AAccraStreetsCharacter::ToggleDistrictRain);
     PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &AAccraStreetsCharacter::SelectStreetwearAvatar);
     PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAccraStreetsCharacter::SelectCampusAvatar);
     PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAccraStreetsCharacter::SelectWorkshopAvatar);
@@ -290,6 +291,11 @@ void AAccraStreetsCharacter::SetNativeAvatarPreset(int32 PresetIndex)
     static const TCHAR* Names[] = { TEXT("Streetwear"), TEXT("Campus"), TEXT("Workshop"), TEXT("Football") };
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("AVATAR · %s"), Names[PresetIndex]));
 }
+void AAccraStreetsCharacter::ToggleDistrictRain()
+{
+    for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleRain(); break; }
+}
+
 void AAccraStreetsCharacter::ToggleDistrictLighting()
 {
     for (TActorIterator<AAccraStreetsPreviewWorld> It(GetWorld()); It; ++It) { It->ToggleDayNight(); break; }
