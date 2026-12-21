@@ -1,11 +1,16 @@
 @echo off
 setlocal
 set "PROJECT_ROOT=%~dp0..\.."
-set "UE_ROOT=C:\Program Files\Epic Games\UE_5.6"
+
+rem Default to the project's required Unreal Engine 5.8 installation.
+rem Override ACCRA_UE_ROOT if Unreal is installed in a custom location.
+if not defined ACCRA_UE_ROOT set "ACCRA_UE_ROOT=C:\Program Files\Epic Games\UE_5.8"
+set "UE_ROOT=%ACCRA_UE_ROOT%"
+
 if not exist "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" (
-  echo Unreal Engine 5.6 was not found at:
+  echo Unreal Engine 5.8 was not found at:
   echo %UE_ROOT%
-  echo Edit UE_ROOT in this script to match your installation.
+  echo Set ACCRA_UE_ROOT to your Unreal Engine 5.8 installation folder.
   exit /b 1
 )
 pushd "%PROJECT_ROOT%"
