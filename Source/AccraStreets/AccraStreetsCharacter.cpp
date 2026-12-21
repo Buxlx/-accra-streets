@@ -86,7 +86,7 @@ void AAccraStreetsCharacter::BeginPlay()
     Super::BeginPlay();
     CurrentStamina = MaxStamina;
     CurrentHealth = MaxHealth;
-    if (PreviewAvatarMeshes.IsValidIndex(0) && PreviewAvatarMeshes[0]) SetNativeAvatarPreset(0);
+    SetNativeAvatarPreset(0);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-711, 9.0f, FColor::Yellow, TEXT("WASD move · Mouse look · Shift sprint · Space jump · E talk/deliver · N night · F strike · G bind · Q dodge · 1–4 avatars"));
     auto TintPart = [this](UStaticMeshComponent* Part, const FLinearColor& Tint)
     {
