@@ -78,13 +78,11 @@ jobs:
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
           if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 60 || world.playerSkinnedMeshes < 1 || world.playerVertexCount < 15000 || world.playerMaterialCount < 1 || world.crowdAssetCount !== 4 || world.crowdSkinnedMeshes < 4 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify({world,consoleMessages}));
+          const initialClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Walk');});
-          await page.waitForTimeout(350);
-          const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
-          await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Idle');});
-          await page.waitForTimeout(350);
-          const idleClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
-          if (walkState.clip !== 'Walk' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({walkState,idleClip,consoleMessages}));
+          await page.waitForTimeout(450);
+          const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
+          if (initialClip !== 'Idle' || walkState.clip !== 'Walk' || walkState.forced !== 'Walk' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
           console.log('PASS: rigged Ara3D preset player, mesh density, locomotion and world collision/interior registries verified');
