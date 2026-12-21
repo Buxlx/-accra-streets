@@ -38,12 +38,12 @@ jobs:
           cp Exports/Accra_Vendor_Amani.glb Preview/assets/Accra_Vendor_Amani.glb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "$GITHUB_REF_NAME"
-          git switch -C generated-character HEAD
-          git rebase "origin/$GITHUB_REF_NAME"
           git add Preview/assets/Accra_Vendor_Amani.glb
           if ! git diff --cached --quiet; then
             git commit -m "Publish generated vendor character to browser preview"
+            git fetch origin "$GITHUB_REF_NAME"
+            git switch -C generated-character HEAD
+            git rebase "origin/$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
