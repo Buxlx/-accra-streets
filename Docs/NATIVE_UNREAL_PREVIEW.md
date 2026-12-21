@@ -68,7 +68,7 @@ The Unreal project now includes an Android ARM64 packaging target and touch inpu
 ### Native phone controls
 
 - Built-in Unreal virtual joysticks: left stick moves; right stick rotates the camera.
-- The four native HUD pads at the upper-right edge: **E** interact, **F** strike, **G** bind a weakened spirit, **Q** dodge.
+- Six native HUD pads at the upper-right edge: **E** interact, **F** strike, **G** bind a weakened spirit, **Q** dodge, **JUMP**, and **SPRINT**.
 - The action pads trigger on a short tap, so dragging the camera does not activate them.
 - Landscape orientation is selected for the game viewport.
 
