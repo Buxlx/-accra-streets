@@ -20,7 +20,7 @@ public:
     float GetStaminaFraction() const { return MaxStamina > 0.0f ? CurrentStamina / MaxStamina : 0.0f; }
 
     UFUNCTION(BlueprintPure, Category="Movement|Stamina")
-    bool IsSprinting() const { return bWantsToSprint && CurrentStamina > 0.0f && !GetCharacterMovement()->IsCrouching(); }
+    bool IsSprinting() const { return bWantsToSprint && CurrentStamina > 0.0f; }
 
 protected:
     virtual void BeginPlay() override;
