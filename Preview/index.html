@@ -244,15 +244,11 @@ async function getCrowdTemplate(index){
  if(!crowdLoadPromises[index])crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{crowdCache[index]=g;return g;});
  return crowdLoadPromises[index];
 }
-async function spawnCrowd(){
+function spawnCrowd(){
  if(crowdSpawned)return;
- if(!avatarCache.some(Boolean))return;
+ const available=avatarCache.map((g,i)=>g?i:-1).filter(i=>i>=0);if(!available.length)return;
  for(let i=0;i<9;i++){
-  const preset=i%crowdAssetPaths.length;
-  // Distant pedestrians use dedicated low-poly exports. Only the chosen player
-  // gets the HD hero download; other hero presets load on demand when selected.
-  const gltf=await getCrowdTemplate(preset).catch(()=>avatarCache[preset]||avatarCache.find(Boolean));
-  const model=cloneSkinned(gltf.scene);
+  const gltf=avatarCache[available[i%available.length]],model=cloneSkinned(gltf.scene);
   model.rotation.y=Math.PI;model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);
   const mixer=new THREE.AnimationMixer(model),walk=getClip(gltf,'walk');if(walk)mixer.clipAction(walk).play();
   fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].mixer=mixer;pedestrians[i].baseRotationY=Math.PI;
