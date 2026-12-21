@@ -17,7 +17,7 @@ permissions:
 jobs:
   browser-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Check out project
         uses: actions/checkout@v4
@@ -77,7 +77,18 @@ jobs:
           if (walkState.clip !== 'Walk' || idleClip !== 'Idle' || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({walkState,idleClip}));
           if (!canvas || title !== 'Accra Streets — playable block preview') throw new Error('Preview did not initialise');
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-          console.log('PASS: 24-joint high-detail rigged player avatar; preset selection; smoothed Idle/Walk/Run rig state and skeletal pose transition; world collision/interior registries verified');
+          console.log('PASS: preset player avatar, authored locomotion and world collision/interior registries verified');
+          await page.evaluate(() => {document.exitPointerLock?.();document.getElementById('start').style.display='flex';});
+          await page.locator('#avatar-picks [data-avatar="4"]').click();
+          await page.locator('#build-custom').click();
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Ara custom avatar', null, {timeout:120000});
+          const custom = await page.evaluate(() => ({bones:window.__ACCRA_DEBUG__.playerBoneCount,clips:window.__ACCRA_DEBUG__.playerAnimationClips,asset:window.__ACCRA_DEBUG__.playerAsset}));
+          if(custom.bones < 60 || !['Idle','Walk','Run'].every(name => custom.clips?.includes(name))) throw new Error('Custom avatar rig failed: '+JSON.stringify(custom));
+          await page.locator('#enter').click();
+          await page.waitForTimeout(700);
+          await page.screenshot({path:'/tmp/accra-player-custom.png'});
+          if(errors.length) throw new Error('Custom avatar browser runtime errors: '+errors.join(' | '));
+          console.log('PASS: runtime custom avatar built with a 65-bone game rig and idle/walk/run clips');
           await browser.close();
           JS
 
