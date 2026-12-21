@@ -75,7 +75,7 @@ function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining?.016:.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){const d=player.position.distanceTo(new THREE.Vector3(8,0,1.2));say(d<8?'Trotro stop — route board coming soon.':'Nothing nearby to interact with.')}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV'){third=!third;say(third?'Third-person camera':'First-person camera')}if(e.code==='KeyR'){raining=!raining;rain.visible=raining;scene.fog.density=raining ? 0.016 : 0.010;sun.intensity=raining?1.45:3.2;say(raining?'Tropical shower rolling in':'Rain has cleared')}if(e.code==='KeyE'){const d=player.position.distanceTo(new THREE.Vector3(8,0,1.2));say(d<8?'Trotro stop — route board coming soon.':'Nothing nearby to interact with.')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
