@@ -27,6 +27,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.0075);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
@@ -172,7 +173,7 @@ function makeHuman(skin,cloth,variant=0){
 }
 const fallbackPedestrians=[];
 for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i%clothMats.length],i);npc.position.set(-52+i*12,0,i%2?10.1:-10.2);scene.add(npc);fallbackPedestrians.push(npc);pedestrians.push({mesh:npc,phase:i*.9,baseZ:npc.position.z,dir:i%2?1:-1})}
-const characterLoader=new GLTFLoader();
+const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
