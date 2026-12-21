@@ -101,10 +101,10 @@ jobs:
           await page.locator('#custom-hair').selectOption('box_braids');
           await page.locator('#custom-top').selectOption('camp_shirt');
           await page.locator('#custom-bottom').selectOption('cargo_pants');
-          await page.locator('#custom-pattern').selectOption('tropical');
+          await page.locator('#custom-pattern').selectOption('kente');
           await page.locator('#custom-jacket').selectOption('denim_jacket');
           await page.locator('#custom-shoes').selectOption('combat_boots');
-          await page.locator('#custom-facial-hair').selectOption('short_beard');
+          await page.locator('#custom-facial-hair').selectOption('none');
           await page.locator('#custom-carry').selectOption('handbag');
           await page.locator('#custom-accessory').selectOption('shoulder_drape');
           await page.locator('#build-custom').click();
