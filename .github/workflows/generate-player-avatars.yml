@@ -95,9 +95,19 @@ jobs:
           git add Preview/assets/Accra_Player_*.glb Content/Characters/*.fbx
           if ! git diff --cached --quiet; then
             git commit -m "Add rigged Accra player avatar models"
-            git fetch origin "$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            # Other build/QA jobs may publish commits at the same time. Retry
+            # against the latest branch head instead of losing the generated models.
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                exit 0
+              fi
+              echo "Branch moved during avatar publish (attempt $attempt); retrying..."
+              sleep 2
+            done
+            echo "Could not publish avatar assets after five branch-head retries."
+            exit 1
           fi
 
       - name: Upload avatar build artifacts
