@@ -132,7 +132,7 @@ cd=bpy.data.cameras.new("CAM_Street_Props");cam=bpy.data.objects.new("CAM_Street
 cam.location=(12,-17,10);direction=Vector((1,0,1))-Vector(cam.location);cam.rotation_euler=direction.to_track_quat("-Z","Y").to_euler();cd.lens=48
 scene=bpy.context.scene;scene.camera=cam;scene.render.engine="CYCLES";scene.cycles.samples=16
 scene.cycles.device='CPU'
-scene.cycles.use_denoising=True
+scene.cycles.use_denoising=False
 scene.render.resolution_x=1440;scene.render.resolution_y=900;scene.render.image_settings.file_format="PNG"
 scene.render.filepath=os.path.join(OUT,"Accra_Street_Dressing_Preview.png");scene.view_settings.view_transform="AgX"
 bpy.ops.render.render(write_still=True)
