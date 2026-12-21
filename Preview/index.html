@@ -23,6 +23,7 @@
 <div id="hud"><div class="brand">ACCRA STREETS<span>COASTAL DISTRICT / BUILD 0.1</span></div><div id="help"><strong>WASD</strong> Move<br><strong>SHIFT</strong> Sprint · <strong>SPACE</strong> Jump<br><strong>V</strong> First / third person<br><strong>E</strong> Interact<br><strong>R</strong> Toggle rain</div><div id="cross"></div><div id="mission"><b>FREE ROAM</b>Explore the street. The city is a work in progress — this preview demonstrates movement, camera and a first environment block.</div><div id="toast"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0ae);scene.fog=new THREE.FogExp2(0x9ab0ae,.0075);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
@@ -54,44 +55,20 @@ const pedestrians=[];
 const skinMats=[mat(0x754b37),mat(0x9b674b),mat(0x593c30),mat(0xb47d5d),mat(0x8c5941)];
 const clothMats=[weathered(0x9b5942),weathered(0x476c61),weathered(0xd2ad67),weathered(0x53627b),weathered(0x8c4c57)];
 function makeHuman(skin,cloth,variant=0){
- const g=new THREE.Group(),shoe=mat(0x211e1c),hair=mat(variant%3===0?0x171411:0x29201b),trim=mat(variant%2?0xc28b4d:0x8c633f),swing=[];
- const add=(geo,material,pos,scale=null)=>{const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
- // Tailored torso, waist and layered shirt panels.
- add(new THREE.CapsuleGeometry(.235,.50,8,16),cloth,[0,1.08,0]);
- add(new THREE.SphereGeometry(.255,24,16),cloth,[0,1.39,0],[1.15,.72,.86]);
- add(new THREE.CylinderGeometry(.09,.105,.17,16),skin,[0,1.57,0]);
- // Face and jaw with high-resolution facial landmarks.
- add(new THREE.SphereGeometry(.19,32,24),skin,[0,1.78,0],[.94,1.12,.94]);
- add(new THREE.SphereGeometry(.145,24,16),skin,[0,1.68,.035],[1,.72,.9]);
- add(new THREE.SphereGeometry(.043,16,12),skin,[0,1.76,.174],[.8,1,1.25]);
- add(new THREE.SphereGeometry(.048,16,12),mat(0x4c2118),[0,1.66,.155],[1.2,.28,.55]);
- // Hair cap, textured curl clusters, ears, eyes and brows.
- add(new THREE.SphereGeometry(.197,24,16,0,Math.PI*2,0,Math.PI*.53),hair,[0,1.88,0]);
- for(let i=0;i<28;i++){const ang=i*2.399,rr=.16*Math.sqrt((i+.5)/28);add(new THREE.SphereGeometry(.023,8,6),hair,[Math.cos(ang)*rr,1.89+Math.sin(ang)*rr*.42,Math.sin(ang)*rr])}
- for(const side of [-1,1]){
-  add(new THREE.SphereGeometry(.045,12,8),skin,[side*.185,1.76,0]);
-  add(new THREE.SphereGeometry(.033,12,8),mat(0x24150f),[side*.075,1.80,.16],[1,.65,.5]);
-  add(new THREE.SphereGeometry(.014,10,8),mat(0xe7d5b7),[side*.075,1.805,.174]);
-  const brow=add(new THREE.CapsuleGeometry(.012,.065,3,8),hair,[side*.075,1.84,.155]);brow.rotation.z=side*.08;
-  // Shirt sleeves, arms, articulated hands and individual fingers.
-  const arm=add(new THREE.CapsuleGeometry(.067,.36,6,10),skin,[side*.30,1.14,0]);arm.rotation.z=side*-.10;swing.push({part:arm,phase:side*Math.PI});
-  add(new THREE.CylinderGeometry(.073,.067,.12,12),trim,[side*.30,1.32,0]);
-  add(new THREE.SphereGeometry(.064,12,10),skin,[side*.32,.91,.015]);
-  for(let f=0;f<4;f++){const finger=add(new THREE.CapsuleGeometry(.012,.075,3,6),skin,[side*(.285+f*.022),.835,.02]);finger.rotation.x=-.12}
-  add(new THREE.CapsuleGeometry(.014,.06,3,6),skin,[side*.255,.88,.055]);
-  // Natural trouser legs and footwear.
-  const leg=add(new THREE.CapsuleGeometry(.082,.39,6,10),mat(variant%2?0x252a2b:0x35312d),[side*.12,.39,0]);swing.push({part:leg,phase:side===-1?0:Math.PI});
-  add(new THREE.BoxGeometry(.15,.085,.27),shoe,[side*.12,.075,.045]);
-  add(new THREE.TorusGeometry(.09,.009,6,18),trim,[side*.12,.16,.015]);
- }
- // Collar, placket, buttons and chest pocket.
- const collarL=add(new THREE.ConeGeometry(.065,.11,4),trim,[-.055,1.52,.14]);collarL.rotation.z=.35;
- const collarR=add(new THREE.ConeGeometry(.065,.11,4),trim,[.055,1.52,.14]);collarR.rotation.z=-.35;
- for(let i=0;i<4;i++)add(new THREE.SphereGeometry(.009,8,6),trim,[0,1.43-i*.105,.205]);
- add(new THREE.BoxGeometry(.09,.11,.018),trim,[.15,1.34,.19]);
+ const g=new THREE.Group(),swing=[],shirt=cloth;
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.55,8,16),shirt);torso.position.y=1.05;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),skin);head.position.y=1.72;g.add(head);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),mat(0x171514));eye.position.set(side*.07,1.75,.17);g.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.42,6,10),skin);arm.position.set(side*.3,1.05,0);g.add(arm);swing.push({part:arm,phase:side*Math.PI});const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.42,6,10),mat(0x292b2b));leg.position.set(side*.12,.38,0);g.add(leg);swing.push({part:leg,phase:side===-1?0:Math.PI})}
  g.userData.swing=swing;return g;
 }
-for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i%clothMats.length],i);npc.scale.setScalar(.92+Math.random()*.13);npc.position.set(-52+i*12,0,i%2?10.1:-10.2);scene.add(npc);pedestrians.push({mesh:npc,phase:i*.9,baseZ:npc.position.z,dir:i%2?1:-1})}
+const fallbackPedestrians=[];
+for(let i=0;i<9;i++){const npc=makeHuman(skinMats[i%skinMats.length],clothMats[i%clothMats.length],i);npc.position.set(-52+i*12,0,i%2?10.1:-10.2);scene.add(npc);fallbackPedestrians.push(npc);pedestrians.push({mesh:npc,phase:i*.9,baseZ:npc.position.z,dir:i%2?1:-1})}
+const characterLoader=new GLTFLoader();
+characterLoader.load('./assets/Accra_Vendor_Amani.glb',gltf=>{
+ const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+ for(let i=0;i<9;i++){const model=source.clone(true);model.position.set(-52+i*12,0,i%2?10.1:-10.2);model.scale.setScalar(.92+Math.random()*.13);scene.add(model);fallbackPedestrians[i].visible=false;pedestrians[i].mesh=model;pedestrians[i].rigBones={};model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)pedestrians[i].rigBones[bone.name]=bone})}
+ say('Production vendor character loaded into the street preview.');
+},undefined,error=>{console.warn('Vendor GLB unavailable; using procedural fallback characters.',error)});
 // A small roaming goat can interrupt the market edge — a rare street moment.
 const goat=new THREE.Group();const goatBody=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),mat(0x8b7860));goatBody.scale.set(1.35,.78,.7);goatBody.position.y=.72;goat.add(goatBody);const goatHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),mat(0x9d896e));goatHead.position.set(.52,1.08,0);goat.add(goatHead);for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,7),cream);horn.position.set(.55,1.42,side*.15);horn.rotation.z=-.35;goat.add(horn);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,7),dark);leg.position.set(-.2,.28,side*.22);goat.add(leg);const leg2=leg.clone();leg2.position.x=.38;goat.add(leg2)}goat.position.set(-34,0,13);goat.visible=false;scene.add(goat);let goatEventAt=22,goatActive=false,goatTimer=0;
 // Rare folklore encounter: a luminous coastal sky-spirit glides above the rooftops.
@@ -126,7 +103,7 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 for(const t of traffic){t.mesh.position.x+=t.speed*dt;if(t.mesh.position.x>78)t.mesh.position.x=-78;if(t.mesh.position.x< -78)t.mesh.position.x=78}
-for(const p of pedestrians){p.phase+=dt*.85;p.mesh.position.x+=Math.sin(p.phase)*dt*.65*p.dir;p.mesh.position.z=p.baseZ+Math.sin(p.phase*.55)*1.4;p.mesh.rotation.y=Math.cos(p.phase)*.25;for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2+limb.phase)*.42}
+for(const p of pedestrians){p.phase+=dt*.85;p.mesh.position.x+=Math.sin(p.phase)*dt*.65*p.dir;p.mesh.position.z=p.baseZ+Math.sin(p.phase*.55)*1.4;p.mesh.rotation.y=Math.cos(p.phase)*.25;for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase*2+limb.phase)*.42;if(p.rigBones){const t=Math.sin(p.phase*2)*.35;for(const n of ['upperarm_L','upperarm_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=t*(n.endsWith('L')?1:-1);for(const n of ['thigh_L','thigh_R'])if(p.rigBones[n])p.rigBones[n].rotation.x=-t*(n.endsWith('L')?1:-1)}}
 if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=true;spiritTimer=18;spirit.position.set(player.position.x+15,8,-18);say('A coastal spirit has appeared above the rooftops…')}
 if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
 if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
