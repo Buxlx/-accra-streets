@@ -331,14 +331,14 @@ const npcDialogue=[
  ['The sea breeze is good today.','The coast is never quiet for long.'],
  ['I am finishing an order before the afternoon rush.','The stitching takes patience.']
 ];
-const courierQuest={status:'available',giver:-1,deliveries:0,reward:0};
  // Persistent neighbourhood reputation and individual NPC memories.
  const SOCIAL_KEY='accra-streets-neighbourhood-v1';
- function freshSocial(){return {reputation:0,events:0,coastalCache:{status:'locked',claimed:false,giver:-1},conqueredCreatures:[],npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
+ function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},conqueredCreatures:[],npcs:npcRoles.map(()=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0}))};}
  function loadSocial(){
-  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
+  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.npcs=base.npcs.map((n,i)=>({...n,...(saved.npcs[i]||{})}));return base;}catch{return freshSocial();}
  }
  const neighbourhoodSocial=loadSocial();
+const courierQuest=neighbourhoodSocial.courierQuest;
 const coastalCacheQuest=neighbourhoodSocial.coastalCache;
  function saveSocial(){try{localStorage.setItem(SOCIAL_KEY,JSON.stringify(neighbourhoodSocial));}catch{}}
  function rememberNpc(index,memory,trustDelta=0,repDelta=0){
