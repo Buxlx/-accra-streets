@@ -56,6 +56,7 @@ protected:
     void AttackNearestSpirit();
     void BindNearestSpirit();
     void DodgeSpiritAttack();
+    void ToggleDistrictLighting();
     void HandleJumpPressed();
     void HandleJumpReleased();
     void ApplyVehicleOccupancyState();
