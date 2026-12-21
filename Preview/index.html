@@ -1060,8 +1060,19 @@ sun.color.lerp(nightMode?new THREE.Color(0x9bb8d8):new THREE.Color(0xffd29a),1-M
 const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,nightMode?.38:2.0,1.6,dt);
 for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightMode?2.8:0,2.2,dt);lamp.bulb.material.emissive.setHex(nightMode?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightMode?2.2:0;}
 
-// Keep the tropical shower centred on the player and animate every pooled rain streak.
-if(raining){rain.position.set(player.position.x,player.position.y,player.position.z);for(let i=0;i<rainCount;i++){const k=i*3;rainPositions[k+1]-=dt*27;if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}}rainGeo.attributes.position.needsUpdate=true;rainFrame++;}
+// Rain has its own animation loop so a gameplay-system exception cannot freeze the weather.
+let lastRainTick=performance.now();
+function animateRain(){
+ requestAnimationFrame(animateRain);
+ const now=performance.now(),rainDt=Math.min((now-lastRainTick)/1000,.05);lastRainTick=now;
+ if(!raining)return;
+ rain.position.set(player.position.x,player.position.y,player.position.z);
+ for(let i=0;i<rainCount;i++){
+  const k=i*3;rainPositions[k+1]-=rainDt*27;
+  if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}
+ }
+ rainGeo.attributes.position.needsUpdate=true;rainFrame++;
+}
 // Combat simulation: enemies acquire the player, close distance, telegraph strikes and can be defeated.
 playerCombat.attackCooldown=Math.max(0,playerCombat.attackCooldown-dt);playerCombat.invulnerable=Math.max(0,playerCombat.invulnerable-dt);
 playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*8);folkloreTerritory.alarm=Math.max(0,folkloreTerritory.alarm-dt);
@@ -1258,6 +1269,6 @@ if(move.lengthSq())player.rotation.y=yaw;if(playerAvatarReady){
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
  const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera);renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
+animateRain();animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
