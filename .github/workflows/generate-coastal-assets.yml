@@ -69,5 +69,6 @@ jobs:
             Exports/Accra_Street_Dressing.glb
             Exports/Accra_Street_Dressing.fbx
             Exports/Accra_Street_Dressing_Preview.png
+            Exports/Accra_Gameplay_Street_Preview.png
           if-no-files-found: error
           retention-days: 14
