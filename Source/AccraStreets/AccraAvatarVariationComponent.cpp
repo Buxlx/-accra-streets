@@ -21,7 +21,12 @@ void UAccraAvatarVariationComponent::BeginPlay()
 bool UAccraAvatarVariationComponent::ApplyVariant(FName VariantId, int32 Seed)
 {
     AActor* Owner = GetOwner();
-    if (!Owner || !Owner->HasAuthority() || VariantId.IsNone()) return false;
+    if (!Owner || VariantId.IsNone()) return false;
+    if (!Owner->HasAuthority())
+    {
+        ServerApplyVariant(VariantId, Seed);
+        return true;
+    }
 
     const bool bExists = StyleDefinitions.ContainsByPredicate(
         [&VariantId](const FAccraAvatarStyleDefinition& Style) { return Style.VariantId == VariantId; });
@@ -31,6 +36,11 @@ bool UAccraAvatarVariationComponent::ApplyVariant(FName VariantId, int32 Seed)
     AppearanceSeed = Seed;
     ApplyAppearanceLocally();
     return true;
+}
+
+void UAccraAvatarVariationComponent::ServerApplyVariant_Implementation(FName VariantId, int32 Seed)
+{
+    ApplyVariant(VariantId, Seed);
 }
 
 void UAccraAvatarVariationComponent::OnRep_Appearance()
