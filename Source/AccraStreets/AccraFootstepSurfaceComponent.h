@@ -5,6 +5,7 @@
 #include "AccraFootstepSurfaceComponent.generated.h"
 
 class UPhysicalMaterial;
+class UPrimitiveComponent;
 class USkeletalMeshComponent;
 
 USTRUCT(BlueprintType)
