@@ -225,7 +225,6 @@ void AAccraStreetsPreviewWorld::BuildStreet()
     {
         AAccraStreetNpcCharacter* Local = GetWorld()->SpawnActor<AAccraStreetNpcCharacter>(Location, FRotator(0.0f, 180.0f, 0.0f));
         if (!Local) return;
-        Local->SetActorLabel(bDropoff ? TEXT("Trotro Stop Courier") : TEXT("Market Courier"));
         Local->SetCourierDropoff(bDropoff);
         if (NpcMesh)
         {
