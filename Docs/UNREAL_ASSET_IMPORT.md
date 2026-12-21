@@ -17,6 +17,14 @@
 4. Run `Tools/unreal/import_and_build_block.py`.
 5. The script imports the three FBX sets into `/Game/Accra`, creates `/Game/Accra/Maps/L_Accra_Street_Block`, places the district block, trotro and street-dressing set, adds coastal daylight and sky fill, and saves the level.
 
+## Make the trotro boardable
+
+1. After importing the trotro FBX, create a Blueprint child of `AAccraRideableVehicle`.
+2. Assign the imported trotro Static Mesh to the inherited `InteractionMesh` component.
+3. Inspect and adjust `DriverSeatPoint` and `DriverExitPoint` against the imported model (the C++ defaults are approximate metre-to-centimetre positions).
+4. Place the Blueprint in the street level. Its prompt is "Enter trotro"; E/controller interaction boards it; F exits.
+5. The server owns the single-seat occupant and replicates occupancy. This is not a drivable Chaos vehicle.
+
 ## Save system foundation
 
 The C++ `UAccraPlayerSaveGame` data model and `UAccraSaveGameLibrary` Blueprint function library are in `Source/AccraStreets/`. The player character also has server-authoritative sprint stamina/crouch state and an E/controller interaction action that rechecks interface targets on the server; the NPC base supports a "Talk" interaction event, and `AAccraWorldInteractableActor` provides prompt/range/line-of-sight configuration for interactive props, and ambient traffic has a server-driven spline follower with seeded speeds and obstacle braking. The replicated GameState owns the world-event director and world clock; bind clock delegates to environment lighting, weather, NPC schedules and surprise eligibility. Avatar mesh/material/accessory variation is provided by `UAccraAvatarVariationComponent`. `AAccraStreetNpcCharacter` hosts routine and awareness components; configure its AI/nav/mesh/animation assets in Unreal.
