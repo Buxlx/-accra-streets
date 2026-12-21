@@ -194,6 +194,7 @@ jobs:
           await page.locator('#accra-conversation-options button').first().click();
           const bountyAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty);
           if(bountyAccepted.status!=='active'||bountyAccepted.counts.Mmoatia!==0) throw new Error('Night-watch contract did not persist on acceptance: '+JSON.stringify(bountyAccepted));
+          await page.waitForFunction(() => document.querySelector('#combat-contract')?.textContent.includes('NIGHT WATCH'),null,{timeout:2500});
           const contractHud = await page.locator('#combat-contract').textContent();
           if(!contractHud?.includes('NIGHT WATCH')||!contractHud.includes('SASABONSAM')) throw new Error('Live combat HUD did not show night-watch targets: '+contractHud);
           for (const kind of ['Mmoatia','Adze','Sasabonsam']) await page.evaluate(kind => window.__ACCRA_DEBUG__.recordFolkloreBountyKill(kind), kind);
