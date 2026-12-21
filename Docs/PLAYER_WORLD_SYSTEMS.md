@@ -31,6 +31,11 @@ Night: quieter lanes, generator hum, security lights, music pockets and sparse t
 Rain: umbrellas, awnings, puddle reflections, slower traffic, drain flow and altered footstep audio.
 Dusty season: softer distant contrast, dry foliage, dust on vehicles and changed ambience.
 
+## Ambient traffic foundation
+- `AAccraTrafficVehicle` is a replicated static-mesh vehicle actor. Assign the generated trotro mesh and a road-lane Spline Component.
+- `UAccraTrafficFollowerComponent` follows that route on the server, applies seeded cruise-speed variation, scales speed for traffic density, probes Pawns/WorldDynamic obstacles and brakes smoothly. Actor movement and current speed replicate to clients.
+- This is ambient kinematic traffic, not a drivable Chaos vehicle or a complete traffic-routing system. Lane changes, junction priority, wheel animation, honking and player driving still need dedicated vehicle/traffic Blueprints and physics.
+
 ## Surprise director
 Use eligibility tags (zone, time, weather, player state, NPC density), rarity tiers, per-event cooldowns, per-player repetition protection, a quiet period after high-intensity events, safe fallbacks when ignored, and outcome memory for later dialogue/world changes. Multiplayer server selects one shared event instance and replicates it; clients never roll rewards locally.
 
