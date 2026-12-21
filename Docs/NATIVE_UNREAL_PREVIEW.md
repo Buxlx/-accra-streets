@@ -1,39 +1,38 @@
 # Native Unreal preview
 
-This is a real Unreal Engine 5.8 C++ runtime scene, separate from the browser prototype. It generates a playable Accra-inspired coastal street block from native Unreal actors and engine meshes when the game starts.
+This is a native Unreal Engine 5.8 C++ playable greybox. It is separate from the browser prototype and generates an Accra-inspired coastal street block using Unreal actors and engine meshes.
 
 ## First launch on Windows
 
-1. Extract the complete repository ZIP to a normal writable folder (not inside the ZIP).
-2. Double-click `Tools/unreal/launch_native_preview_windows.bat`. It defaults to Unreal Engine 5.8 at `C:\\Program Files\\Epic Games\\UE_5.8`.
-3. If Unreal is installed elsewhere, set the Windows environment variable `ACCRA_UE_ROOT` to the Unreal Engine 5.8 installation folder before running the launcher.
-4. The launcher builds the C++ Editor target, opens the project, and runs the setup script to import the staged FBX files and generate the map.
+1. Download the complete branch ZIP and extract it to a normal writable folder. Do not launch from inside the ZIP.
+2. Confirm Unreal Engine **5.8** is installed.
+3. Double-click `Tools/unreal/launch_native_preview_windows.bat`.
+4. The launcher compiles the Editor target, opens Unreal Editor, creates and saves the playable map first, then attempts to import the optional high-detail player FBX presets.
+5. When Unreal Editor opens, open `/Game/Accra/Maps/L_AccraCoastalPreview` if it is not already selected and press **Play**.
 
-The repository intentionally does not include generated Unreal `.uasset`, `.umap`, `Binaries`, `Intermediate`, or Visual Studio solution files. Unreal creates these locally during the first build/setup. The four source FBX character files are included under `Content/Characters`.
+The launcher now stays attached to the editor process and writes a diagnostic log to `Saved/Logs/AccraStreetsNativePreview.log`. If the editor exits or the setup script fails, inspect that log; the command window also reports the build or launch error instead of silently closing.
 
-## Create the map
+If Unreal is installed somewhere other than `C:\\Program Files\\Epic Games\\UE_5.8`, set the Windows environment variable `ACCRA_UE_ROOT` to the UE 5.8 installation folder before launching.
 
-1. Open `AccraStreets.uproject` in Unreal Engine **5.8** and allow the C++ project to compile.
-2. Wait for the editor to finish loading. The project enables Unreal's Python Editor plugin.
-3. In Unreal Editor, choose **Tools → Execute Python Script**.
-4. Run `Tools/unreal/create_native_preview_map.py` from the repository.
-5. Open `/Game/Accra/Maps/L_AccraCoastalPreview` if it is not already open, then press **Play**.
+## What is actually in the download
 
-The script imports the four staged high-detail player FBX files into `/Game/Accra/Characters`, shares the Streetwear skeleton across presets, creates and saves the actual `.umap`, and places the PlayerStart. The native game mode spawns the C++ world builder at runtime.
+The repository contains the C++ game source, editor target, configuration, Blender source generators, browser preview, browser-ready GLB character assets, and four high-detail Unreal FBX character source files under `Content/Characters`. The tracked repository is approximately 141 MB before ZIP compression; most of that size is real character geometry and texture data, not empty placeholder files.
 
-## Included in this native preview
+Unreal-generated `.uasset`, `.umap`, `Binaries`, `Intermediate`, and Visual Studio solution files are intentionally not committed. They are machine- and engine-generated outputs. The first-run script creates `L_AccraCoastalPreview.umap` locally. It now saves the map and PlayerStart **before** importing the optional FBX files, so a bad or missing avatar import cannot prevent the native greybox map from being created. The C++ character has a procedural fallback body.
 
-- Third-person C++ player pawn with four imported high-detail skeletal avatar presets (Streetwear, Campus, Workshop and Football), spring-arm camera, sprint stamina and movement.
-- Press 1–4 to switch the four native skeletal player presets.
-- A wide coastal street, sidewalks, road markings, storefront blocks and readable shop signs.
+## Included in the native preview
+
+- Third-person C++ player pawn, spring-arm camera, sprint stamina and movement.
+- Four staged high-detail player presets: Streetwear, Campus, Workshop and Football. Press 1–4 to switch when their FBX assets import successfully.
+- A wide coastal street, sidewalks, road markings, storefront blocks and shop signs.
 - Palm trees, parked vehicle blockouts, street poles and warm point lighting.
 - Directional sunlight, skylight, coastal height fog and moving tropical rain.
-- A native HUD with health/stamina bars, cash, XP, essence, ally count, courier objective and interaction prompts.
-- The existing Unreal project character, interaction, avatar variation, surface-footstep and rideable-vehicle code remains part of the project.
+- Native HUD with health/stamina bars, cash, XP, essence, ally count, courier objective and interaction prompts.
+- Courier pickup and delivery loop, night-gated folklore encounters, strike/dodge/bind combat, following spirit allies and collectible essence.
 
-## Important scope note
+## Current limitations
 
-This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable and not yet a photorealistic finished city. The player and two local couriers use the staged high-detail skeletal character meshes; buildings, vehicles and folklore spirits are still procedural blockouts. High-quality scanned environment and vehicle assets still need to be integrated. Unreal Engine 5.8 is required to compile and run it; repository automation cannot run the Unreal Editor or produce a verified Windows build on its own.
+This is a native Unreal **greybox / vertical-slice foundation**, not a packaged executable or finished photorealistic city. The player source meshes are included, but Unreal must import them locally. Buildings, vehicles and folklore spirits are currently procedural blockouts. High-quality scanned environment and vehicle assets still need integration. The native build and editor playtest have not yet been independently verified on a Windows machine with Unreal Engine 5.8.
 
 ## Native preview controls
 
@@ -49,9 +48,6 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | F | Strike a nearby spirit (also exits a vehicle when seated) |
 | G | Bind a weakened spirit (below 30% health) |
 | Q | Dodge with brief invulnerability |
-| N | Toggle day/night (folklore encounters activate at night) |
+| N | Toggle day/night |
 | R | Toggle moving tropical rain |
 | 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
-
-
-Native gameplay now includes a courier pickup and trotro-stop delivery loop, player cash/XP, night-gated folklore encounters, strike/dodge/bind combat, following spirit allies and collectible essence. The browser still has deeper mission chains, persistent relationship memory, territory reactions, bounty contracts and companion bond ranks that are not yet fully ported to Unreal.
