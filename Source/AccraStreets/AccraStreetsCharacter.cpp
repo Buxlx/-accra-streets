@@ -178,7 +178,7 @@ void AAccraStreetsCharacter::AttackNearestSpirit()
     }
     if (!Target) { if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.2f, FColor::Silver, TEXT("No spirit in striking range")); return; }
     CurrentStamina -= 12.0f;
-    const bool bDefeated = Target->ReceiveSpiritStrike(Target->GetSpiritName() == TEXT("Sasabonsam") ? 34.0f : Target->GetSpiritName() == TEXT("Adze") ? 38.0f : 29.0f, this);
+    const bool bDefeated = Target->ReceiveSpiritStrike(Target->GetSpiritName() == TEXT("Sasabonsam") ? 34.0f : Target->GetSpiritName() == TEXT("Adze") ? 38.0f : 20.0f, this);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.4f, bDefeated ? FColor::Green : FColor::Orange, bDefeated ? TEXT("SPIRIT CONQUERED · Essence released") : TEXT("Spirit struck"));
 }
 
