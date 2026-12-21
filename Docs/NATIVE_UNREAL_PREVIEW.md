@@ -35,7 +35,12 @@ This is a native Unreal **greybox / vertical-slice foundation**, not a packaged 
 | Left Shift | Sprint (uses stamina) |
 | V | Toggle first-person / third-person camera |
 | Left Ctrl | Crouch |
-| E | Interact |
-| F | Exit a vehicle when seated |
+| E | Talk to a local, accept/deliver courier parcel, interact |
+| F | Strike a nearby spirit |
+| G | Bind a weakened spirit (below 30% health) |
+| Q | Dodge with brief invulnerability |
+| N | Toggle day/night (folklore encounters activate at night) |
+| 1–4 | Switch Streetwear, Campus, Workshop and Football skeletal avatars |
+| F (while seated) | Exit a vehicle when seated |
 
-The current native scene is a movement and environment preview. The full folklore combat, missions and companion progression remain implemented in the browser vertical slice; they have not yet been ported into the Unreal C++ build.
+Native gameplay now includes a courier pickup and trotro-stop delivery loop, player cash/XP, night-gated folklore encounters, strike/dodge/bind combat, following spirit allies and collectible essence. The browser still has deeper mission chains, persistent relationship memory, territory reactions, bounty contracts and companion bond ranks that are not yet fully ported to Unreal.
