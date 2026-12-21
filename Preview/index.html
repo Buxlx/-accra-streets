@@ -14,12 +14,12 @@
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#101a1ddd;border:1px solid #ffffff33;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#10232bdd,#10232d88);color:white;z-index:3}
 .card{width:min(440px,calc(100% - 36px));padding:28px;border:1px solid #ffffff35;border-radius:18px;background:#101a1deF;box-shadow:0 20px 80px #0008}
-.card h1{font-size:28px;line-height:1.05;margin:0 0 8px;letter-spacing:-.04em}.card p{color:#c7d0ca;font-size:13px;line-height:1.6}.card button{border:0;border-radius:9px;background:#e7a95f;color:#1a211f;font-weight:900;padding:13px 18px;cursor:pointer;margin-top:8px}
+.card h1{font-size:28px;line-height:1.05;margin:0 0 8px;letter-spacing:-.04em}.card p{color:#c7d0ca;font-size:13px;line-height:1.6}.card button{border:0;border-radius:9px;background:#e7a95f;color:#1a211f;font-weight:900;padding:13px 18px;cursor:pointer;margin-top:8px}#avatar-picks{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0 4px}#avatar-picks button{margin:0;padding:9px 10px;background:#263a3a;color:#dbe4dc;border:1px solid #ffffff26;font-size:10px}#avatar-picks button[aria-pressed=true]{background:#d99a54;color:#1b211e;border-color:#ffd49a}
 #start small{display:block;color:#9eaaa4;margin-top:14px;font-size:10px}
 </style>
 </head>
 <body>
-<div id="start"><div class="card"><h1>ACCRA STREETS</h1><p>A first playable slice of the Coastal Neo-Realism district. Walk the block, explore the market edge and find the trotro stop.</p><button id="enter">ENTER THE STREET</button><small>WASD move · Mouse look · Shift sprint · Space jump · V camera · E interact · Esc release mouse</small></div></div>
+<div id="start"><div class="card"><h1>ACCRA STREETS</h1><p>A first playable slice of the Coastal Neo-Realism district. Walk the block, explore the market edge and find the trotro stop.</p><div id="avatar-picks" aria-label="Choose your character"><button type="button" data-avatar="0" aria-pressed="true">STREETWEAR</button><button type="button" data-avatar="1" aria-pressed="false">CAMPUS</button><button type="button" data-avatar="2" aria-pressed="false">MARKET</button><button type="button" data-avatar="3" aria-pressed="false">WORKSHOP</button></div><button id="enter">ENTER THE STREET</button><small>WASD move · Mouse look · Shift sprint · Space jump · V camera · E interact · Esc release mouse</small></div></div>
 <div id="hud"><div class="brand">ACCRA STREETS<span>COASTAL DISTRICT / BUILD 0.1</span></div><div id="help"><strong>WASD</strong> Move<br><strong>SHIFT</strong> Sprint · <strong>SPACE</strong> Jump<br><strong>V</strong> First / third person<br><strong>E</strong> Interact<br><strong>R</strong> Toggle rain</div><div id="cross"></div><div id="mission"><b>FREE ROAM</b>Explore the street. The city is a work in progress — this preview demonstrates movement, camera and a first environment block.</div><div id="toast"></div></div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -177,14 +177,14 @@ characterLoader.load('./assets/Accra_Vendor_Amani.glb',gltf=>{
  const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
  // The controllable character uses the same authored, rigged production mesh as the NPCs — never the capsule fallback.
  const hero=cloneSkinned(source);hero.name='Player_Avatar';
- const heroSkin=0x754b37,heroCloth=0x245b56;
+ const look=avatarLooks[selectedAvatarPreset];const heroSkin=look.skin,heroCloth=look.cloth;
  hero.traverse(o=>{if(!o.isMesh||!o.material)return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
   const mats=Array.isArray(o.material)?o.material:[o.material];
   for(const m of mats){const n=(m.name||'').toLowerCase();if(!m.color)continue;
    if(n.includes('skin -'))m.color.setHex(heroSkin);
    else if(n.includes('skin highlights'))m.color.setHex(new THREE.Color(heroSkin).multiplyScalar(1.22));
    else if(n.includes('cloth - indigo'))m.color.setHex(heroCloth);
-   else if(n.includes('trousers'))m.color.setHex(0x292b2b);
+   else if(n.includes('trousers'))m.color.setHex(look.trousers);
   }
  });
  hero.position.set(-4,0,3);hero.scale.setScalar(1.0);hero.rotation.y=Math.PI;
@@ -230,9 +230,10 @@ for(let i=0;i<7;i++){const x=-48+i*4.2;box(x,.55,11.5,1.25,1.05,1.05,mat(i%2?0x9
 for(let i=0;i<6;i++){const x=-45+i*7.8; cyl(x,.45,7.2,.42,.42,.75,mat(0x9a6440),12);box(x,.86,7.2,.9,.12,.9,mat(0xb68a5b))}
 box(0,.03,10.8,150,.12,.3,dark,false);for(let x=-70;x<70;x+=2.2)box(x,.1,10.8,.12,.16,.4,metal,false);
 // player capsule and camera
-const player=makeHuman(mat(0x754b37),weathered(0x354f5a),2);player.visible=false;scene.add(player);player.position.set(-4,0,3);let playerRigBones=null;let playerAvatarReady=false;
+const player=makeHuman(mat(0x754b37),weathered(0x354f5a),2);player.visible=false;scene.add(player);player.position.set(-4,0,3);let playerRigBones=null;let playerAvatarReady=false;let selectedAvatarPreset=0;const avatarLooks=[{skin:0x754b37,cloth:0x245b56,trousers:0x292b2b},{skin:0x9b674b,cloth:0x465c78,trousers:0x30343b},{skin:0x593c30,cloth:0x8b4f3d,trousers:0x3c3530},{skin:0xb47d5d,cloth:0x526d4c,trousers:0x4a4540}];
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true;const keys={};const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
+document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{selectedAvatarPreset=Number(button.dataset.avatar);document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));say('Avatar preset selected: '+button.textContent+'.')}));
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
