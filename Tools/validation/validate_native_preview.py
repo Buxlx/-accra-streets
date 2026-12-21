@@ -61,6 +61,7 @@ assert "SpawnActor<AAccraSpiritEssence>" in spirit_cpp, "Defeated spirits must r
 assert "OnComponentBeginOverlap.AddDynamic" in essence_cpp and "CollectSpiritEssence" in essence_cpp, "Essence must be collectible by player overlap"
 assert "ToggleDayNight" in world_h and "StreetGlows.Add" in world_cpp, "Native day/night lighting must switch street lamps"
 assert "BuildRain" in world_h and "ToggleRain" in world_h and "UpdateInstanceTransform" in world_cpp, "Native tropical rain must use moving pooled instances"
+assert "bMobilePlatform" in world_cpp and "if (!bMobilePlatform)" in world_cpp and "LampMaterial" in world_cpp, "Android streetlights must use static warm lamp geometry instead of movable point lights"
 hud_h = read("Source/AccraStreets/AccraStreetsHUD.h")
 hud_cpp = read("Source/AccraStreets/AccraStreetsHUD.cpp")
 game_mode_cpp = read("Source/AccraStreets/AccraStreetsGameMode.cpp")
