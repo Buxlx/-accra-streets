@@ -60,6 +60,7 @@ protected:
     void BindNearestSpirit();
     void DodgeSpiritAttack();
     void ToggleDistrictLighting();
+    void ToggleDistrictRain();
     void SetNativeAvatarPreset(int32 PresetIndex);
     void SelectStreetwearAvatar();
     void SelectCampusAvatar();
