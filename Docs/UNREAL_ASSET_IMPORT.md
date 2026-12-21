@@ -1,12 +1,13 @@
-# Import the generated Accra Streets assets into Unreal Engine 5.6
+# Import Accra Streets assets into Unreal Engine 5.6
 
-The Blender workflow creates the FBX files as a GitHub Actions artifact. They are not committed as binary files.
-
-## Generate and retrieve the meshes
+## Generate and retrieve meshes
 
 1. Open the [asset-generation workflow](https://github.com/Buxlx/-accra-streets/actions/workflows/generate-coastal-assets.yml).
-2. Open a successful run and download its `accra-streets-generated-assets` artifact.
-3. Extract the artifact's `Exports/` directory into the repository root so the FBX files are at `Exports/Accra_Coastal_Block.fbx`, `Exports/Accra_Trotro_Hero.fbx`, and `Exports/Accra_Street_Dressing.fbx`.
+2. Open a successful run and download the `accra-coastal-block` artifact.
+3. The ZIP contains the FBX, GLB and PNG files at its top level. Create an `Exports/` folder in the repository root and extract/copy the files into it. The importer expects:
+   - `Exports/Accra_Coastal_Block.fbx`
+   - `Exports/Accra_Trotro_Hero.fbx`
+   - `Exports/Accra_Street_Dressing.fbx`
 
 ## Build the first in-engine street block
 
@@ -16,6 +17,19 @@ The Blender workflow creates the FBX files as a GitHub Actions artifact. They ar
 4. Run `Tools/unreal/import_and_build_block.py`.
 5. The script imports the three FBX sets into `/Game/Accra`, creates `/Game/Accra/Maps/L_Accra_Street_Block`, places the district block, trotro and street-dressing set, adds coastal daylight and sky fill, and saves the level.
 
-## Important quality boundary
+## Save system foundation
 
-This is the first asset-backed in-engine assembly pass, not a finished open world. The procedural FBX sets are combined for a simple first import and will need review in the editor for scale, collision, material fidelity, lighting, draw calls and LODs. The street-dressing set is a combined kit mesh in this first pass; production placement should split reusable props into individual meshes. The generated assets still need to pass the hosted Blender export workflow before they can be imported.
+The C++ `UAccraPlayerSaveGame` data model and `UAccraSaveGameLibrary` Blueprint function library are in `Source/AccraStreets/`.
+
+- Call `LoadOrCreatePlayerSave` with a stable slot name when a profile is opened.
+- Update profile, avatar, inventory, mission, discovery, relationship and vehicle fields from trusted gameplay code.
+- Call `SavePlayerData` after checkpoints and significant progression changes rather than every frame.
+- Schema version is stored with the save; future incompatible fields require explicit migration code.
+
+This is local SaveGame persistence. It is not an online database, cloud save or multiplayer authority service. Do not trust a client to award currency or inventory in an online release.
+
+## Current validation boundary
+
+The hosted Blender 4.2.5 workflow has successfully generated and validated GLB/FBX exports and preview PNGs. The generated preview renders are asset-kit previews, not screenshots of running Unreal gameplay.
+
+The Unreal import/level script, C++ source and SaveGame helpers have **not** been compiled or executed inside Unreal Editor in this environment. After import, review scale, pivot, material fidelity, collision, lighting, draw calls and LODs in-editor. The first pass combines each authored set into a static mesh; production placement should split reusable props into individual assets. Animation Blueprint integration, NPC simulation, online persistence and mobile performance still require implementation and target-device testing.
