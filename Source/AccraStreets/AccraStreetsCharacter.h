@@ -9,6 +9,7 @@ class UCameraComponent;
 class UAccraAvatarVariationComponent;
 class UAccraFootstepSurfaceComponent;
 class UAccraInteractionComponent;
+class USceneComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -24,6 +25,15 @@ public:
     UFUNCTION(BlueprintPure, Category="Movement|Stamina")
     bool IsSprinting() const { return bWantsToSprint && CurrentStamina > 0.0f; }
 
+    UFUNCTION(BlueprintPure, Category="Accra Streets|Vehicle")
+    bool IsInVehicle() const { return bIsInVehicle; }
+
+    UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
+    bool EnterVehicle(AActor* Vehicle, USceneComponent* SeatPoint, USceneComponent* ExitPoint);
+
+    UFUNCTION(BlueprintCallable, Category="Accra Streets|Vehicle")
+    void ExitVehicle();
+
 protected:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
@@ -36,6 +46,9 @@ protected:
     void ToggleCrouch();
     void ToggleCameraMode();
     void TryInteract();
+    void HandleJumpPressed();
+    void HandleJumpReleased();
+    void ApplyVehicleOccupancyState();
     void UpdateMovementSpeed();
 
     UFUNCTION(Server, Reliable)
@@ -43,6 +56,12 @@ protected:
 
     UFUNCTION()
     void OnRep_SprintState();
+
+    UFUNCTION(Server, Reliable)
+    void ServerExitVehicle();
+
+    UFUNCTION()
+    void OnRep_IsInVehicle();
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
@@ -93,5 +112,11 @@ protected:
 
     UPROPERTY(ReplicatedUsing=OnRep_SprintState, VisibleInstanceOnly, BlueprintReadOnly, Category="Movement")
     bool bWantsToSprint = false;
+
+    UPROPERTY(ReplicatedUsing=OnRep_IsInVehicle, VisibleInstanceOnly, BlueprintReadOnly, Category="Vehicle")
+    bool bIsInVehicle = false;
+
+    TWeakObjectPtr<AActor> CurrentVehicle;
+    TWeakObjectPtr<USceneComponent> CurrentVehicleExitPoint;
     bool bIsFirstPerson = false;
 };
