@@ -5,6 +5,7 @@
 #include "AccraStreetsGameState.generated.h"
 
 class UAccraWorldEventDirectorComponent;
+class UAccraWorldClockComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsGameState : public AGameStateBase
@@ -16,4 +17,7 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Accra Streets|World")
     TObjectPtr<UAccraWorldEventDirectorComponent> WorldEventDirector;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Accra Streets|World")
+    TObjectPtr<UAccraWorldClockComponent> WorldClock;
 };
