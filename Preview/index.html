@@ -1530,7 +1530,7 @@ const horizontalSpeed=horizontalVelocity.length();const targetFacing=horizontalS
 }player.visible=third;
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
  const target=player.position.clone().add(new THREE.Vector3(0,third?1.38:1.62,0));
- const offset=third?new THREE.Vector3(Math.sin(yaw)*4.25+.42,1.62,Math.cos(yaw)*4.25):new THREE.Vector3(0,0,0);
+ const offset=third?new THREE.Vector3(Math.sin(yaw)*3.7+.34,1.48,Math.cos(yaw)*3.7):new THREE.Vector3(0,0,0);
  const desiredCamera=target.clone().add(offset);
  // Camera boom collision: sweep a small sphere from the shoulder target to the
  // desired camera point. Buildings and door frames push the camera forward,
@@ -1562,7 +1562,7 @@ const horizontalSpeed=horizontalVelocity.length();const targetFacing=horizontalS
  camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
- const look=target.clone().add(forward.clone().multiplyScalar(7.5));look.y+=pitch*3.8;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}renderer.render(scene,camera)}
+ const look=target.clone().add(forward.clone().multiplyScalar(5.8));look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
