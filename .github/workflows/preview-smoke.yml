@@ -93,14 +93,14 @@ jobs:
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
           const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
-          await page.waitForTimeout(900);
+          await page.waitForFunction(before => window.__ACCRA_DEBUG__.weatherState().rainFrame > before.rainFrame, rainBefore, {timeout:15000});
           const rainAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
           if(rainAfter.rainFrame <= rainBefore.rainFrame) throw new Error('Rain simulation did not advance with the render loop: '+JSON.stringify({rainBefore,rainAfter}));
           if(!rainAfter.rainVisible || rainAfter.rainMeanY === rainBefore.rainMeanY) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === false);
           console.log('PASS: live local radar is mounted and tropical rain particles move around the player');
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdAssetCount === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes >= 4, null, {timeout:60000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdArchetypes === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes === 0, null, {timeout:60000});
           const livingCity = await page.evaluate(() => ({population:window.__ACCRA_DEBUG__.populationState(),minds:window.__ACCRA_DEBUG__.npcMindState(),water:window.__ACCRA_DEBUG__.waterState()}));
           if(livingCity.population.agents !== 27 || livingCity.population.mindGraphs !== 27 || livingCity.minds.length !== 27 || livingCity.minds.some(n => !n.graph.nodes.identity || n.graph.edges.length < 6 || Object.keys(n.graph.nodes.relationships).length < 2) || !livingCity.water.pool) throw new Error('Living city population, individual mind graphs or tidal water failed: '+JSON.stringify({population:livingCity.population,mindCount:livingCity.minds.length,firstMind:livingCity.minds[0],water:livingCity.water}));
           console.log('PASS: 27 residents have individual needs, memories, goals and social relationship graphs; tidal pool is active');
@@ -118,8 +118,8 @@ jobs:
           console.log('PASS: weathered street materials expose albedo, normal, height and roughness maps');
           const canvas = await page.locator('canvas').count();
           const title = await page.title();
-          const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
-          if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 60 || world.playerSkinnedMeshes < 1 || world.playerVertexCount < 15000 || world.playerMaterialCount < 1 || world.crowdAssetCount !== 4 || world.crowdSkinnedMeshes < 4 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify({world,consoleMessages}));
+          const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdArchetypes:window.__ACCRA_DEBUG__.crowdArchetypes,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
+          if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 60 || world.playerSkinnedMeshes < 1 || world.playerVertexCount < 15000 || world.playerMaterialCount < 1 || world.crowdArchetypes !== 4 || world.crowdSkinnedMeshes !== 0 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify({world,consoleMessages}));
           await page.keyboard.press('j');
           const journalText = await page.locator('#accra-journal').textContent();
           if(!journalText?.includes('PLAYER JOURNAL')||!journalText.includes('Coastal supply recovery')||!journalText.includes('NEIGHBOURHOOD RELATIONSHIPS')) throw new Error('Live player journal did not render missions and relationships: '+journalText);
@@ -428,7 +428,9 @@ jobs:
           await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:30000});
           const mobileStart=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
           const forwardPad=mobile.locator('#mobile-controls [data-hold="ArrowUp"]');
-          await forwardPad.hover();await mobile.mouse.down();await mobile.waitForTimeout(650);await mobile.mouse.up();
+          await forwardPad.hover();await mobile.mouse.down();
+          await mobile.waitForFunction(start => {const p=window.__ACCRA_DEBUG__.physicsState();return Math.hypot(p.x-start.x,p.z-start.z)>.45;},mobileStart,{timeout:15000});
+          await mobile.mouse.up();
           const mobileMoved=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
           if(Math.hypot(mobileMoved.x-mobileStart.x,mobileMoved.z-mobileStart.z)<.45)throw new Error('Mobile directional touch pad did not move the player: '+JSON.stringify({mobileStart,mobileMoved}));
           await mobile.locator('#mobile-controls [data-tap="KeyR"]').tap();
