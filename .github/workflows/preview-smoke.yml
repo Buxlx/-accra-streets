@@ -135,6 +135,30 @@ jobs:
           const title = await page.title();
           const world = await page.evaluate(() => window.__ACCRA_DEBUG__ && ({doors:window.__ACCRA_DEBUG__.doorCount,furniture:window.__ACCRA_DEBUG__.furnitureCount,interactables:window.__ACCRA_DEBUG__.interactables.length,wallBlocks:window.__ACCRA_DEBUG__.blockedAt(-61.7,-23),playerAvatarReady:window.__ACCRA_DEBUG__.playerAvatarReady,playerBoneCount:window.__ACCRA_DEBUG__.playerBoneCount,playerAnimationClips:window.__ACCRA_DEBUG__.playerAnimationClips,playerSkinnedMeshes:window.__ACCRA_DEBUG__.playerSkinnedMeshes,playerVertexCount:window.__ACCRA_DEBUG__.playerVertexCount,playerMaterialCount:window.__ACCRA_DEBUG__.playerMaterialCount,playerTexturedMaterials:window.__ACCRA_DEBUG__.playerTexturedMaterials,crowdAssetCount:window.__ACCRA_DEBUG__.crowdAssetCount,crowdArchetypes:window.__ACCRA_DEBUG__.crowdArchetypes,crowdSkinnedMeshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes,crowdActiveActors:window.__ACCRA_DEBUG__.crowdActiveActors,activePlayerAnim:window.__ACCRA_DEBUG__.activePlayerAnim,playerAsset:window.__ACCRA_DEBUG__.playerAsset,selectedAvatarPreset:window.__ACCRA_DEBUG__.selectedAvatarPreset}));
           if (!world || world.doors < 10 || world.furniture < 10 || world.interactables < 10 || !world.wallBlocks || !world.playerAvatarReady || world.playerBoneCount < 60 || world.playerSkinnedMeshes < 1 || world.playerVertexCount < 15000 || world.playerMaterialCount < 1 || world.crowdArchetypes < 1 || world.crowdSkinnedMeshes < 1 || !['Idle','Walk','Run'].every(name => world.playerAnimationClips?.includes(name)) || world.selectedAvatarPreset !== 1) throw new Error('Player avatar or collision/interior gameplay setup is incomplete: ' + JSON.stringify({world,consoleMessages}));
+          // Verify that room doors really open from outside, permit entry, and allow an exit.
+          const roomQA = await page.evaluate(() => window.__ACCRA_DEBUG__.roomAccessState());
+          if(roomQA.doors.length < 10 || roomQA.interactables < 20) throw new Error('Enterable room/interactable population is incomplete: '+JSON.stringify(roomQA));
+          const testDoor = roomQA.doors[0];
+          await page.evaluate(d => window.__ACCRA_DEBUG__.setPlayerPosition(d.x,d.z+1.15), testDoor);
+          await page.keyboard.press('e');
+          await page.waitForFunction(id => window.__ACCRA_DEBUG__.roomAccessState().doors.some(d=>d.building===id&&d.open), testDoor.building, {timeout:5000});
+          await page.evaluate(d => window.__ACCRA_DEBUG__.setPlayerPosition(d.x,d.z-.85), testDoor);
+          await page.keyboard.press('e');
+          const roomExit = await page.evaluate(d => ({door:window.__ACCRA_DEBUG__.roomAccessState().doors.find(x=>x.building===d.building),player:window.__ACCRA_DEBUG__.physicsState()}), testDoor);
+          if(roomExit.door.open || roomExit.player.z <= testDoor.z+.45) throw new Error('Player could not leave the room through its doorway: '+JSON.stringify(roomExit));
+          console.log('PASS: room door opens from outside, player crosses the threshold, and E exits cleanly');
+          // Every resident gets an individual voice, interest, ambition and persisted dialogue record.
+          const residents = await page.evaluate(() => window.__ACCRA_DEBUG__.npcConversationState());
+          if(residents.length!==54 || new Set(residents.map(n=>n.profile.interest)).size!==54 || new Set(residents.map(n=>n.profile.ambition)).size!==54) throw new Error('NPC conversation identities are not individually distinct: '+JSON.stringify({count:residents.length,interests:new Set(residents.map(n=>n.profile.interest)).size,ambitions:new Set(residents.map(n=>n.profile.ambition)).size}));
+          const talkTarget = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,people=d.pedestrianState(),doors=d.roomAccessState().doors;for(let i=2;i<people.length;i++){const p=people[i],doorGap=Math.min(...doors.map(v=>Math.hypot(p.x-v.x,p.z-v.z))),crowdGap=Math.min(...people.filter((v,j)=>j!==i).map(v=>Math.hypot(p.x-v.x,p.z-v.z)));if(doorGap>4&&crowdGap>3)return {index:i,x:p.x,z:p.z};}return null;});
+          if(!talkTarget) throw new Error('Could not isolate an NPC for dialogue verification');
+          await page.evaluate(p => window.__ACCRA_DEBUG__.setPlayerPosition(p.x,p.z), talkTarget);
+          await page.keyboard.press('e');
+          await page.waitForFunction(() => document.getElementById('accra-conversation')?.style.display==='block',null,{timeout:5000});
+          const dialogueQA = await page.evaluate(i => ({line:document.getElementById('accra-conversation-line')?.textContent,choices:[...document.querySelectorAll('#accra-conversation-options button')].map(b=>b.textContent),resident:window.__ACCRA_DEBUG__.npcConversationState()[i]}), talkTarget.index);
+          if(!dialogueQA.line?.includes(dialogueQA.resident.profile.interest)||!dialogueQA.line?.includes(dialogueQA.resident.profile.ambition)||!dialogueQA.resident.log||!dialogueQA.choices.some(x=>x.includes(dialogueQA.resident.profile.interest))) throw new Error('NPC dialogue did not use their individual life profile or persist the conversation: '+JSON.stringify(dialogueQA));
+          await page.keyboard.press('Escape');
+          console.log('PASS: 54 unique NPC profiles drive individual dialogue and persistent conversation logs');
           await page.keyboard.press('j');
           const journalText = await page.locator('#accra-journal').textContent();
           if(!journalText?.includes('PLAYER JOURNAL')||!journalText.includes('Coastal supply recovery')||!journalText.includes('NEIGHBOURHOOD RELATIONSHIPS')) throw new Error('Live player journal did not render missions and relationships: '+journalText);
