@@ -821,7 +821,7 @@ async function preloadAvatarAssets(){
   const first=await getAvatarTemplate(selectedAvatarPreset);
   installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
   const enter=document.getElementById('enter');enter.disabled=false;enter.textContent='ENTER DISTRICT';
-  await spawnCrowd();
+  spawnCrowd().catch(error=>console.warn('Resident crowd loading deferred:',error));
  }catch(error){
   console.warn('Ara3D preset GLBs unavailable; loading bundled fallback.',error);
   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
@@ -956,6 +956,17 @@ function addSasabonsam(){
  folkloreCreatures.push({kind:'Sasabonsam',mesh:g,homeX:36,homeZ:11,phase:0,legs,hp:260,maxHp:260,attack:18,range:2.7,speed:2.25,alive:true,attackTimer:0,hitFlash:0,groundY:0});
 }
 addSasabonsam();
+// Replace the large Sasabonsam placeholder with a textured generated creature mesh.
+const sasabonsamAssetUrl='https://d8j0ntlcm91z4.cloudfront.net/user_3JuGKxMWRFZNM7oiMAsKkmYLKIY/hf_20261222_052622_e081ea4b-07cc-4695-b083-aa9369ba692b.glb';
+loadCharacterGLB(sasabonsamAssetUrl).then(gltf=>{
+ const creature=cloneSkinned(gltf.scene);creature.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(creature),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=3.9/Math.max(.1,size.y);creature.scale.setScalar(scale);creature.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ creature.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ const host=folkloreCreatures.find(c=>c.kind==='Sasabonsam')?.mesh;
+ if(host){for(const child of [...host.children])child.visible=false;host.add(creature);host.position.y=0;host.userData.generatedMesh=true;}
+ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.sasabonsamGeneratedMesh=true;
+}).catch(error=>{console.warn('Generated Sasabonsam GLB unavailable; using detailed procedural fallback:',error);window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.sasabonsamGeneratedMesh=false;});
 // Adze: firefly-like lights, drifting in a loose, intelligent cloud after dusk.
 const adzeGlow=new THREE.PointLight(0xff8a3d,0,12,2);scene.add(adzeGlow);
 const adzeCore=new THREE.Group();
@@ -1349,7 +1360,7 @@ for(const p of pedestrians){
  if(p.mesh.userData.head){const look=p.gazeTimer>0?Math.atan2(-pdx,-pdz):0;p.gazeTimer=Math.max(0,(p.gazeTimer||0)-dt);p.headYaw=THREE.MathUtils.damp(p.headYaw||0,look,.9,dt);p.mesh.userData.head.rotation.y=p.headYaw;}
  if(p.rigBones?.Head){const look=p.reacting?Math.atan2(-pdx,-pdz):0;p.rigBones.Head.rotation.y=THREE.MathUtils.damp(p.rigBones.Head.rotation.y,look,.9,dt);}
 }
-updateInstancedCrowd();for(const mixer of crowdActorMixers)mixer.update(dt);
+updateInstancedCrowd();for(const p of pedestrians){if(!p.mixer)continue;const near=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)<58;p.mesh.visible=near;if(near)p.mixer.update(dt);}
 if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=true;spiritTimer=18;spirit.position.set(player.position.x+15,8,-18);say('A coastal spirit has appeared above the rooftops…')}
 if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
 if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
