@@ -730,7 +730,7 @@ function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoa
 function createHairGuideSimulation(headBone,hasBraids=false){if(!headBone)return [];const material=new THREE.MeshStandardMaterial({color:0x211713,roughness:.88,metalness:0});const geometry=new THREE.CylinderGeometry(hasBraids?.006:.0045,hasBraids?.009:.0065,1,5,1);const strands=[],count=hasBraids?7:5,spacing=hasBraids?.032:.025;for(let i=0;i<count;i++){const x=(i-(count-1)/2)*spacing,z=-.035+(i%2)*.012,length=(hasBraids?.205:.105)*(1+(i%3)*.07),root=new THREE.Vector3(x,.105,z),points=[root.clone(),new THREE.Vector3(x*1.08,.105-length*.25,z-length*.18),new THREE.Vector3(x*1.22,.105-length*.58,z-length*.5),new THREE.Vector3(x*1.38,.105-length,z-length*.9)],previous=points.map(p=>p.clone()),rest=[0,length*.29,length*.33,length*.38],links=[];for(let j=1;j<4;j++){const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=false;mesh.receiveShadow=false;headBone.add(mesh);links.push(mesh);}strands.push({root,points,previous,rest,links,angle:0,velocity:0});}return strands;}
 async function getAvatarTemplate(index){
  if(avatarCache[index])return avatarCache[index];
- if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.loadedAvatarCount=avatarCache.filter(Boolean).length;return gltf;});
+ if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;return gltf;});
  return avatarLoadPromises[index];
 }
 function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;}
@@ -832,7 +832,7 @@ async function preloadAvatarAssets(){
   console.warn('Ara3D preset GLBs unavailable; loading bundled fallback.',error);
   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
   catch(e){try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani fallback',0);}catch(err){console.warn('Using procedural fallback player.',err);}}
- }finally{if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.loadedAvatarCount=avatarCache.filter(Boolean).length;markCrowdAssetPolicy();const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+ }finally{markCrowdAssetPolicy();const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
 }
 function installAraCharacter(character,label='Ara custom avatar',index=4){
  if(playerMixer)playerMixer.stopAllAction();
