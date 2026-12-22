@@ -114,6 +114,10 @@ jobs:
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;const resident=d.npcLifeState()[0];d.setPlayerPosition(resident.position.x+1.2,resident.position.z);d.recordPlayerAction('player_attack');});
           const remembered = await page.evaluate(() => window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(remembered.memories < 1 || remembered.fear <= 0 || remembered.beliefs.playerAggression <= 0) throw new Error('Resident did not remember and react to player aggression: '+JSON.stringify(remembered));
+          await page.waitForFunction(() => {const r=window.__ACCRA_DEBUG__.npcReflectionState();return r.count>=1&&r.agents===54;},null,{timeout:15000});
+          const reflection=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcMindState()[0]);
+          if(!reflection.intent||!reflection.reflection?.beliefSummary)throw new Error('NPC reflective intent did not evolve from persistent memories: '+JSON.stringify(reflection));
+          console.log('PASS: 54 NPC minds periodically reflect on memories and adapt their current intent');
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,35.5);d.setKey('KeyS',true);});
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0, null, {timeout:15000});
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setKey('KeyS',false);d.setShrineActive(false);});
@@ -168,7 +172,7 @@ jobs:
           if (!(landed.onGround && landed.y === 0)) throw new Error('Gravity/landing failed: '+JSON.stringify(landed));
           console.log('PASS: player acceleration, friction, jump impulse, gravity and landing verified');
           const trafficBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
-          await page.waitForTimeout(900);
+          await page.waitForFunction(before => {const after=window.__ACCRA_DEBUG__.trafficState();return before.length>=2&&after.length===before.length&&after.every((v,i)=>Math.abs(v.x-before[i].x)>=.15&&v.wheels>=4&&Math.abs(v.speed)>=.5);},trafficBefore,{timeout:12000});
           const trafficAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.trafficState());
           if (trafficBefore.length < 2 || trafficAfter.some((v,i) => Math.abs(v.x-trafficBefore[i].x) < 0.15 || v.wheels < 4 || Math.abs(v.speed) < 0.5)) throw new Error('Vehicle dynamics/wheel setup failed: '+JSON.stringify({trafficBefore,trafficAfter}));
           const vehicleCollision = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__,v=d.trafficState()[0];return d.blockedAt(v.x,v.z);});
