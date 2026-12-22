@@ -67,9 +67,10 @@ jobs:
           if(!Number.isFinite(movement.x)||!Number.isFinite(movement.z))throw new Error('Player physics state invalid: '+JSON.stringify(movement));
           if(errors.length)throw new Error('Desktop browser errors: '+errors.join(' | '));
           console.log('PASS desktop: instant player, 54 instanced human-shaped NPCs with varied styles, live NPC minds, FPS telemetry and playable entry: '+JSON.stringify(before));
+          await page.close();
           const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
           const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
-          await mobile.goto('http://127.0.0.1:8000/Preview/?quick=1&mobile=1',{waitUntil:'domcontentloaded',timeout:60000});
+          await mobile.goto('http://127.0.0.1:8000/Preview/?quick=1&mobile=1',{waitUntil:'commit',timeout:30000});
           await mobile.waitForSelector('#mobile-controls button[data-hold="ArrowUp"]',{timeout:20000});
           await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:30000});
           await mobile.waitForTimeout(1000);
