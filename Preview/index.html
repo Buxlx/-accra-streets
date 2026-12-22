@@ -959,12 +959,16 @@ function addMmoatia(x,z,index){
  const torso=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),dark);torso.scale.set(.82,1.12,.7);torso.position.y=.38;g.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.16,18,14),skin);head.position.set(0,.69,0);g.add(head);
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,8),skin);nose.rotation.x=-Math.PI/2;nose.rotation.z=Math.PI; nose.position.set(0,.66,.16);g.add(nose);
- for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),creatureMat(0xf1c96d,.2));eye.position.set(side*.065,.72,.135);g.add(eye);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025+(index%3)*.004,10,8),creatureMat([0xf1c96d,0x8de7ce,0xff754d,0xd7b8ff][index%4],.2));eye.position.set(side*.065,.72,.135);g.add(eye);
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.055+(index%2)*.025,.2+(index%3)*.035,7),index%2?spiritCloth:skin);ear.position.set(side*.145,.77,-.015);ear.rotation.z=side*-.75;g.add(ear);
+  if(index%3===0){const horn=new THREE.Mesh(new THREE.ConeGeometry(.045,.25,7),spiritGold);horn.position.set(side*.085,.89,-.015);horn.rotation.z=side*-.28;g.add(horn);}
+  if(index%3===1){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),spiritGold);cheek.position.set(side*.105,.63,.105);g.add(cheek);}
+  const armMark=new THREE.Mesh(new THREE.TorusGeometry(.047,.012,5,10),creatureMat([0x9b7550,0x5e9b8b,0x8a5c9e,0xc48b45][index%4]));armMark.position.set(side*.2,.4,.035);armMark.rotation.y=Math.PI/2;g.add(armMark);
   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.2,4,8),skin);leg.position.set(side*.085,.14,0);leg.rotation.z=side*.12;g.add(leg);
   const foot=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),spiritGold);foot.scale.set(.7,.45,1.5);foot.position.set(side*.085,.055,side*.025);foot.rotation.y=Math.PI;g.add(foot);
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.2,4,8),skin);arm.position.set(side*.2,.4,0);arm.rotation.z=side*.6;g.add(arm);
  }
- g.position.set(x,0,z);g.scale.setScalar(.72);g.visible=false;scene.add(g);
+ const mantle=new THREE.Mesh(new THREE.SphereGeometry(.205,12,9),creatureMat([0x3d5148,0x594235,0x343b58,0x574b31][index%4],.92));mantle.scale.set(.9,1.05,.78);mantle.position.set(0,.43,-.105);g.add(mantle);const tail=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.23,4,7),skin);tail.position.set(0,.24,-.2);tail.rotation.x=.9;g.add(tail);g.position.set(x,0,z);g.scale.setScalar(.72+(index%3)*.055);g.visible=false;scene.add(g);
  folkloreCreatures.push({kind:'Mmoatia',mesh:g,homeX:x,homeZ:z,phase:index*2.1,seed:index,alert:false,hp:55,maxHp:55,attack:7,range:1.65,speed:1.8,alive:true,attackTimer:0,hitFlash:0});
 }
 [[-48,8.8],[-20,13.5],[36,8.8],[55,-10.5]].forEach((p,i)=>addMmoatia(p[0],p[1],i));
