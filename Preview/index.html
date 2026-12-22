@@ -733,6 +733,20 @@ async function getAvatarTemplate(index){
  if(!avatarLoadPromises[index])avatarLoadPromises[index]=loadCharacterGLB(avatarAssetPaths[index]).then(gltf=>{avatarCache[index]=gltf;return gltf;});
  return avatarLoadPromises[index];
 }
+async function selectAvatar(index){
+ if(index<0||index>=avatarAssetPaths.length)return;
+ const enter=document.getElementById('enter');
+ try{
+  if(enter){enter.disabled=true;enter.textContent='LOADING CHARACTER…';}
+  const gltf=await getAvatarTemplate(index);
+  installCharacter(gltf,avatarAssetLabels[index],index);
+ }catch(error){
+  console.error('Avatar preset failed to load:',avatarAssetLabels[index],error);
+  say('That character could not load. Keeping your current player.');
+ }finally{
+  if(enter){enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+ }
+}
 function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;}
 function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
