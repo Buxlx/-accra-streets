@@ -756,7 +756,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
 // residents stream in only around the player, then are reused from four shared GLBs.
 const crowdActorMixers=[];
-let crowdSpawned=false,crowdStreamClock=0,crowdLoadedActors=0,crowdActiveActors=0,crowdSkinnedMeshesTotal=0;
+let crowdStreamClock=0,crowdLoadedActors=0,crowdActiveActors=0,crowdSkinnedMeshesTotal=0;
 const CROWD_DETAIL_RADIUS=34,CROWD_HIDE_RADIUS=43,CROWD_DETAIL_BUDGET=12;
 async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
