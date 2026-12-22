@@ -694,7 +694,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
  if(playerMixer)playerMixer.stopAllAction();
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
- const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+ const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){m.side=THREE.FrontSide;const name=(m.name||o.name||'').toLowerCase();if(/hair|braid|loc|ponytail/.test(name)){m.roughness=.46;m.metalness=0;if('sheen' in m){m.sheen=.22;m.sheenRoughness=.58;}}if(/skin|face|body/.test(name)){m.roughness=.72;m.metalness=0;}m.needsUpdate=true;}}}});
  const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;hero.position.set(0,0,0);hero.scale.setScalar(1);
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);
@@ -769,6 +769,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
   if(o.isSkinnedMesh&&o.geometry?.attributes?.position)vertexCount+=o.geometry.attributes.position.count;
   if(o.isMesh&&o.material)materialCount+=Array.isArray(o.material)?o.material.length:1;
  });
+ const araHead=playerRigBones.Head||playerRigBones.Neck||null;playerHairState={head:araHead,angle:0,velocity:0,baseHeadZ:araHead?.rotation.z||0,hasBraids:/braid|loc/i.test(String(document.getElementById('custom-hair')?.value||'')),guides:Object.values(playerRigBones).filter(b=>/hair|braid|loc|ponytail|tail/i.test(b.name)).map(b=>({bone:b,base:b.rotation.clone(),angle:0,velocity:0}))};
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
  document.getElementById('avatar-customizer').style.display='none';
@@ -1285,6 +1286,7 @@ const horizontalSpeed=horizontalVelocity.length();const targetFacing=yaw;player.
   playerLegs.speed=actualSpeed;
   if(playerMixer)playerMixer.update(dt);
   activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
+  if(playerHairState.head){const target=THREE.MathUtils.clamp(windVector.x*.055-horizontalVelocity.x*.009-vy*.004,-.16,.16);playerHairState.velocity+=(target-playerHairState.angle)*7*dt;playerHairState.velocity*=Math.exp(-5*dt);playerHairState.angle+=playerHairState.velocity*dt;playerHairState.head.rotation.z=playerHairState.baseHeadZ+playerHairState.angle;}for(const guide of playerHairState.guides||[]){const force=THREE.MathUtils.clamp(windVector.x*.12-horizontalVelocity.x*.014,-.22,.22);guide.velocity+=(force-guide.angle)*7*dt;guide.velocity*=Math.exp(-4.2*dt);guide.angle+=guide.velocity*dt;guide.bone.rotation.set(guide.base.x+guide.angle,guide.base.y,guide.base.z);}
   activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
  }else{
   if(desired!==activePlayerAnim){
