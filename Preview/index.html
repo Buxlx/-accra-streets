@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.22-streetlife-wind-1">
+<meta name="build-version" content="2026.12.22-streetlife-wind-2">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}\n#perf-hud{font-variant-numeric:tabular-nums}
@@ -136,41 +136,7 @@ function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function ground(){box(0,-.25,0,210,.5,140,mat(0x9b896b),false);box(0,.015,0,210,.12,15,road,false);box(0,.08,8.2,210,.18,2.8,concrete,false);box(0,.08,-8.2,210,.18,2.8,concrete,false);for(let x=-103;x<104;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-103;x<104;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
 ground();
-// Expanded neighbourhood edge: two quieter residential spurs, planted verges,
-// utility poles and compound-house silhouettes make the playable district wider.
-const edgePlaster=[mat(0xb89d7b),mat(0x8b9a8c),mat(0xb7a58b),mat(0x927b68)];
-const windFoliage=[];
-for(let side of [-1,1]){
- const edgeX=side*82;
- box(edgeX,.08,0,8,.16,66,concrete,false);
- for(let j=0;j<6;j++){
-  const z=-26+j*10.2,x=edgeX+side*(j%2)*3;
-  const w=7.2+(j%3)*.7,d=7.4+(j%2)*1.5,h=5.4+(j%3)*.65;
-  box(x,h/2,z,w,h,d,edgePlaster[(j+(side>0?1:0))%edgePlaster.length]);
-  box(x,h+.12,z,w+.22,.24,d+.22,mat(0x62594d));
-  box(x,.16,z,w-1,.18,d-1,mat(0x82745f),false);
-  for(let q=-1;q<=1;q++)box(x+q*1.35,2.05,z+d/2+.09,.82,1.15,.08,glass,false);
-  addCollider(x,z,w/2+.2,d/2+.2,'wall');
- }
- for(let j=0;j<8;j++){
-  const z=-29+j*8.3,treeX=edgeX+side*(j%2?7: -7);
-  cyl(treeX,1.65,z,.16,.22,3.3,mat(0x59422e),8);
-  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,10,8),mat([0x526d4b,0x65764b,0x47654e][j%3]));
-  crown.position.set(treeX,3.8,z);crown.scale.set(1.15,1.35,1.1);crown.castShadow=true;scene.add(crown);windFoliage.push({mesh:crown,phase:j*.83+side,baseY:3.8});
- }
- for(let j=0;j<3;j++){const poleX=edgeX+side*(j*15-15);cyl(poleX,4.1,0,.11,.14,8.2,mat(0x4d514b),8);box(poleX,8.1,0,1.5,.08,.08,metal,false);}
-}
-// Small roadside kiosks give the expanded residential edge recognisable street life.
-const kioskPalette=[mat(0xb85f3e),mat(0x3f7770),mat(0xd0a24e)];
-for(let k=0;k<4;k++){
- const x=(k%2?1:-1)*(91+(k%2)*2),z=-21+Math.floor(k/2)*39,paint=kioskPalette[k%3];
- for(const dx of [-1.35,1.35])for(const dz of [-1,1])box(x+dx,1.18,z+dz,.09,2.36,.09,wood,false);
- box(x,2.42,z,3.1,.13,2.5,paint,false);
- box(x,2.53,z,3.2,.08,2.6,cream,false);
- box(x,1.25,z+1.03,2.7,.12,.12,wood,false);
- for(let n=0;n<3;n++){const crate=box(x-0.8+n*.8,.48,z+.55,.62,.72,.62,wood,false);crate.rotation.y=n*.18;for(let q=0;q<4;q++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),mat([0xc65a36,0xd6a33c,0x6f914c][(n+q)%3]));fruit.position.set(x-.96+n*.8+(q%2)*.2,.91,z+.38+Math.floor(q/2)*.22);scene.add(fruit);}}
-}
- //\n// Street-surface realism: patched asphalt, worn lane paint, inspection covers,
+// Street-surface realism: patched asphalt, worn lane paint, inspection covers,
 // open roadside drains, paving joints and sagging overhead utility cables.
 const asphaltPatch=mat(0x414342,.98),asphaltScar=mat(0x252b2b,.99),pavingJoint=mat(0x716e62,.98),drainMetal=mat(0x343d3b,.62,.55);
 for(let i=0;i<34;i++){
@@ -216,6 +182,42 @@ const colliders=[];const doorMeshes=[];const interactables=[];
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
 const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
 function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
+// Expanded neighbourhood edge: two quieter residential spurs, planted verges,
+// utility poles and compound-house silhouettes make the playable district wider.
+const edgePlaster=[mat(0xb89d7b),mat(0x8b9a8c),mat(0xb7a58b),mat(0x927b68)];
+const windFoliage=[];
+for(let side of [-1,1]){
+ const edgeX=side*82;
+ box(edgeX,.08,0,8,.16,66,concrete,false);
+ for(let j=0;j<6;j++){
+  const z=-26+j*10.2,x=edgeX+side*(j%2)*3;
+  const w=7.2+(j%3)*.7,d=7.4+(j%2)*1.5,h=5.4+(j%3)*.65;
+  box(x,h/2,z,w,h,d,edgePlaster[(j+(side>0?1:0))%edgePlaster.length]);
+  box(x,h+.12,z,w+.22,.24,d+.22,mat(0x62594d));
+  box(x,.16,z,w-1,.18,d-1,mat(0x82745f),false);
+  for(let q=-1;q<=1;q++)box(x+q*1.35,2.05,z+d/2+.09,.82,1.15,.08,glass,false);
+  addCollider(x,z,w/2+.2,d/2+.2,'wall');
+ }
+ for(let j=0;j<8;j++){
+  const z=-29+j*8.3,treeX=edgeX+side*(j%2?7: -7);
+  cyl(treeX,1.65,z,.16,.22,3.3,mat(0x59422e),8);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,10,8),mat([0x526d4b,0x65764b,0x47654e][j%3]));
+  crown.position.set(treeX,3.8,z);crown.scale.set(1.15,1.35,1.1);crown.castShadow=true;scene.add(crown);windFoliage.push({mesh:crown,phase:j*.83+side,baseY:3.8});
+ }
+ for(let j=0;j<3;j++){const poleX=edgeX+side*(j*15-15);cyl(poleX,4.1,0,.11,.14,8.2,mat(0x4d514b),8);box(poleX,8.1,0,1.5,.08,.08,metal,false);}
+}
+// Small roadside kiosks give the expanded residential edge recognisable street life.
+const kioskWood=mat(0x725033,.92);
+const kioskPalette=[mat(0xb85f3e),mat(0x3f7770),mat(0xd0a24e)];
+for(let k=0;k<4;k++){
+ const x=(k%2?1:-1)*(91+(k%2)*2),z=-21+Math.floor(k/2)*39,paint=kioskPalette[k%3];
+ for(const dx of [-1.35,1.35])for(const dz of [-1,1])box(x+dx,1.18,z+dz,.09,2.36,.09,kioskWood,false);
+ box(x,2.42,z,3.1,.13,2.5,paint,false);
+ box(x,2.53,z,3.2,.08,2.6,cream,false);
+ box(x,1.25,z+1.03,2.7,.12,.12,kioskWood,false);
+ for(let n=0;n<3;n++){const crate=box(x-0.8+n*.8,.48,z+.55,.62,.72,.62,kioskWood,false);crate.rotation.y=n*.18;for(let q=0;q<4;q++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),mat([0xc65a36,0xd6a33c,0x6f914c][(n+q)%3]));fruit.position.set(x-.96+n*.8+(q%2)*.2,.91,z+.38+Math.floor(q/2)*.22);scene.add(fruit);}}
+}
+ //\n
 // mixed-use shopfronts, with varied heights and layered facade details
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
 const wallMat=plaster[i%plaster.length],doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
