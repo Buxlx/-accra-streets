@@ -66,6 +66,7 @@ jobs:
           const movement=await page.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
           if(!Number.isFinite(movement.x)||!Number.isFinite(movement.z))throw new Error('Player physics state invalid: '+JSON.stringify(movement));
           if(errors.length)throw new Error('Desktop browser errors: '+errors.join(' | '));
+          await page.close();
           console.log('PASS desktop: instant player, 54 instanced human-shaped NPCs with varied styles, live NPC minds, FPS telemetry and playable entry: '+JSON.stringify(before));
           await page.close();
           const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
