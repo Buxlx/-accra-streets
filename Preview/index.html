@@ -1078,7 +1078,7 @@ function resolvePlayerMotion(dx,dz){
  // Static architecture remains solid; moving vehicles are handled as physical impacts,
  // not invisible walls, so a moving trotro can actually hit the player.
  const nx=player.position.x+dx,nz=player.position.z+dz;
- const hit=traffic.find(t=>{const hx=2.15*t.scale+.48,hz=1.12*t.scale+.5;return nx>t.mesh.position.x-hx&&nx<t.mesh.position.x+hx&&nz>t.z-hz&&nz<t.z+hz;});
+ const hit=traffic.find(t=>t!==activeVehicle&&(()=>{const hx=2.15*t.scale+.48,hz=1.12*t.scale+.5;return nx>t.mesh.position.x-hx&&nx<t.mesh.position.x+hx&&nz>t.z-hz&&nz<t.z+hz;})());
  if(hit){
   const relativeSpeed=Math.abs(hit.speed-horizontalVelocity.x);
   if(vehicleImpactCooldown<=0&&Math.abs(hit.speed)>.8){const damage=Math.round(10+Math.min(22,relativeSpeed*2.15));const applied=applyPlayerDamage(damage);vehicleImpacts++;lastVehicleImpact={damage:applied,speed:+relativeSpeed.toFixed(2)};vehicleImpactCooldown=1.15;const awayX=player.position.x-hit.mesh.position.x,awayZ=player.position.z-hit.z,len=Math.hypot(awayX,awayZ)||1;horizontalVelocity.set(awayX/len*Math.max(3.2,relativeSpeed*.55),awayZ/len*Math.max(3.2,relativeSpeed*.55));vy=Math.max(vy,2.2);say('TRAFFIC IMPACT · -'+applied+' HEALTH');}
