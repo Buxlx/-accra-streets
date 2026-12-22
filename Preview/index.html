@@ -1237,17 +1237,36 @@ function savePlayerProgress(){neighbourhoodSocial.playerProgress={cash:playerCom
 function applyPlayerDamage(amount){const damageTaken=Math.max(1,Math.ceil(amount*(1-(playerCombat.damageReduction||0))));playerCombat.health=Math.max(0,playerCombat.health-damageTaken);savePlayerProgress();return damageTaken;}
 let vehicleImpactCooldown=0,vehicleImpacts=0,lastVehicleImpact={damage:0,speed:0};
 function resolvePlayerMotion(dx,dz){
- // Static architecture remains solid; moving vehicles are handled as physical impacts,
- // not invisible walls, so a moving trotro can actually hit the player.
- const nx=player.position.x+dx,nz=player.position.z+dz;
- const hit=traffic.find(t=>t!==activeVehicle&&(()=>{const hx=2.15*t.scale+.48,hz=1.12*t.scale+.5;return nx>t.mesh.position.x-hx&&nx<t.mesh.position.x+hx&&nz>t.z-hz&&nz<t.z+hz;})());
- if(hit){
-  const relativeSpeed=Math.abs(hit.speed-horizontalVelocity.x);
-  if(vehicleImpactCooldown<=0&&Math.abs(hit.speed)>.8){const damage=Math.round(10+Math.min(22,relativeSpeed*2.15));const applied=applyPlayerDamage(damage);vehicleImpacts++;lastVehicleImpact={damage:applied,speed:+relativeSpeed.toFixed(2)};vehicleImpactCooldown=1.15;broadcastPlayerAction('vehicle_crash');const awayX=player.position.x-hit.mesh.position.x,awayZ=player.position.z-hit.z,len=Math.hypot(awayX,awayZ)||1;horizontalVelocity.set(awayX/len*Math.max(3.2,relativeSpeed*.55),awayZ/len*Math.max(3.2,relativeSpeed*.55));vy=Math.max(vy,2.2);say('TRAFFIC IMPACT · -'+applied+' HEALTH');}
-  return;
+ // Continuous-feeling kinematic movement: subdivide long frame translations so
+ // high sprint speed, frame drops and diagonal motion cannot tunnel through walls.
+ // Each micro-step uses the same rounded-footprint test as the standing capsule.
+ const travel=Math.hypot(dx,dz),steps=Math.max(1,Math.min(96,Math.ceil(travel/.14)));
+ const sx=dx/steps,sz=dz/steps;
+ for(let step=0;step<steps;step++){
+  const nx=player.position.x+sx,nz=player.position.z+sz;
+  const hit=traffic.find(t=>t!==activeVehicle&&(()=>{
+   const hx=2.15*t.scale+.48,hz=1.12*t.scale+.5;
+   return nx>t.mesh.position.x-hx&&nx<t.mesh.position.x+hx&&nz>t.z-hz&&nz<t.z+hz;
+  })());
+  if(hit){
+   const relativeSpeed=Math.abs(hit.speed-horizontalVelocity.x);
+   if(vehicleImpactCooldown<=0&&Math.abs(hit.speed)>.8){
+    const damage=Math.round(10+Math.min(22,relativeSpeed*2.15)),applied=applyPlayerDamage(damage);
+    vehicleImpacts++;lastVehicleImpact={damage:applied,speed:+relativeSpeed.toFixed(2)};
+    vehicleImpactCooldown=1.15;broadcastPlayerAction('vehicle_crash');
+    const awayX=player.position.x-hit.mesh.position.x,awayZ=player.position.z-hit.z,len=Math.hypot(awayX,awayZ)||1;
+    horizontalVelocity.set(awayX/len*Math.max(3.2,relativeSpeed*.55),awayZ/len*Math.max(3.2,relativeSpeed*.55));
+    vy=Math.max(vy,2.2);say('TRAFFIC IMPACT · -'+applied+' HEALTH');
+   }
+   horizontalVelocity.multiplyScalar(.15);
+   break;
+  }
+  // Resolve each axis independently to preserve wall sliding at corners.
+  if(!blockedAt(player.position.x+sx,player.position.z))player.position.x+=sx;
+  else horizontalVelocity.x=0;
+  if(!blockedAt(player.position.x,player.position.z+sz))player.position.z+=sz;
+  else horizontalVelocity.y=0;
  }
- const sx=player.position.x+dx;if(!blockedAt(sx,player.position.z))player.position.x=sx;else horizontalVelocity.x=0;
- const sz=player.position.z+dz;if(!blockedAt(player.position.x,sz))player.position.z=sz;else horizontalVelocity.y=0;
 }
 const minimap=document.getElementById('minimap'),minimapCtx=minimap?.getContext('2d');let minimapTimer=0;
 function drawMinimap(){
