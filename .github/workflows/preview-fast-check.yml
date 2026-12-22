@@ -1,0 +1,81 @@
+name: Browser Quick Verification
+
+on:
+  push:
+    paths:
+      - "Preview/**"
+      - ".github/workflows/preview-fast-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-fast-check-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  browser-quick-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out preview
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: Preview
+          sparse-checkout-cone-mode: true
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Check module syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html=Path("Preview/index.html").read_text()
+          match=re.search(r'<script type="module">([\\s\\S]*?)</script>',html)
+          if not match: raise SystemExit("Preview module script missing")
+          Path("/tmp/preview.mjs").write_text(match.group(1))
+          PY
+          node --check /tmp/preview.mjs
+      - name: Run focused desktop and mobile browser checks
+        run: |
+          python3 -m http.server 8000 >/tmp/preview-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+          const page=await browser.newPage({viewport:{width:1280,height:800}});
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.goto('http://127.0.0.1:8000/Preview/?quick=1',{waitUntil:'domcontentloaded',timeout:60000});
+          await page.waitForSelector('canvas',{timeout:30000});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,{timeout:30000});
+          await page.waitForTimeout(1200);
+          const before=await page.evaluate(()=>({ready:window.__ACCRA_DEBUG__.playerAvatarReady,asset:window.__ACCRA_DEBUG__.playerAsset,perf:window.__ACCRA_DEBUG__.performanceState(),population:window.__ACCRA_DEBUG__.populationState(),crowd:{loaded:window.__ACCRA_DEBUG__.crowdAssetCount,active:window.__ACCRA_DEBUG__.crowdActiveActors,meshes:window.__ACCRA_DEBUG__.crowdSkinnedMeshes}}));
+          if(!before.ready||before.population.agents!==54||before.crowd.meshes<1||!Number.isFinite(before.perf.fps)||before.perf.fps<=0)throw new Error('Desktop runtime check failed: '+JSON.stringify(before));
+          await page.locator('#enter').click();
+          await page.waitForFunction(()=>document.getElementById('start').style.display==='none',{timeout:10000});
+          await page.waitForTimeout(900);
+          const movement=await page.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
+          if(!Number.isFinite(movement.x)||!Number.isFinite(movement.z))throw new Error('Player physics state invalid: '+JSON.stringify(movement));
+          if(errors.length)throw new Error('Desktop browser errors: '+errors.join(' | '));
+          console.log('PASS desktop: player ready, 54 individual NPC minds, skinned crowd loaded, FPS telemetry and playable entry: '+JSON.stringify(before));
+          const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+          const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
+          await mobile.goto('http://127.0.0.1:8000/Preview/?quick=1&mobile=1',{waitUntil:'domcontentloaded',timeout:60000});
+          await mobile.waitForSelector('#mobile-controls button[data-hold="ArrowUp"]',{timeout:20000});
+          await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,{timeout:30000});
+          await mobile.waitForTimeout(1000);
+          const mobileState=await mobile.evaluate(()=>({perf:window.__ACCRA_DEBUG__.performanceState(),controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]')}));
+          if(!Number.isFinite(mobileState.perf.fps)||mobileState.perf.fps<=0||mobileState.perf.pixelRatio<1.45||mobileState.controls==='none'||!mobileState.forward)throw new Error('Mobile browser check failed: '+JSON.stringify(mobileState));
+          if(mobileErrors.length)throw new Error('Mobile browser errors: '+mobileErrors.join(' | '));
+          console.log('PASS mobile: touch controls, player readiness and adaptive FPS/pixel density: '+JSON.stringify(mobileState));
+          await browser.close();
+          JS
