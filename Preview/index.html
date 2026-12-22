@@ -757,14 +757,14 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);
  setAvatarShowcase(source,gltf.animations||[]);
- playerRigBones={};let hasBraids=false;hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
+ playerRigBones={};let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  playerMixer=new THREE.AnimationMixer(hero);playerLegs=null;playerUsesAraRuntime=false;
  const walkClip=getClip(gltf,'walk'),runClip=getClip(gltf,'run'),idleClip=getClip(gltf,'idle');
  playerActions={Idle:idleClip?playerMixer.clipAction(idleClip):null,Walk:walkClip?playerMixer.clipAction(walkClip):null,Run:runClip?playerMixer.clipAction(runClip):null};
  playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='';
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
- if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerSkinnedMeshes=playerSkinnedMeshes;window.__ACCRA_DEBUG__.playerVertexCount=playerVertexCount;window.__ACCRA_DEBUG__.playerMaterialCount=playerMaterials.size;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
  say('Loaded '+assetName+' avatar.');
 }
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
