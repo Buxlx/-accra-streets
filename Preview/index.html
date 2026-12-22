@@ -891,7 +891,7 @@ async function buildCustomAvatar(){
   const accessories=accessory==='none'?[]:[accessory];
   const profile={kind:'ara-character',version:1,preset:'The Adventurer',newFace:seed,params:{name:'Custom Accra Avatar',seed,gender,ageYears:age,muscle:build,weight,height,proportions:.55,african:ethnic[0],asian:ethnic[1],caucasian:ethnic[2],skin,skinTint,eyes:'darkbrown',hair,hairColor,facialHair,outfit:'none',top,jacket,bottom,shoes,earrings:gender===0?'small_hoops':'none',accessories,carry,garmentStyles,rig:'game',faceBones:true,faceShapes:true,speechShapes:true,restPose:'A',animations:true,detail:'high',teeth:'teeth_base',tongue:true}};
   say('Building custom 3D character…');
-  const character=await createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')});
+  const character=await Promise.race([createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Custom character generation exceeded the fast-build budget; using bundled rig')),18000))]);
   installAraCharacter(character,'Ara custom avatar',4);
  }catch(error){
   console.warn('Ara3D custom generator unavailable; applying selections to bundled rigged human:',error);
