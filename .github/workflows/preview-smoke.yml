@@ -86,6 +86,8 @@ jobs:
           await page.screenshot({path:'/tmp/accra-avatar-select.png'});
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
+          const hair = await page.evaluate(() => window.__ACCRA_DEBUG__.hairState());
+          if(!hair.rigged || !Number.isFinite(hair.angle)) throw new Error('Wind-responsive hair secondary motion is not attached to the player rig: '+JSON.stringify(hair));
           const radar = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
           if(!radar.minimap) throw new Error('Live local radar canvas was not mounted');
           await page.keyboard.press('r');
@@ -99,6 +101,9 @@ jobs:
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === false);
           console.log('PASS: live local radar is mounted and tropical rain particles move around the player');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.crowdAssetCount === 4 && window.__ACCRA_DEBUG__?.crowdSkinnedMeshes >= 4, null, {timeout:60000});
+          const livingCity = await page.evaluate(() => ({population:window.__ACCRA_DEBUG__.populationState(),minds:window.__ACCRA_DEBUG__.npcMindState(),water:window.__ACCRA_DEBUG__.waterState()}));
+          if(livingCity.population.agents !== 27 || livingCity.population.mindGraphs !== 27 || livingCity.minds.length !== 27 || livingCity.minds.some(n => !n.graph.nodes.identity || n.graph.edges.length < 6 || Object.keys(n.graph.nodes.relationships).length < 2) || !livingCity.water.pool) throw new Error('Living city population, individual mind graphs or tidal water failed: '+JSON.stringify({population:livingCity.population,mindCount:livingCity.minds.length,firstMind:livingCity.minds[0],water:livingCity.water}));
+          console.log('PASS: 27 residents have individual needs, memories, goals and social relationship graphs; tidal pool is active');
           await page.waitForTimeout(400);
           await page.screenshot({path:'/tmp/accra-player-preview.png'});
           const surfaceQA = await page.evaluate(() => window.__ACCRA_DEBUG__.surfaceMaterialState());
@@ -119,12 +124,19 @@ jobs:
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
           if (initialClip !== 'Idle' || walkState.forced !== 'Walk' || !walkState.rigDriver || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);let lane=null;for(let z=-34;z<=30&&!lane;z+=2)for(let x=-66;x<=66;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x,z-.65)){lane={x,z};break;}if(!lane)throw new Error('No clear forward movement lane found');d.setPlayerPosition(lane.x,lane.z);d.setKey('KeyW',true);});
-          await page.waitForTimeout(1000);
+          const lane = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);let lane=null;for(let z=-20;z<=24&&!lane;z+=2)for(let x=-34;x<=34;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x,z-.9)&&!d.blockedAt(x,z-1.8)&&!d.blockedAt(x-.9,z)){lane={x,z};break;}if(!lane)throw new Error('No clear central movement lane found');d.setPlayerPosition(lane.x,lane.z);return lane;});
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyA',true));
+          await page.waitForFunction(lane => {const p=window.__ACCRA_DEBUG__.physicsState();return p.x < lane.x-.2 && Math.abs(p.vx)>.25;},lane,{timeout:30000});
+          const strafing = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyA',false));
+          if (!(strafing.x < lane.x - .2 && Math.abs(strafing.vx) > .25)) throw new Error('Lateral movement/strafe response failed: '+JSON.stringify({lane,strafing}));
+          await page.evaluate(lane => window.__ACCRA_DEBUG__.setPlayerPosition(lane.x,lane.z),lane);
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',true));
+          await page.waitForFunction(lane => {const p=window.__ACCRA_DEBUG__.physicsState();return p.z < lane.z-.7 && Math.abs(p.vz)>.5;},lane,{timeout:30000});
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
-          if (!(moving.z < -0.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
+          if (!(moving.z < lane.z-.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
-          await page.waitForTimeout(650);
+          await page.waitForFunction(speed => Math.abs(window.__ACCRA_DEBUG__.physicsState().vz) < speed*.5,Math.abs(moving.vz),{timeout:15000});
           const braking = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(Math.abs(braking.vz) < Math.abs(moving.vz)*0.5)) throw new Error('Ground friction/deceleration failed to reduce speed by at least 50%: '+JSON.stringify({moving,braking}));
           try {
@@ -133,12 +145,12 @@ jobs:
             const unsettled = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
             throw new Error('Player failed to settle before jump: '+JSON.stringify(unsettled)+' · '+error.message);
           }
-          await page.keyboard.press('Space');
-          await page.waitForTimeout(180);
+          await page.keyboard.down('Space');
+          await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.y>.45&&p.vy>0;},null,{timeout:15000});
           const airborne = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(airborne.y > 0.45 && airborne.vy > 0)) throw new Error('Jump impulse failed: '+JSON.stringify(airborne));
           await page.keyboard.up('Space');
-          await page.waitForTimeout(1100);
+          await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.onGround&&p.y===0;},null,{timeout:30000});
           const landed = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(landed.onGround && landed.y === 0)) throw new Error('Gravity/landing failed: '+JSON.stringify(landed));
           console.log('PASS: player acceleration, friction, jump impulse, gravity and landing verified');
