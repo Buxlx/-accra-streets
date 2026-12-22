@@ -817,6 +817,12 @@ function markCrowdAssetPolicy(){
  Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdActorMixers.length,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-skinned-plus-instanced-fallback'});
 }
 async function preloadAvatarAssets(){
+ // Put the lightweight rigged procedural player on screen immediately. The
+ // authored GLB replaces it when ready; network latency never blocks entry.
+ playerAvatarReady=true;player.visible=true;
+ const enterNow=document.getElementById('enter');
+ if(enterNow){enterNow.disabled=false;enterNow.textContent='ENTER DISTRICT';}
+ if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.playerAvatarReady=true;
  try{
   const first=await getAvatarTemplate(selectedAvatarPreset);
   installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
