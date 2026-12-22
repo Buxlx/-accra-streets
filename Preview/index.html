@@ -870,7 +870,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
 async function buildCustomAvatar(){
  const button=document.getElementById('build-custom'),enter=document.getElementById('enter');button.disabled=true;button.textContent='BUILDING…';enter.disabled=true;enter.textContent='BUILDING PLAYER…';
  try{
-  const createCharacter=await getAraCreateCharacter();
+  const createCharacter=await Promise.race([getAraCreateCharacter(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Ara3D generator timed out; switching to bundled rigged avatar')),12000))]);
   const gender=Number(document.getElementById('custom-gender').value),heritage=document.getElementById('custom-heritage').value;
   const ethnic=heritage==='african'?[1,0,0]:heritage==='asian'?[0,1,0]:heritage==='caucasian'?[0,0,1]:[.65,0,.35];
   const skinTone=document.getElementById('custom-skin').value,skinTint=skinTone==='deep'?'#a77a5e':skinTone==='warm'?'#d8b194':'#c5a087';
@@ -893,7 +893,17 @@ async function buildCustomAvatar(){
   say('Building custom 3D character…');
   const character=await createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')});
   installAraCharacter(character,'Ara custom avatar',4);
- }catch(error){console.error('Custom avatar build failed',error);say('Avatar build failed. Check connection and try again.');}
+ }catch(error){
+  console.warn('Ara3D custom generator unavailable; applying selections to bundled rigged human:',error);
+  try{
+   const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');
+   const skinValue=document.getElementById('custom-skin').value,skinHex=skinValue==='deep'?'#704633':skinValue==='warm'?'#9b684b':'#85563f';
+   const hairHex=document.getElementById('custom-hair-color').value,topHex=document.getElementById('custom-top-color').value;
+   gltf.scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){const n=((o.name||'')+' '+(m.name||'')).toLowerCase();if(!m.color)continue;if(/hair|braid|loc|ponytail/.test(n))m.color.set(hairHex);else if(/skin|face|body|arm|leg|hand/.test(n))m.color.set(skinHex);else if(/shirt|top|jacket|cloth|fabric/.test(n))m.color.set(topHex);}});
+   installCharacter(gltf,'Ara custom avatar',4);
+   say('Custom player ready with your selected look.');
+  }catch(fallbackError){console.error('Custom avatar build failed:',error,fallbackError);say('Custom avatar could not load. Your current player is ready.');}
+ }
  finally{button.disabled=false;button.textContent='BUILD MY CHARACTER';enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
 }
 // A small roaming goat can interrupt the market edge — a rare street moment.
