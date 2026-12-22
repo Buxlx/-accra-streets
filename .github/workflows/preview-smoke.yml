@@ -126,7 +126,9 @@ jobs:
           await page.keyboard.press('Escape');
           if(await page.locator('#accra-journal').isVisible()) throw new Error('Player journal did not close with Escape');
           console.log('PASS: J opens the live mission, cash, XP, companion and NPC relationship journal');
-                    const initialClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
+                    await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setKey('KeyA',false);d.setKey('KeyW',false);d.setMotion(null);const p=d.physicsState();d.setPlayerPosition(p.x,p.z);});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.activePlayerAnim === 'Idle',null,{timeout:8000});
+          const initialClip = await page.evaluate(() => window.__ACCRA_DEBUG__.activePlayerAnim);
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setMotion('Walk');});
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
@@ -183,7 +185,7 @@ jobs:
           if(exitedVehicle.active) throw new Error('E did not exit the player vehicle');
           console.log('PASS: enter vehicle, accelerate under player control, and exit back to on-foot movement verified');
           const crowdBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
-          if(crowdBefore.length < 9) throw new Error('Pedestrian crowd did not initialise: '+JSON.stringify(crowdBefore));
+          if(crowdBefore.length < 54) throw new Error('Pedestrian crowd did not initialise: '+JSON.stringify(crowdBefore));
           await page.waitForTimeout(850);
           const crowdAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.pedestrianState());
           if(crowdAfter.every((p,i) => Math.hypot(p.x-crowdBefore[i].x,p.z-crowdBefore[i].z)<0.08)) throw new Error('Pedestrian patrol navigation is not moving');
