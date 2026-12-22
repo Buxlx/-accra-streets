@@ -1285,7 +1285,7 @@ const horizontalSpeed=horizontalVelocity.length();const targetFacing=yaw;player.
  if(playerUsesAraRuntime&&playerLegs){
   playerLegs.speed=actualSpeed;
   if(playerMixer)playerMixer.update(dt);
-  activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
+  activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);if(playerRigBones){if(!onGround){for(const n of ['LeftArm','RightArm'])if(playerRigBones[n])playerRigBones[n].rotation.x-=.38;for(const n of ['LeftLeg','RightLeg'])if(playerRigBones[n])playerRigBones[n].rotation.x+=.18;}if(jumpSquatTimer>0||landingRecovery>0){for(const n of ['LeftLeg','RightLeg'])if(playerRigBones[n])playerRigBones[n].rotation.x+=.22*(jumpSquatTimer>0?1:landingRecovery/.24);if(playerRigBones.Spine)playerRigBones.Spine.rotation.x+=.08;}}
   if(playerHairState.head){const target=THREE.MathUtils.clamp(windVector.x*.055-horizontalVelocity.x*.009-vy*.004,-.16,.16);playerHairState.velocity+=(target-playerHairState.angle)*7*dt;playerHairState.velocity*=Math.exp(-5*dt);playerHairState.angle+=playerHairState.velocity*dt;playerHairState.head.rotation.z=playerHairState.baseHeadZ+playerHairState.angle;}for(const guide of playerHairState.guides||[]){const force=THREE.MathUtils.clamp(windVector.x*.12-horizontalVelocity.x*.014,-.22,.22);guide.velocity+=(force-guide.angle)*7*dt;guide.velocity*=Math.exp(-4.2*dt);guide.angle+=guide.velocity*dt;guide.bone.rotation.set(guide.base.x+guide.angle,guide.base.y,guide.base.z);}
   activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
  }else{
