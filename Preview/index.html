@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.22-neighbourhood-expansion-2">
+<meta name="build-version" content="2026.12.22-streetlife-wind-1">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}\n#perf-hud{font-variant-numeric:tabular-nums}
@@ -139,6 +139,7 @@ ground();
 // Expanded neighbourhood edge: two quieter residential spurs, planted verges,
 // utility poles and compound-house silhouettes make the playable district wider.
 const edgePlaster=[mat(0xb89d7b),mat(0x8b9a8c),mat(0xb7a58b),mat(0x927b68)];
+const windFoliage=[];
 for(let side of [-1,1]){
  const edgeX=side*82;
  box(edgeX,.08,0,8,.16,66,concrete,false);
@@ -155,9 +156,19 @@ for(let side of [-1,1]){
   const z=-29+j*8.3,treeX=edgeX+side*(j%2?7: -7);
   cyl(treeX,1.65,z,.16,.22,3.3,mat(0x59422e),8);
   const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,10,8),mat([0x526d4b,0x65764b,0x47654e][j%3]));
-  crown.position.set(treeX,3.8,z);crown.scale.set(1.15,1.35,1.1);crown.castShadow=true;scene.add(crown);
+  crown.position.set(treeX,3.8,z);crown.scale.set(1.15,1.35,1.1);crown.castShadow=true;scene.add(crown);windFoliage.push({mesh:crown,phase:j*.83+side,baseY:3.8});
  }
  for(let j=0;j<3;j++){const poleX=edgeX+side*(j*15-15);cyl(poleX,4.1,0,.11,.14,8.2,mat(0x4d514b),8);box(poleX,8.1,0,1.5,.08,.08,metal,false);}
+}
+// Small roadside kiosks give the expanded residential edge recognisable street life.
+const kioskPalette=[mat(0xb85f3e),mat(0x3f7770),mat(0xd0a24e)];
+for(let k=0;k<4;k++){
+ const x=(k%2?1:-1)*(91+(k%2)*2),z=-21+Math.floor(k/2)*39,paint=kioskPalette[k%3];
+ for(const dx of [-1.35,1.35])for(const dz of [-1,1])box(x+dx,1.18,z+dz,.09,2.36,.09,wood,false);
+ box(x,2.42,z,3.1,.13,2.5,paint,false);
+ box(x,2.53,z,3.2,.08,2.6,cream,false);
+ box(x,1.25,z+1.03,2.7,.12,.12,wood,false);
+ for(let n=0;n<3;n++){const crate=box(x-0.8+n*.8,.48,z+.55,.62,.72,.62,wood,false);crate.rotation.y=n*.18;for(let q=0;q<4;q++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),mat([0xc65a36,0xd6a33c,0x6f914c][(n+q)%3]));fruit.position.set(x-.96+n*.8+(q%2)*.2,.91,z+.38+Math.floor(q/2)*.22);scene.add(fruit);}}
 }
  //\n// Street-surface realism: patched asphalt, worn lane paint, inspection covers,
 // open roadside drains, paving joints and sagging overhead utility cables.
@@ -1132,7 +1143,7 @@ function drawMinimap(){
 // A dedicated timer drives weather independently of the scene's render/gameplay loop.
 // Rain is advanced by the same requestAnimationFrame clock as the world. This avoids
 // throttled background timers drifting out of sync with rendering and smoke tests.
-let npcMindSaveTimer=0,npcMindDirty=false;function animate(){requestAnimationFrame(animate);const frameNow=performance.now();updatePerformance(frameNow);const dt=Math.min(clock.getDelta(),.08);npcMindSaveTimer+=dt;if((npcMindDirty&&npcMindSaveTimer>4)||npcMindSaveTimer>20){for(let i=0;i<pedestrians.length;i++){const m=neighbourhoodSocial.npcs[i].mind;m.needs={...pedestrians[i].life.needs};m.mood=m.fear>.62?'afraid':m.anger>.58?'angry':m.respect>.5?'warm':m.curiosity>.65?'curious':'neutral';}saveSocial();npcMindDirty=false;npcMindSaveTimer=0;}windPhase+=dt*.17;const gust=.65+.35*Math.sin(clock.elapsedTime*.23)+.12*Math.sin(clock.elapsedTime*.91);windVector.set(Math.cos(windPhase)*gust,Math.sin(windPhase*.73)*gust);for(const impulse of waterImpulses)impulse.life+=dt;for(let i=waterImpulses.length-1;i>=0;i--)if(waterImpulses[i].life>2.2)waterImpulses.splice(i,1);const waterAttr=tidalWaterGeo.attributes.position;for(let i=0;i<waterAttr.count;i++){const x=tidalWaterBase[i*3],z=tidalWaterBase[i*3+1];let height=.026*Math.sin(x*2.4+clock.elapsedTime*1.8+windVector.x*1.8)+.019*Math.cos(z*2.1-clock.elapsedTime*1.35+windVector.y*1.6)+.012*Math.sin((x+z)*3-clock.elapsedTime*2.2);for(const impulse of waterImpulses){const d=Math.hypot(x-impulse.x,z-impulse.z),front=d-impulse.life*3.8;height+=Math.sin(front*6.2)*Math.exp(-d*.78)*Math.exp(-impulse.life*1.75)*impulse.strength*.055;}waterAttr.setZ(i,height);}waterAttr.needsUpdate=true;if((waterNormalFrame++%3)===0)tidalWaterGeo.computeVertexNormals();waterStepCooldown=Math.max(0,waterStepCooldown-dt);if(inCoastalShrine&&onGround&&horizontalVelocity.length()>.85&&waterStepCooldown<=0){const lx=player.position.x-69,lz=player.position.z-38;if(lx*lx+lz*lz<2.9*2.9){spawnTidalRipple(player.position.x,player.position.z,1);waterStepCooldown=.28;}}for(let i=tidalRipples.length-1;i>=0;i--){const r=tidalRipples[i];r.life+=dt;const k=r.life/r.max;r.mesh.scale.setScalar(1+k*5);r.mesh.material.opacity=(1-k)*.72;if(k>=1){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();tidalRipples.splice(i,1);}}
+let npcMindSaveTimer=0,npcMindDirty=false;function animate(){requestAnimationFrame(animate);const frameNow=performance.now();updatePerformance(frameNow);const dt=Math.min(clock.getDelta(),.08);npcMindSaveTimer+=dt;if((npcMindDirty&&npcMindSaveTimer>4)||npcMindSaveTimer>20){for(let i=0;i<pedestrians.length;i++){const m=neighbourhoodSocial.npcs[i].mind;m.needs={...pedestrians[i].life.needs};m.mood=m.fear>.62?'afraid':m.anger>.58?'angry':m.respect>.5?'warm':m.curiosity>.65?'curious':'neutral';}saveSocial();npcMindDirty=false;npcMindSaveTimer=0;}windPhase+=dt*.17;const gust=.65+.35*Math.sin(clock.elapsedTime*.23)+.12*Math.sin(clock.elapsedTime*.91);windVector.set(Math.cos(windPhase)*gust,Math.sin(windPhase*.73)*gust);for(const tree of windFoliage){const sway=Math.sin(clock.elapsedTime*.82+tree.phase)*.045*gust;tree.mesh.rotation.z=sway+windVector.x*.018;tree.mesh.rotation.x=Math.cos(clock.elapsedTime*.61+tree.phase)*.025*gust;}for(const impulse of waterImpulses)impulse.life+=dt;for(let i=waterImpulses.length-1;i>=0;i--)if(waterImpulses[i].life>2.2)waterImpulses.splice(i,1);const waterAttr=tidalWaterGeo.attributes.position;for(let i=0;i<waterAttr.count;i++){const x=tidalWaterBase[i*3],z=tidalWaterBase[i*3+1];let height=.026*Math.sin(x*2.4+clock.elapsedTime*1.8+windVector.x*1.8)+.019*Math.cos(z*2.1-clock.elapsedTime*1.35+windVector.y*1.6)+.012*Math.sin((x+z)*3-clock.elapsedTime*2.2);for(const impulse of waterImpulses){const d=Math.hypot(x-impulse.x,z-impulse.z),front=d-impulse.life*3.8;height+=Math.sin(front*6.2)*Math.exp(-d*.78)*Math.exp(-impulse.life*1.75)*impulse.strength*.055;}waterAttr.setZ(i,height);}waterAttr.needsUpdate=true;if((waterNormalFrame++%3)===0)tidalWaterGeo.computeVertexNormals();waterStepCooldown=Math.max(0,waterStepCooldown-dt);if(inCoastalShrine&&onGround&&horizontalVelocity.length()>.85&&waterStepCooldown<=0){const lx=player.position.x-69,lz=player.position.z-38;if(lx*lx+lz*lz<2.9*2.9){spawnTidalRipple(player.position.x,player.position.z,1);waterStepCooldown=.28;}}for(let i=tidalRipples.length-1;i>=0;i--){const r=tidalRipples[i];r.life+=dt;const k=r.life/r.max;r.mesh.scale.setScalar(1+k*5);r.mesh.material.opacity=(1-k)*.72;if(k>=1){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();tidalRipples.splice(i,1);}}
 if(raining){rain.position.set(player.position.x,player.position.y,player.position.z);for(let i=0;i<rainCount;i++){const k=i*3;rainPositions[k+1]-=27*dt;if(rainPositions[k+1]<-.5){rainPositions[k]=(Math.random()-.5)*110;rainPositions[k+1]=14+Math.random()*18;rainPositions[k+2]=(Math.random()-.5)*75;}}rainGeo.attributes.position.needsUpdate=true;rainFrame++;}
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=nightMode?nightSky:daySky;
 scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
