@@ -764,7 +764,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='';
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
- if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerAvatarReady=true;window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
  say('Loaded '+assetName+' avatar.');
 }
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
@@ -836,7 +836,7 @@ async function preloadAvatarAssets(){
  playerAvatarReady=true;player.visible=true;
  const enterNow=document.getElementById('enter');
  if(enterNow){enterNow.disabled=false;enterNow.textContent='ENTER DISTRICT';}
- if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.playerAvatarReady=true;
+ 
  try{
   const first=await getAvatarTemplate(selectedAvatarPreset);
   installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
@@ -864,7 +864,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
  playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
  document.getElementById('avatar-customizer').style.display='none';
- if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerAvatarReady:true,playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
+ if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
  say('Loaded '+label+' avatar.');
 }
 async function buildCustomAvatar(){
