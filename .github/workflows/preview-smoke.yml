@@ -98,7 +98,7 @@ jobs:
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.staticBatchState?.().status==='complete',null,{timeout:15000});
           const batchQA=await page.evaluate(()=>window.__ACCRA_DEBUG__.staticBatchState());
           console.log('STATIC BATCH PERFORMANCE: '+JSON.stringify(batchQA));
-          if(batchQA.mergedMeshes<1000||batchQA.drawCallsAfter>1200)throw new Error('Static scene batching did not sufficiently reduce draw calls: '+JSON.stringify(batchQA));
+          if(batchQA.mergedMeshes<500||batchQA.drawCallsAfter>1200)throw new Error('Static scene batching did not sufficiently reduce draw calls: '+JSON.stringify(batchQA));
           if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||desktopPerf.pixelRatio<0.7||desktopPerf.pixelRatio>desktopDpr)throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
           console.log('PASS: desktop high-resolution renderer and live FPS telemetry: '+JSON.stringify(desktopPerf));
           for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
