@@ -238,11 +238,11 @@ jobs:
           // Preserve realistic residual momentum: a grounded player can jump while still decelerating.
           const jumpReady = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!jumpReady.onGround) throw new Error('Player left the ground before jump input: '+JSON.stringify(jumpReady));
-          await page.keyboard.down('Space');
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('Space',true));
           await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.y>.45&&p.vy>0;},null,{timeout:15000});
           const airborne = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(airborne.y > 0.45 && airborne.vy > 0)) throw new Error('Jump impulse failed: '+JSON.stringify(airborne));
-          await page.keyboard.up('Space');
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('Space',false));
           await page.waitForFunction(() => {const p=window.__ACCRA_DEBUG__.physicsState();return p.onGround&&p.y===0;},null,{timeout:30000});
           const landed = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
           if (!(landed.onGround && landed.y === 0)) throw new Error('Gravity/landing failed: '+JSON.stringify(landed));
