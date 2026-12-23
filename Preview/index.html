@@ -1219,7 +1219,7 @@ async function getCrowdTemplate(index){
  if(!crowdLoadPromises[index])crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{crowdCache[index]=g;return g;}).catch(error=>{crowdLoadPromises[index]=null;throw error;});
  return crowdLoadPromises[index];
 }
-async function applyResidentIdentityVariation(actor,residentId){
+function applyResidentIdentityVariation(actor,residentId){
  const seed=((residentId+1)*2654435761)>>>0;
  const hue=((seed>>>8)%360)/360;
  let outfitMaterials=0;
@@ -1227,7 +1227,7 @@ async function applyResidentIdentityVariation(actor,residentId){
   if(!mesh.isMesh)return;
   const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
   const label=((mesh.name||'')+' '+mats.map(m=>m?.name||'').join(' ')).toLowerCase();
-  if(!/(cloth|fabric|shirt|jacket|hood|trouser|pant|dress|skirt|uniform|jersey|coat|sweater|outfit|garment)/.test(label))return;
+  if(!/(cloth|fabric|shirt|tee|jacket|hood|trouser|pant|jean|denim|dress|skirt|uniform|jersey|coat|sweater|outfit|garment|sneaker|shoe|backpack|bag|scarf)/.test(label))return;
   const varied=mats.map(material=>{
    if(!material)return material;
    const copy=material.clone();
@@ -1264,8 +1264,17 @@ async function attachDetailedResident(p){
     p.crowdMixer=new THREE.AnimationMixer(actor);
     p.crowdActions={idle:idle?p.crowdMixer.clipAction(idle):null,walk:walk?p.crowdMixer.clipAction(walk):null,run:run?p.crowdMixer.clipAction(run):null};
     p.crowdAnimWeights={idle:1,walk:0,run:0};
-    for(const [key,action] of Object.entries(p.crowdActions))if(action){action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(key==='idle'?1:0);action.play();}
-    if(!idle&&!walk&&!run){const fallback=p.crowdMixer.clipAction(clips[0]);fallback.play();p.crowdActions={fallback};}
+    // Desynchronise residents so a whole street does not breathe or step in unison.
+    const phaseSeed=((p.id+1)*2654435761)>>>0;
+    for(const [key,action] of Object.entries(p.crowdActions))if(action){
+     action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;
+     action.setEffectiveWeight(key==='idle'?1:0);
+     action.play();
+     action.time=((phaseSeed>>>((key==='walk'?5:11)))%1000)/1000*Math.max(.01,action.getClip().duration);
+    }
+    p.crowdIdleRate=.88+((phaseSeed>>>16)%25)/100;
+    p.crowdWalkRate=.94+((phaseSeed>>>8)%19)/100;
+    if(!idle&&!walk&&!run){const fallback=p.crowdMixer.clipAction(clips[0]);fallback.play();fallback.time=((phaseSeed>>>9)%1000)/1000*Math.max(.01,fallback.getClip().duration);p.crowdActions={fallback};}
     crowdActorMixers.push(p.crowdMixer);
    }
    crowdLoadedActors++;crowdSkinnedMeshesTotal+=actorSkinnedMeshes;
@@ -1314,7 +1323,12 @@ function updateCrowdStreaming(dt){
     for(const key of ['idle','walk','run'])if(actions[key])actions[key].setEffectiveWeight(weights[key]);
     if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(speed/1.05,.72,1.42);
     if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(speed/2.55,.78,1.28);
-   }else p.crowdMixer.timeScale=THREE.MathUtils.clamp(speed/.95,.2,1.65);
+   }else{
+    const moving=speed>.08;
+    p.crowdMixer.timeScale=moving?THREE.MathUtils.clamp(speed/.95,.55,1.85):(p.crowdIdleRate||1);
+   }
+   if(actions?.walk)actions.walk.timeScale*=p.crowdWalkRate||1;
+   if(actions?.run)actions.run.timeScale*=p.crowdWalkRate||1;
    p.crowdMixer.update(dt);
   }
   crowdActiveActors++;
