@@ -6,7 +6,7 @@ Updated: 2026-12-23
 
 Keep the browser preview provider-neutral and local-first. Do not add a hosted weather API, paid sky asset, paid TTS/LLM, or remote runtime dependency to the playable path. The browser scene already owns its sky, fog, rain, wet road, puddles, wind, foliage response, water, lightning and day/night loop. The new work makes those systems climate-aware and makes NPC memory observation depend on plausible perception rather than broadcasting every event to everyone nearby.
 
-For Unreal Engine 5.8, evaluate source-available weather systems in a disposable test project before adopting one. Do not copy a UE 5.7 plugin into the shipping project without a 5.8 build test.
+The native project already contains an AccraWeatherDirectorComponent and replicated AccraWorldClockComponent with seasonal weighted weather selection. Preserve those as the authority for native world state. This pass improves the browser implementation and documents native provider candidates; it does not silently replace the native weather foundation with an unverified third-party plugin. For Unreal Engine 5.8, evaluate source-available weather systems in a disposable test project before adopting one. Do not copy a UE 5.7 plugin into the shipping project without a 5.8 build test.
 
 ## Provider and architecture research
 
