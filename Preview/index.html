@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.23-hud-locomotion-refinement-1">
+<meta name="build-version" content="2026.12.23-hud-locomotion-refinement-2">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}\n#perf-hud{font-variant-numeric:tabular-nums}
@@ -1031,11 +1031,12 @@ const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let ara3dModulePromise=null;
-let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false};
+let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
  const module=await ara3dModulePromise;return module.createCharacter;
 }
+function playAraMotion(name,loop=false){const action=playerActions[name];if(!action)return false;if(activeAraMotionAction&&activeAraMotionAction!==action)activeAraMotionAction.fadeOut(.12);action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.12).play();activeAraMotionAction=action;return true;}
 function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
 function createHairGuideSimulation(headBone,hasBraids=false){if(!headBone)return [];const material=new THREE.MeshStandardMaterial({color:0x211713,roughness:.88,metalness:0});const geometry=new THREE.CylinderGeometry(hasBraids?.006:.0045,hasBraids?.009:.0065,1,5,1);const strands=[],count=hasBraids?7:5,spacing=hasBraids?.032:.025;for(let i=0;i<count;i++){const x=(i-(count-1)/2)*spacing,z=-.035+(i%2)*.012,length=(hasBraids?.205:.105)*(1+(i%3)*.07),root=new THREE.Vector3(x,.105,z),points=[root.clone(),new THREE.Vector3(x*1.08,.105-length*.25,z-length*.18),new THREE.Vector3(x*1.22,.105-length*.58,z-length*.5),new THREE.Vector3(x*1.38,.105-length,z-length*.9)],previous=points.map(p=>p.clone()),rest=[0,length*.29,length*.33,length*.38],links=[];for(let j=1;j<4;j++){const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=false;mesh.receiveShadow=false;headBone.add(mesh);links.push(mesh);}strands.push({root,points,previous,rest,links,angle:0,velocity:0});}return strands;}
 async function getAvatarTemplate(index){
@@ -1192,7 +1193,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  for(const child of playerFallbackChildren)child.visible=false;
  activeAraCharacter=character;activeAraIsCustom=index===4;setAvatarShowcase(character.scene,['idle','walk','run'].map(name=>character.clip?.(name)).filter(Boolean));heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
- playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={};activePlayerAction=null;activePlayerAnim='';
+ playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerLegs.walkSpeed=2.45;playerLegs.runSpeed=5.4;playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={JumpStart:character.clip?.('jump_start')?playerMixer.clipAction(character.clip('jump_start')):null,JumpAir:character.clip?.('jump_in_air')?playerMixer.clipAction(character.clip('jump_in_air')):null,JumpLand:character.clip?.('jump_land')?playerMixer.clipAction(character.clip('jump_land')):null,Fall:character.clip?.('fall')?playerMixer.clipAction(character.clip('fall')):null};activeAraMotionAction=null;araJumpState='ground';araJumpElapsed=0;activePlayerAction=null;activePlayerAnim='';
  playerRigBones={};let skinnedMeshes=0,vertexCount=0,materialCount=0,hasBraids=false;
  heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){skinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;}
   if(o.isSkinnedMesh&&o.geometry?.attributes?.position)vertexCount+=o.geometry.attributes.position.count;
@@ -1229,7 +1230,7 @@ async function buildCustomAvatar(){
   const accessories=accessory==='none'?[]:[accessory];
   const profile={kind:'ara-character',version:1,preset:'The Adventurer',newFace:seed,params:{name:'Custom Accra Avatar',seed,gender,ageYears:age,muscle:build,weight,height,proportions:.55,african:ethnic[0],asian:ethnic[1],caucasian:ethnic[2],skin,skinTint,eyes:'darkbrown',hair,hairColor,facialHair,outfit:'none',top,jacket,bottom,shoes,earrings:gender===0?'small_hoops':'none',accessories,carry,garmentStyles,rig:'game',faceBones:true,faceShapes:true,speechShapes:true,restPose:'A',animations:true,detail:'high',teeth:'teeth_base',tongue:true}};
   say('Building custom 3D character…');
-  const character=await Promise.race([createCharacter(profile,{animations:['idle','walk','run'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Custom character generation exceeded the fast-build budget; using bundled rig')),18000))]);
+  const character=await Promise.race([createCharacter(profile,{animations:['idle','walk','run','jump_start','jump_in_air','jump_land','fall'],detail:'high',onProgress:(label,fraction)=>say(label+' '+Math.round(fraction*100)+'%')}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Custom character generation exceeded the fast-build budget; using bundled rig')),18000))]);
   installAraCharacter(character,'Ara custom avatar',4);
  }catch(error){
   console.warn('Ara3D custom generator unavailable; applying selections to bundled rigged human:',error);
@@ -1923,10 +1924,15 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const desired=forced||(actualSpeed>3.25?'Run':actualSpeed>.18?'Walk':'Idle');
  playerGaitBlend=THREE.MathUtils.damp(playerGaitBlend,desired==='Run'?1:desired==='Walk'?.62:0,9,dt);
  if(playerUsesAraRuntime&&playerLegs){
-  playerLegs.speed=actualSpeed;
+  if(!onGround&&araJumpState==='ground'){araJumpState='takeoff';araJumpElapsed=0;playerLegs.stop();if(!playAraMotion('JumpStart',false)){playAraMotion('JumpAir',true);araJumpState='air';}}
+  if(!onGround&&araJumpState==='takeoff'){araJumpElapsed+=dt;const duration=playerActions.JumpStart?.getClip().duration||.22;if(araJumpElapsed>=duration){playAraMotion('JumpAir',true);araJumpState='air';araJumpElapsed=0;}}
+  if(!onGround&&araJumpState==='air'&&vy<-.65&&playAraMotion('Fall',true))araJumpState='fall';
+  if(onGround&&araJumpState!=='ground'&&araJumpState!=='landing'){araJumpState='landing';araJumpElapsed=0;playAraMotion('JumpLand',false);}
+  if(araJumpState==='landing'){araJumpElapsed+=dt;const duration=playerActions.JumpLand?.getClip().duration||.34;if(araJumpElapsed>=Math.max(.22,duration*.88)){if(activeAraMotionAction)activeAraMotionAction.fadeOut(.12);activeAraMotionAction=null;playerLegs=activeAraCharacter.locomotion(playerMixer);playerLegs.walkSpeed=2.45;playerLegs.runSpeed=5.4;araJumpState='ground';}}
+  if(araJumpState==='ground')playerLegs.speed=actualSpeed;
   if(playerMixer)playerMixer.update(dt);
   activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
-  activePlayerAnim=actualSpeed<.15?'Idle':actualSpeed<3.7?'Walk':'Run';
+  activePlayerAnim=araJumpState==='ground'?(actualSpeed<.15?'Idle':actualSpeed<2.45?'Walk':'Run'):(araJumpState==='landing'?'JumpLand':'Jump');
  }else{
   if(desired!==activePlayerAnim){
    const next=playerActions[desired]||null;
