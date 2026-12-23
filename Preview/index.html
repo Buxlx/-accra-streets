@@ -1321,14 +1321,12 @@ function updateCrowdStreaming(dt){
     const blend=1-Math.exp(-5.5*dt);
     weights.idle+=(targetIdle-weights.idle)*blend;weights.walk+=(targetWalk-weights.walk)*blend;weights.run+=(targetRun-weights.run)*blend;
     for(const key of ['idle','walk','run'])if(actions[key])actions[key].setEffectiveWeight(weights[key]);
-    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(speed/1.05,.72,1.42);
-    if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(speed/2.55,.78,1.28);
+    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(speed/1.05,.72,1.42)*(p.crowdWalkRate||1);
+    if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(speed/2.55,.78,1.28)*(p.crowdWalkRate||1);
    }else{
     const moving=speed>.08;
     p.crowdMixer.timeScale=moving?THREE.MathUtils.clamp(speed/.95,.55,1.85):(p.crowdIdleRate||1);
    }
-   if(actions?.walk)actions.walk.timeScale*=p.crowdWalkRate||1;
-   if(actions?.run)actions.run.timeScale*=p.crowdWalkRate||1;
    p.crowdMixer.update(dt);
   }
   crowdActiveActors++;
