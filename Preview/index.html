@@ -1808,15 +1808,18 @@ for(let i=0;i<fireflySwarm.length;i++){
 vehicleImpactCooldown=Math.max(0,vehicleImpactCooldown-dt);
 for(const t of traffic){
  if(t===activeVehicle){
+  // Use a bounded positive simulation step so held input still advances when
+  // a browser briefly reports a zero frame delta after tab/focus transitions.
+  const driveDt=Math.max(1/120,Math.min(dt,.05));
   const throttle=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
-  t.speed=THREE.MathUtils.clamp(t.speed+throttle*dt*8,-7,14);
+  t.speed=THREE.MathUtils.clamp(t.speed+throttle*driveDt*8,-7,14);
   const steering=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  if(Math.abs(t.speed)>.15)t.mesh.rotation.y+=steering*dt*(.72+Math.abs(t.speed)*.045)*(t.speed<0?-1:1);
-  t.mesh.position.x+=Math.cos(t.mesh.rotation.y)*t.speed*dt;
-  t.mesh.position.z-=Math.sin(t.mesh.rotation.y)*t.speed*dt;
+  if(Math.abs(t.speed)>.15)t.mesh.rotation.y+=steering*driveDt*(.72+Math.abs(t.speed)*.045)*(t.speed<0?-1:1);
+  t.mesh.position.x+=Math.cos(t.mesh.rotation.y)*t.speed*driveDt;
+  t.mesh.position.z-=Math.sin(t.mesh.rotation.y)*t.speed*driveDt;
   t.mesh.position.z=THREE.MathUtils.clamp(t.mesh.position.z,-7.1,7.1);t.z=t.mesh.position.z;
-  t.phase+=dt*Math.abs(t.speed)*.32;t.mesh.position.y=.1+Math.sin(t.phase*2)*.018;
-  for(const wheel of t.wheels)wheel.rotation.z+=t.speed*dt/.56;
+  t.phase+=driveDt*Math.abs(t.speed)*.32;t.mesh.position.y=.1+Math.sin(t.phase*2)*.018;
+  for(const wheel of t.wheels)wheel.rotation.z+=t.speed*driveDt/.56;
   t.mesh.position.x=THREE.MathUtils.clamp(t.mesh.position.x,-73,73);
   continue;
  }
