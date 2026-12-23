@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: accra-browser-validation-${{ github.ref_name }}
+  group: preview-fast-check-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
