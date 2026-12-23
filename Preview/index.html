@@ -1103,7 +1103,7 @@ async function selectAvatar(index){
 function getClip(gltf,kind){return gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;}
 function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
- if(playerMixer)playerMixer.stopAllAction();
+ if(playerMixer)playerMixer.stopAllAction();if(playerRetargetMixer)playerRetargetMixer.stopAllAction();playerRetargetMixer=null;freeMotionInstalledFor=null;
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
  const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
  const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;hero.position.set(0,0,0);hero.scale.setScalar(1);
