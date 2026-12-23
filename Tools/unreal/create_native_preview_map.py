@@ -138,6 +138,14 @@ if os.path.isfile(architecture_source):
         except Exception as exc:
             unreal.log_warning("[Accra Streets] Residential architecture FBX import failed: " + str(exc))
     if architecture_mesh:
+        try:
+            nanite_settings = architecture_mesh.get_editor_property("nanite_settings")
+            nanite_settings.set_editor_property("enabled", True)
+            architecture_mesh.set_editor_property("nanite_settings", nanite_settings)
+            unreal.EditorAssetLibrary.save_asset(architecture_path)
+            unreal.log("[Accra Streets] Enabled Nanite on the residential architecture static mesh.")
+        except Exception as exc:
+            unreal.log_warning("[Accra Streets] Nanite import setting unavailable on this mesh/version; retain standard static-mesh rendering: " + str(exc))
         already_placed = any(
             actor.get_actor_label() == "Accra Streets - Six Residential Architecture Styles"
             for actor in unreal.EditorLevelLibrary.get_all_level_actors()
