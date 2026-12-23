@@ -1270,7 +1270,7 @@ async function attachDetailedResident(p){
    const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=false;scene.add(root);
    p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
-   p.crowdFaceMesh=targetSkinnedMesh?.morphTargetDictionary?targetSkinnedMesh:null;
+   p.crowdFaceMeshes=[];actor.traverse(o=>{if(o.isSkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)p.crowdFaceMeshes.push(o);});
    p.crowdHeadBone=actor.getObjectByName('Head')||null;
    const faceSeed=((p.id+7)*2246822519)>>>0;
    p.crowdBlinkTimer=2.2+((faceSeed>>>10)%300)/100;
@@ -1359,8 +1359,8 @@ function updateCrowdStreaming(dt){
   }
   // The authored GLBs contain 34 facial blendshapes (blink, brows, jaw,
   // smile and visemes). Drive light idle expressions without adding geometry.
-  const face=p.crowdFaceMesh,dict=face?.morphTargetDictionary,influences=face?.morphTargetInfluences;
-  if(dict&&influences){
+  const faceMeshes=p.crowdFaceMeshes||[];
+  if(faceMeshes.length){
    crowdFacialActors++;
    p.crowdBlinkTimer=(p.crowdBlinkTimer??3)-dt;
    if(p.crowdBlinkTimer<=0){
@@ -1372,11 +1372,14 @@ function updateCrowdStreaming(dt){
    const reacting=!!p.reacting;
    p.crowdTalkClock=(p.crowdTalkClock||0)+dt;
    const blend=1-Math.exp(-8*dt);
-   const setFace=(name,target)=>{const index=dict[name];if(index!==undefined)influences[index]+=(target-influences[index])*blend;};
-   setFace('eyeBlinkLeft',p.crowdBlinkPulse);setFace('eyeBlinkRight',p.crowdBlinkPulse);
-   setFace('mouthSmile',reacting ? .16 : .025);
-   setFace('browInnerUp',reacting ? .09 : 0);
-   setFace('jawOpen',reacting ? .035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)) : 0);
+   for(const face of faceMeshes){
+    const dict=face.morphTargetDictionary,influences=face.morphTargetInfluences;
+    const setFace=(name,target)=>{const index=dict[name];if(index!==undefined)influences[index]+=(target-influences[index])*blend;};
+    setFace('eyeBlinkLeft',p.crowdBlinkPulse);setFace('eyeBlinkRight',p.crowdBlinkPulse);
+    setFace('mouthSmile',reacting ? .16 : .025);
+    setFace('browInnerUp',reacting ? .09 : 0);
+    setFace('jawOpen',reacting ? .035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)) : 0);
+   }
   }
   if(p.crowdHeadBone){
    const dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z;
