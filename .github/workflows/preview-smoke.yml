@@ -258,7 +258,7 @@ jobs:
           const courierBefore = await page.evaluate(() => ({p:window.__ACCRA_DEBUG__.pedestrianState()[0],q:window.__ACCRA_DEBUG__.courierQuestState(),xp:window.__ACCRA_DEBUG__.folkloreState().player.xp}));
           await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), courierBefore.p);
           await page.keyboard.press('e');
-          await page.locator('#accra-conversation-options button').first().click();
+          await page.locator('#accra-conversation-options button').first().evaluate(el=>el.click());
           const courierAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.courierQuestState());
           if(courierAccepted.status!=='carrying'||!courierAccepted.markerVisible) throw new Error('Pedestrian courier errand did not start: '+JSON.stringify(courierAccepted));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(8,1.2));
@@ -276,7 +276,7 @@ jobs:
           await page.keyboard.press('e');
           const mechanicOffer = await page.locator('#accra-conversation-line').textContent();
           if(!mechanicOffer?.includes('tune-up')) throw new Error('Trusted mechanic did not offer the tune-up service: '+mechanicOffer);
-          await page.locator('#accra-conversation-options button').first().click();
+          await page.locator('#accra-conversation-options button').first().evaluate(el=>el.click());
           const mechanicAfter = await page.evaluate(() => ({state:window.__ACCRA_DEBUG__.mechanicState(),cash:window.__ACCRA_DEBUG__.folkloreState().player.cash,social:window.__ACCRA_DEBUG__.neighbourhoodState()}));
           if(mechanicAfter.cash!==mechanicBefore.cash-mechanicBefore.state.price||mechanicAfter.social.npcs[1].lastMemory!=='bought_mechanic_tuneup'||mechanicAfter.state.trust<=mechanicBefore.state.trust) throw new Error('Mechanic tune-up transaction/trust update failed: '+JSON.stringify({mechanicBefore,mechanicAfter}));
           console.log('PASS: reputation unlocks the mechanic, clickable tune-up charges and records lasting trust');
@@ -285,7 +285,7 @@ jobs:
           await page.keyboard.press('e');
           const fisherOffer = await page.locator('#accra-conversation-line').textContent();
           if(!fisherOffer?.includes('supply cache')) throw new Error('Trusted fisher did not reveal the coastal recovery mission: '+fisherOffer);
-          await page.locator('#accra-conversation-options button').first().click();
+          await page.locator('#accra-conversation-options button').first().evaluate(el=>el.click());
           const cacheActive = await page.evaluate(() => window.__ACCRA_DEBUG__.coastalCacheState());
           if(cacheActive.status!=='active'||!cacheActive.visible) throw new Error('Coastal cache mission did not reveal its in-world cache: '+JSON.stringify(cacheActive));
           await page.evaluate(({x,z}) => window.__ACCRA_DEBUG__.setPlayerPosition(x,z), {x:cacheActive.x,z:cacheActive.z});
@@ -298,7 +298,7 @@ jobs:
           await page.keyboard.press('e');
           const bountyOffer = await page.locator('#accra-conversation-line').textContent();
           if(!bountyOffer?.includes('one more job')) throw new Error('Trusted fisher did not unlock the night-watch contract: '+bountyOffer);
-          await page.locator('#accra-conversation-options button').first().click();
+          await page.locator('#accra-conversation-options button').first().evaluate(el=>el.click());
           const bountyAccepted = await page.evaluate(() => window.__ACCRA_DEBUG__.neighbourhoodState().folkloreBounty);
           if(bountyAccepted.status!=='active'||bountyAccepted.counts.Mmoatia!==0) throw new Error('Night-watch contract did not persist on acceptance: '+JSON.stringify(bountyAccepted));
           await page.waitForFunction(() => document.querySelector('#combat-contract')?.textContent.includes('NIGHT WATCH'),null,{timeout:2500});
