@@ -1124,13 +1124,15 @@ async function getAraCreateCharacter(){
 function playAraMotion(name,loop=false){const action=playerActions[name];if(!action)return false;if(activeAraMotionAction&&activeAraMotionAction!==action)activeAraMotionAction.fadeOut(.12);action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.12).play();activeAraMotionAction=action;return true;}
 function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
 function getCrowdRunTemplate(){
- if(!crowdRunTemplatePromise)crowdRunTemplatePromise=loadCharacterGLB('./assets/Accra_Crowd_Run.glb').then(gltf=>{
-  // Animation-only GLB: its clip targets the same 69 named animation bones as
-  // the crowd rigs, so no separate skin dependency or source mesh is required.
+ if(!crowdRunTemplatePromise)crowdRunTemplatePromise=(async()=>{
+  // Reuse the Run clip from the already-selected player GLB. This avoids
+  // downloading a second rig or depending on an extra animation-only asset.
+  const preset=selectedAvatarPreset>=0&&selectedAvatarPreset<avatarAssetPaths.length?selectedAvatarPreset:0;
+  const gltf=await getAvatarTemplate(preset);
   const clip=gltf.animations.find(a=>/run/i.test(a.name));
-  if(!clip)throw new Error('Compact crowd Run animation clip is missing');
+  if(!clip)throw new Error('Selected player GLB has no Run animation clip');
   return {clip,trackCount:clip.tracks.length};
- }).catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;throw error;});
+ })().catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;throw error;});
  return crowdRunTemplatePromise;
 }
 const FREE_MOTION_SOURCE='https://models.vinish.dev/animations/mannequin-man.glb';
