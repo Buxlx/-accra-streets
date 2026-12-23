@@ -33,9 +33,9 @@ The browser preview's weather/environment layer now includes:
 2. **Harmattan air.** Dry-season haze receives a warmer dust tint and higher density, with a slightly longer atmospheric visibility falloff. Rain suppresses the dust/humidity particle layer.
 3. **Moving cloud banks.** Seven low-cost, shared-geometry cloud clusters drift with the same wind vector used by foliage and rain. A shared transparent material keeps the cost bounded.
 4. **Wind-driven showers.** Existing pooled rain particles now drift laterally with the wind as they fall, rather than falling perfectly vertically. They are recycled around the player to avoid an expanding particle field.
-5. **Wet-road response.** The existing wet-road overlay and puddle set still blend in gradually and dry after rain; the base road material remains present underneath.
+5. **Wet-road response and impacts.** The existing wet-road overlay and puddle set blend in gradually and dry after rain; pooled ring splashes are recycled at ground contact rather than creating one mesh per raindrop. The base road material remains present underneath.
 6. **Storm flashes.** Rain can produce brief, infrequent ambient lightning pulses. This is intentionally a lightweight visual approximation; no thunder audio is claimed.
-7. **Unified wind telemetry.** Wind continues to affect foliage, hair and water; the debug state now reports the seasonal profile, rain, wetness, puddles, haze, cloud opacity, gust strength, wind vector and lightning.
+7. **Unified weather response and telemetry.** Wind continues to affect foliage, hair, water and rain direction; nearby pedestrians pace slightly more cautiously during showers. The debug state reports the seasonal profile, rain, wetness, puddles, splash pool, haze, cloud opacity, gust strength, wind vector and lightning.
 8. **No external dependency.** No live weather API, paid provider, paid asset pack or generated-media credit is required. Existing rain toggle remains available on keyboard and touch controls.
 
 ## Performance approach
@@ -50,7 +50,7 @@ The browser preview's weather/environment layer now includes:
 ## Known limits and next integration gates
 
 - The browser cloud bank is stylised geometry, not volumetric cloud rendering. The rain and lightning are visual approximations, not a meteorological simulation.
-- The browser build does not yet have layered rain/wind/market/coastal ambience audio, roof-aware precipitation, splash decals, drain flow, street flooding, traffic response to slick roads, or NPC shelter-seeking. Those should be added as separate, testable systems rather than hidden inside the weather toggle.
+- The browser build does not yet have layered rain/wind/market/coastal ambience audio, roof-aware precipitation, drain flow, street flooding, traffic response to slick roads, NPC shelter-seeking, or layered coastal/market/rain ambience audio. Those should be added as separate, testable systems rather than hidden inside the weather toggle.
 - Seasonal baseline is selected from the UTC month. It is not connected to live GMet forecasts and should not be presented as today's real weather.
 - The UE 5.8 plugin has not been installed or compiled. Repository search did not surface a .uproject in the currently indexed branch files, so there is no verified native project target to modify yet. Do not claim native integration until the actual UE 5.8 project and its module/plugin structure are inspected.
 - Before using Sky & Weather in a packaged game, verify the downloaded source, its MIT licence text, plugin build, platform support and interaction with the project's world clock, water and existing lighting. Keep one authoritative weather state for multiplayer later.
@@ -59,7 +59,7 @@ The browser preview's weather/environment layer now includes:
 
 - [x] Source-level implementation added to Preview/index.html.
 - [x] Climate profile and provider rationale documented.
-- [ ] JavaScript parse and browser smoke test for the new cloud/weather path.
+- [x] JavaScript source parse check for the new cloud/weather and pooled-splash path.\n- [ ] Browser smoke test for the new cloud/weather path.
 - [ ] Desktop and Android performance check while raining.
 - [ ] Visual check at dawn, midday, dusk and night.
 - [ ] Unreal 5.8 compile/package test after the native project is available.
