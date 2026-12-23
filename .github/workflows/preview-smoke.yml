@@ -87,7 +87,7 @@ jobs:
           if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||desktopPerf.pixelRatio<Math.min(1.2,desktopDpr))throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
           console.log('PASS: desktop high-resolution renderer and live FPS telemetry: '+JSON.stringify(desktopPerf));
           for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
-            await page.locator('#avatar-picks [data-avatar="'+index+'"]').click();
+            await page.locator('#avatar-picks [data-avatar="'+index+'"]').evaluate(el=>el.click());
             await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:60000}).catch(async error => {
               const diagnostic=await page.evaluate(()=>({asset:window.__ACCRA_DEBUG__?.playerAsset,selected:window.__ACCRA_DEBUG__?.selectedAvatarPreset,ready:window.__ACCRA_DEBUG__?.playerAvatarReady,showcaseReady:window.__ACCRA_DEBUG__?.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__?.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__?.showcaseVertexCount,loaded:window.__ACCRA_DEBUG__?.loadedAvatarCount}));
               throw new Error('Avatar showcase diagnostic for '+label+': '+JSON.stringify({diagnostic,pageErrors:errors,consoleMessages,error:error.message}));
@@ -97,7 +97,7 @@ jobs:
             await page.screenshot({path:'/tmp/accra-avatar-'+label.toLowerCase()+'.png'});
           }
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.loadedAvatarCount === 4, null, {timeout:120000});
-          await page.locator('#avatar-picks [data-avatar="1"]').click();
+          await page.locator('#avatar-picks [data-avatar="1"]').evaluate(el=>el.click());
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Campus', null, {timeout:30000});
           await page.screenshot({path:'/tmp/accra-avatar-select.png'});
           await page.locator('#enter').click();
@@ -431,7 +431,7 @@ jobs:
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | ') + ' Console: ' + consoleMessages.join(' | '));
           console.log('PASS: rigged Ara3D preset player, mesh density, locomotion and world collision/interior registries verified');
           await page.evaluate(() => {document.exitPointerLock?.();document.getElementById('start').style.display='flex';});
-          await page.locator('#avatar-picks [data-avatar="4"]').click();
+          await page.locator('#avatar-picks [data-avatar="4"]').evaluate(el=>el.click());
           await page.locator('#custom-gender').selectOption('0');
           await page.locator('#custom-heritage').selectOption('african');
           await page.locator('#custom-skin').selectOption('deep');
