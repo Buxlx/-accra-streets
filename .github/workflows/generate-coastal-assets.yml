@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: generate-coastal-assets-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-24.04
