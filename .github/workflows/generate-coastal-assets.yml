@@ -58,10 +58,19 @@ jobs:
           git add Preview/assets/Accra_Vendor_Amani.glb Preview/assets/Accra_Residential_Architecture.glb Content/Architecture/Accra_Residential_Architecture.fbx
           if ! git diff --cached --quiet; then
             git commit -m "Publish generated vendor character to browser preview"
-            git fetch origin "$GITHUB_REF_NAME"
             git switch -C generated-character HEAD
-            git rebase -X theirs "origin/$GITHUB_REF_NAME"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$GITHUB_REF_NAME"
+              git rebase -X theirs "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                echo "Generated assets published on attempt $attempt."
+                exit 0
+              fi
+              echo "Branch advanced during publish attempt $attempt; refreshing and retrying."
+              sleep $((attempt * 2))
+            done
+            echo "Could not publish generated assets after five attempts."
+            exit 1
           fi
 
       - name: Validate generated files
