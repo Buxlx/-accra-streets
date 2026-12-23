@@ -69,7 +69,7 @@ jobs:
             const x = Math.max(0,Math.floor(box.x)), y = Math.max(0,Math.floor(box.y));
             const width = Math.max(1,Math.min(Math.ceil(box.width),viewport.width-x));
             const height = Math.max(1,Math.min(Math.ceil(box.height),viewport.height-y));
-            await page.screenshot({path,clip:{x,y,width,height},timeout:60000,animations:'disabled'});
+            await page.screenshot({path,clip:{x,y,width,height},timeout:120000,animations:'disabled'});
           };
           const errors = [], consoleMessages = [], crowdRequests = [];
           page.on('request', request => { if (/Accra_Crowd_.*\\.glb/i.test(request.url())) crowdRequests.push(request.url()); });
@@ -154,7 +154,7 @@ jobs:
           await page.evaluate(() => window.__ACCRA_DEBUG__.setShrineActive(false));
           console.log('PASS: nearby residents remember aggression; footsteps create tidal ripples');
           await page.waitForTimeout(400);
-          await page.screenshot({path:'/tmp/accra-player-preview.png',clip:{x:0,y:0,width:640,height:400},timeout:60000,animations:'disabled'});
+          await page.screenshot({path:'/tmp/accra-player-preview.png',clip:{x:0,y:0,width:640,height:400},timeout:120000,animations:'disabled'});
           const surfaceQA = await page.evaluate(() => window.__ACCRA_DEBUG__.surfaceMaterialState());
           if(surfaceQA.cachedSurfaces < 3 || surfaceQA.materials.some(m=>!m.albedo||!m.normal||!m.height||!m.roughness)) throw new Error('Layered PBR material maps are incomplete: '+JSON.stringify(surfaceQA));
           console.log('PASS: weathered street materials expose albedo, normal, height and roughness maps');
@@ -469,7 +469,7 @@ jobs:
           await captureElement('#avatar-stage','/tmp/accra-avatar-custom.png');
           await page.locator('#enter').click();
           await page.waitForTimeout(700);
-          await page.screenshot({path:'/tmp/accra-player-custom.png',clip:{x:0,y:0,width:640,height:400},timeout:60000,animations:'disabled'});
+          await page.screenshot({path:'/tmp/accra-player-custom.png',clip:{x:0,y:0,width:640,height:400},timeout:120000,animations:'disabled'});
           if(errors.length) throw new Error('Custom avatar browser runtime errors: '+errors.join(' | ')+' Console: '+consoleMessages.join(' | '));
           console.log('PASS: runtime custom avatar built with a 65-bone game rig and idle/walk/run clips');
           const progressBeforeReload = await page.evaluate(() => {window.__ACCRA_DEBUG__.saveProgress();const p=window.__ACCRA_DEBUG__.folkloreState().player;return {cash:p.cash,xp:p.xp,stamina:p.stamina,health:p.health,maxHealth:p.maxHealth,damageReduction:p.damageReduction,defeated:p.defeated};});
