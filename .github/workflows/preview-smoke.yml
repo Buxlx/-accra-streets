@@ -65,7 +65,10 @@ jobs:
           assert all(r.get('worldActions') == [] for r in residents)
           assert all(len(r.get('routine', {}).get('waypoints', [])) == 4 for r in residents)
           assert all(len(r.get('openingLines', [])) == 2 for r in residents)
-          print('PASS: provider-neutral manifest has 54 unique resident profiles and no model-authorized world actions')
+          source = Path('Preview/index.html').read_text()
+          assert 'voice_style:profile.voiceStyle' in source and 'social_boundary:profile.socialBoundary' in source
+          assert 'knowledge_scope:profile.knowledgeScope' in source and 'current_activity:' in source
+          print('PASS: provider-neutral manifest has 54 unique resident profiles, bounded world actions and complete local-provider persona context')
           PY
 
       - name: Run headless browser smoke test
