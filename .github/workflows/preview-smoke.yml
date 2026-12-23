@@ -150,7 +150,7 @@ jobs:
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
           await page.waitForTimeout(450);
           await page.evaluate(() => {window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.keyW===true&&window.__ACCRA_DEBUG__?.testRun===true,null,{timeout:5000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.keyW===true&&window.__ACCRA_DEBUG__?.locomotionState?.().speed>3,null,{timeout:5000});
           await page.waitForTimeout(1050);
           const sprintMotion = await page.evaluate(() => window.__ACCRA_DEBUG__.locomotionState());
           const sprintPhysics = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
