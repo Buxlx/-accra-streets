@@ -121,3 +121,33 @@ The latest browser pass keeps the existing Ara3D character pipeline and improves
 - Three accidental literal backslash-n sequences in the HUD stylesheet were converted to real line breaks so the following selectors parse normally.
 
 These are code-level improvements, not a claim that the game has passed full human playtesting. The current repository workflow lookup returned no push-triggered runs for the implementation commit, so browser/mobile QA still needs a live run and device validation.
+
+
+## Reassessment: replacing Ara3D as the quality ceiling (2026-12-23)
+
+Ara3D should not be treated as the final visual target. It remains a useful procedural fallback, but it is not the best route to high-fidelity close-up humans. The research supports a two-tier character pipeline:
+
+### Character quality
+
+1. **Unreal hero characters: MetaHuman.** This is the strongest free high-fidelity option for the native Unreal 5.8 build. Epic states MetaHuman is included under the standard Unreal license and can be used in other engines/software. MetaHumans arrive with body and face rigs, share a retarget-friendly rig, and support LODs. High-end strand hair and full fidelity still need expensive hardware; use scalable LODs and groom/card hair for lower-end targets. The browser version should use a separately optimized export, not a full MetaHuman groom/face rig.
+2. **Procedural custom/NPC characters: MakeHuman + MPFB2 in Blender.** MPFB is a free/open-source human generator with parametric body editing, automatic rigs, IK/FK, procedural skin/eye materials and an asset library. It gives a more controllable base for a diverse cast than relying on a single procedural character preset system. It still needs deliberate art direction, clothing, hair, face variation, texture work and LOD baking to reach a polished game standard.
+3. **Curated scanned/artist-made humans:** use only assets whose individual license permits the intended use. Avoid assuming that a platform's "free" label means every model is CC0 or that a model is rigged.
+
+### Motion and animation providers
+
+- **KinemIQ free pack:** 35 CC0 humanoid clips (including sprint, crouch, jump take-off/air/landing, hit reactions and get-up) on a shared 66-bone humanoid rig, with GLB and FBX exports. The broader 460-clip library is mixed-license: 175 CC0, 170 CC BY 4.0 and 115 CC BY 3.0. Do not label all 460 clips CC0; preserve attribution for the CC BY clips.
+- **Quaternius Universal Animation Library:** 120+ CC0 animations, eight-direction locomotion, sprint, crawl, swim, sit and combat/emotes; includes root-motion and in-place exports. The page distinguishes a free portion from the full source kit, so only use the clearly free download unless the license/price changes.
+- **Rokoko free mocap:** the 263-asset pack is explicitly offered for games/commercial use and exports to Mixamo, Unreal Engine and HumanIK skeletons at 30 FPS. Its 16 free walk/run clips are a focused, higher-value locomotion starting point. Rokoko Studio Starter is free, but AI video/text motion export allowances are limited; do not plan around unlimited paid features.
+- **Vinish.Dev motion source:** the two GLB mannequins include 36 clips on a 65-bone Mixamo-named rig; the model is CC BY 4.0 and requires credit. The source is a mannequin, not a replacement hero character. Its clean common rig makes it a practical free retargeting source for compatible existing avatars.
+
+### Implemented browser motion upgrade
+
+The browser preview now attempts to load the Vinish.Dev rigged motion source and retarget compatible clips onto the selected player avatar using Three.js SkeletonUtils.retargetClip. It checks for a compatible humanoid bone map and refuses to apply clips when fewer than 20 target bones match, preserving the existing authored clips rather than corrupting an incompatible rig. Supported clips include Jump, Walk Backward, Sneak, Wave, Talk, Punch, Kick, Block, Hit Reaction, Pick Up and Dance when present in the source.
+
+The authored locomotion state now blends Idle, Walk and Run by speed instead of snapping between a single clip. Jump uses a one-shot clip when the compatible retarget is available. The controller also has a lower jump impulse and stronger gravity for a shorter, more grounded jump arc, softer horizontal braking, and turn response that eases as speed rises. These are code changes; they still require a live browser test to confirm the external GLB loads with the host's CORS policy and that the current player skeleton passes the runtime compatibility check.
+
+### Production decision
+
+- Native UE: MetaHuman for the hero; MPFB2/MakeHuman and curated licensed assets for the NPC roster; Rokoko/Quaternius/KinemIQ motion retargeted with UE IK Retargeter.
+- Browser: optimized GLB exports with baked PBR textures, reduced bone counts, mesh LODs and shared skeletons; use the free motion sources above and keep the crowd budget low.
+- Keep Ara3D only as a fallback while the new character pipeline is built and validated. Do not call it the quality target.
