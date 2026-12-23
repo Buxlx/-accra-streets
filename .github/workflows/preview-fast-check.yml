@@ -67,10 +67,14 @@ jobs:
           const crowdLoaded=await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState());
           if(crowdLoaded.skinned<1||crowdLoaded.crowdAssets<1||crowdLoaded.crowdSkinnedMeshes<1||failedCrowdAssets.length)throw new Error('Authored crowd GLB load failed: '+JSON.stringify({crowdLoaded,failedCrowdAssets}));
           if(crowdLoaded.crowdRunRetargetedCount<1)throw new Error('Resident Run animation was not retargeted: '+JSON.stringify(crowdLoaded));
+          const archetypes=await page.evaluate(()=>window.__ACCRA_DEBUG__?.crowdArchetypes||0);
+          if(archetypes<4)throw new Error('Not all four authored crowd archetypes streamed: '+archetypes);
           const crowd=await page.evaluate(()=>{const p=window.__ACCRA_DEBUG__.pedestrianState(),player=window.__ACCRA_DEBUG__.physicsState();const nearest=p.map(v=>({x:v.x,z:v.z,d:Math.hypot(v.x-player.x,v.z-player.z)})).sort((a,b)=>a.d-b.d)[0];if(nearest)window.__ACCRA_DEBUG__.setPlayerPosition(nearest.x,nearest.z);return {nearest,physicsAfter:window.__ACCRA_DEBUG__.physicsState(),population:window.__ACCRA_DEBUG__.populationState()};});
           try{await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.populationState?.().detailed>0,null,{timeout:8000});}catch(e){throw new Error('Loaded resident models did not become visible at close range: '+JSON.stringify({crowd,after:await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState())}));}
           const crowdVisible=await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState());
           if(crowdVisible.detailed<1||crowdVisible.instanced!==0)throw new Error('Close-range authored character visibility failed: '+JSON.stringify(crowdVisible));
+          const facialActors=await page.evaluate(()=>window.__ACCRA_DEBUG__?.crowdFacialActors||0);
+          if(facialActors<1)throw new Error('Resident facial animation is not active: '+JSON.stringify({crowdVisible,facialActors}));
           await page.waitForTimeout(900);
           const hud=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom};};const map=r('#minimap'),quality=r('#visual-quality'),street=r('#street-interaction-hud'),mission=r('#mission'),combat=r('#combat-hud');return {map,quality,street,mission,combat,missionCombatOverlap:mission.x<combat.right&&mission.right>combat.x&&mission.y<combat.bottom&&mission.bottom>combat.y};});
           if(hud.map.bottom>hud.quality.y||hud.quality.bottom>hud.street.y||hud.missionCombatOverlap)throw new Error('Desktop HUD layout overlap: '+JSON.stringify(hud));
