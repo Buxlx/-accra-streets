@@ -57,7 +57,7 @@ jobs:
       - name: Validate generated files
         run: |
           python3 - <<'PY'
-          import os, struct
+          import os, struct, json
           root = "Exports"
           files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png", "Accra_Gameplay_Street_Preview.png", "Accra_Residential_Architecture.glb", "Accra_Residential_Architecture.fbx", "Accra_Residential_Architecture_Preview.png"]
           for name in files:
