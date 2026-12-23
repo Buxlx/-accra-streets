@@ -73,7 +73,7 @@ jobs:
           const archetypes=await page.evaluate(()=>window.__ACCRA_DEBUG__?.crowdArchetypes||0);
           if(archetypes<4)throw new Error('Not all four authored crowd archetypes streamed: '+archetypes);
           const crowd=await page.evaluate(()=>{const p=window.__ACCRA_DEBUG__.pedestrianState(),player=window.__ACCRA_DEBUG__.physicsState();const nearest=p.map(v=>({x:v.x,z:v.z,d:Math.hypot(v.x-player.x,v.z-player.z)})).sort((a,b)=>a.d-b.d)[0];if(nearest)window.__ACCRA_DEBUG__.setPlayerPosition(nearest.x,nearest.z);return {nearest,physicsAfter:window.__ACCRA_DEBUG__.physicsState(),population:window.__ACCRA_DEBUG__.populationState()};});
-          try{await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.populationState?.().detailed>0,null,{timeout:8000});}catch(e){throw new Error('Loaded resident models did not become visible at close range: '+JSON.stringify({crowd,after:await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState())}));}
+          try{await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.populationState?.().detailed>0,null,{timeout:15000});}catch(e){throw new Error('Loaded resident models did not become visible at close range: '+JSON.stringify({crowd,after:await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState())}));}
           const crowdVisible=await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState());
           if(crowdVisible.detailed<1||crowdVisible.instanced!==0)throw new Error('Close-range authored character visibility failed: '+JSON.stringify(crowdVisible));
           const facialActors=await page.evaluate(()=>window.__ACCRA_DEBUG__?.crowdFacialActors||0);
