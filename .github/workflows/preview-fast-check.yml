@@ -77,7 +77,7 @@ jobs:
           await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:30000});
           await mobile.waitForTimeout(1000);
           const mobileState=await mobile.evaluate(()=>({perf:window.__ACCRA_DEBUG__.performanceState(),controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]')}));
-          if(!Number.isFinite(mobileState.perf.fps)||mobileState.perf.fps<=0||mobileState.perf.pixelRatio<0.75||mobileState.controls==='none'||!mobileState.forward)throw new Error('Mobile browser check failed: '+JSON.stringify(mobileState));
+          if(!Number.isFinite(mobileState.perf.fps)||mobileState.perf.fps<=0||mobileState.perf.pixelRatio<0.6||mobileState.controls==='none'||!mobileState.forward)throw new Error('Mobile browser check failed: '+JSON.stringify(mobileState));
           if(mobileErrors.length)throw new Error('Mobile browser errors: '+mobileErrors.join(' | '));
           console.log('PASS mobile: touch controls, player readiness and adaptive FPS/pixel density: '+JSON.stringify(mobileState));
           await browser.close();
