@@ -199,7 +199,7 @@ jobs:
           await page.waitForTimeout(450);
           const walkState = await page.evaluate(() => ({clip:window.__ACCRA_DEBUG__.activePlayerAnim,pose:window.__ACCRA_DEBUG__.playerUpperArmQuatX,move:window.__ACCRA_DEBUG__.moveLength,keyW:window.__ACCRA_DEBUG__.keyW,forced:window.__ACCRA_DEBUG__.forcedMotion,rigDriver:window.__ACCRA_DEBUG__.rigDriverReady}));
           if (initialClip !== 'Idle' || walkState.forced !== 'Walk' || !walkState.rigDriver || Math.abs(walkState.pose) < .05) throw new Error('Locomotion rig state/pose failed: ' + JSON.stringify({initialClip,walkState,consoleMessages}));
-          const lane = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);let lane=null;for(let z=-20;z<=24&&!lane;z+=2)for(let x=-34;x<=34;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x,z-.9)&&!d.blockedAt(x,z-1.8)&&!d.blockedAt(x-.9,z)){lane={x,z};break;}if(!lane)throw new Error('No clear central movement lane found');d.setPlayerPosition(lane.x,lane.z);return lane;});
+          const lane = await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setMotion(null);const angle=d.locomotionState().cameraYaw,fx=-Math.sin(angle),fz=-Math.cos(angle);let lane=null;for(let z=-20;z<=24&&!lane;z+=2)for(let x=-34;x<=34;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x-fx*.9,z-fz*.9)&&!d.blockedAt(x-fx*1.8,z-fz*1.8)&&!d.blockedAt(x-fz*.9,z+fx*.9)){lane={x,z,fx,fz};break;}if(!lane)throw new Error('No clear central movement lane found');d.setPlayerPosition(lane.x,lane.z);return lane;});
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyA',true));
           await page.waitForFunction(lane => {const p=window.__ACCRA_DEBUG__.physicsState();return p.x < lane.x-.2 && Math.abs(p.vx)>.25;},lane,{timeout:30000});
           const strafing = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
@@ -207,9 +207,9 @@ jobs:
           if (!(strafing.x < lane.x - .2 && Math.abs(strafing.vx) > .25)) throw new Error('Lateral movement/strafe response failed: '+JSON.stringify({lane,strafing}));
           await page.evaluate(lane => window.__ACCRA_DEBUG__.setPlayerPosition(lane.x,lane.z),lane);
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',true));
-          await page.waitForFunction(lane => {const p=window.__ACCRA_DEBUG__.physicsState();return p.z < lane.z-.7 && Math.abs(p.vz)>.5;},lane,{timeout:30000});
+          await page.waitForFunction(lane => {const p=window.__ACCRA_DEBUG__.physicsState();return (p.x-lane.x)*lane.fx+(p.z-lane.z)*lane.fz>.7 && Math.hypot(p.vx,p.vz)>.5;},lane,{timeout:30000});
           const moving = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
-          if (!(moving.z < lane.z-.7 && Math.abs(moving.vz) > 0.5)) throw new Error('Ground movement/acceleration failed from clear road lane: '+JSON.stringify(moving));
+          if (!((moving.x-lane.x)*lane.fx+(moving.z-lane.z)*lane.fz>.7 && Math.hypot(moving.vx,moving.vz)>.5)) throw new Error('Ground movement/acceleration failed from camera-aligned clear road lane: '+JSON.stringify({lane,moving}));
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
           await page.waitForFunction(speed => Math.abs(window.__ACCRA_DEBUG__.physicsState().vz) < speed*.5,Math.abs(moving.vz),{timeout:15000});
           const braking = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
