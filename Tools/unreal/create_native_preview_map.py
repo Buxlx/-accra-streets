@@ -162,5 +162,68 @@ if os.path.isfile(architecture_source):
 else:
     unreal.log_warning("[Accra Streets] Residential architecture FBX not present yet; rerun setup after the asset-generation workflow publishes it.")
 
+# Import and place the six-style residential architecture kit when the generated FBX is present.
+ARCH_DIR = "/Game/Accra/Architecture"
+unreal.EditorAssetLibrary.make_directory(ARCH_DIR)
+architecture_source = os.path.join(ROOT, "Content", "Architecture", "Accra_Residential_Architecture.fbx")
+architecture_path = ARCH_DIR + "/Accra_Residential_Architecture"
+if os.path.isfile(architecture_source):
+    architecture_mesh = unreal.load_asset(architecture_path)
+    if not architecture_mesh:
+        try:
+            task = unreal.AssetImportTask()
+            task.filename = architecture_source
+            task.destination_path = ARCH_DIR
+            task.destination_name = "Accra_Residential_Architecture"
+            task.automated = True
+            task.replace_existing = False
+            task.save = True
+            options = unreal.FbxImportUI()
+            options.import_mesh = True
+            options.import_as_skeletal = False
+            options.import_animations = False
+            options.import_materials = True
+            options.import_textures = True
+            try:
+                options.set_editor_property("import_collision", True)
+            except Exception:
+                pass
+            try:
+                static_data = options.get_editor_property("static_mesh_import_data")
+                static_data.set_editor_property("combine_meshes", True)
+                static_data.set_editor_property("generate_lightmap_u_vs", True)
+            except Exception as exc:
+                unreal.log_warning("[Accra Streets] Static mesh import defaults retained: " + str(exc))
+            task.options = options
+            asset_tools.import_asset_tasks([task])
+            architecture_mesh = unreal.load_asset(architecture_path)
+        except Exception as exc:
+            unreal.log_warning("[Accra Streets] Residential architecture FBX import failed: " + str(exc))
+    if architecture_mesh:
+        already_placed = any(
+            actor.get_actor_label() == "Accra Streets - Six Residential Architecture Styles"
+            for actor in unreal.EditorLevelLibrary.get_all_level_actors()
+        )
+        if not already_placed:
+            actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+                unreal.StaticMeshActor,
+                unreal.Vector(7000.0, 2500.0, 0.0),
+                unreal.Rotator(0.0, 0.0, 0.0)
+            )
+            if actor:
+                component = actor.get_component_by_class(unreal.StaticMeshComponent)
+                if component:
+                    component.set_static_mesh(architecture_mesh)
+                    component.set_collision_profile_name("BlockAll")
+                    component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
+                    component.set_cast_shadow(True)
+                    component.set_mobility(unreal.ComponentMobility.STATIC)
+                actor.set_actor_label("Accra Streets - Six Residential Architecture Styles")
+                unreal.log("[Accra Streets] Placed the six-style residential architecture kit in the native preview.")
+    else:
+        unreal.log_warning("[Accra Streets] Residential architecture asset is not yet imported.")
+else:
+    unreal.log_warning("[Accra Streets] Residential architecture FBX not present yet; rerun setup after the asset-generation workflow publishes it.")
+
 unreal.EditorLevelLibrary.save_current_level()
 unreal.log("[Accra Streets] SETUP COMPLETE. Open /Game/Accra/Maps/L_AccraCoastalPreview and press Play.")
