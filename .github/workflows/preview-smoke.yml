@@ -138,7 +138,7 @@ jobs:
           await captureElement('#avatar-stage','/tmp/accra-avatar-select.png');
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
-          const walkLane=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,a=d.locomotionState().cameraYaw,fx=-Math.sin(a),fz=-Math.cos(a);for(let z=-20;z<=24;z+=2)for(let x=-34;x<=34;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x+fx*.9,z+fz*.9)&&!d.blockedAt(x+fx*1.8,z+fz*1.8))return {x,z};throw new Error('No clear forward movement lane');});
+          const walkLane=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,a=d.locomotionState().cameraYaw,fx=-Math.sin(a),fz=-Math.cos(a);for(let z=44;z>=30;z-=2)for(let x=-30;x<=30;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x+fx*.9,z+fz*.9)&&!d.blockedAt(x+fx*1.8,z+fz*1.8)&&!d.blockedAt(x+fx*3,z+fz*3))return {x,z};throw new Error('No clear forward movement lane outside the traffic corridor');});
           await page.evaluate(p=>window.__ACCRA_DEBUG__.setPlayerPosition(p.x,p.z),walkLane);
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',true));
           await page.waitForTimeout(950);
