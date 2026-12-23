@@ -107,3 +107,17 @@ Paprika3D documents a large GLB catalogue with meshopt compression, explicit tri
 ### Locomotion API finding
 
 Ara's `locomotion()` blends idle, walk and run based on metres per second. Its documented default blend thresholds are approximately 1.5 m/s for walk and 3.7 m/s for run, with speed changes smoothed over about 0.25 seconds. The library also exposes dedicated jump-start, in-air jump, jump-land, fall, dodge and stumble clips. The game should use the locomotion controller for grounded travel and explicit one-shot/looping clips for airborne/landing states; avoid simply increasing run playback rate indefinitely. Reference: https://ara3dgen.com/docs/library/ and https://ara3dgen.com/docs/animations/.
+
+
+## Free browser locomotion implementation — 2026-12-23
+
+The latest browser pass keeps the existing Ara3D character pipeline and improves the playable controller without introducing paid assets or generation credits:
+
+- Sprint is now a forward-moving action rather than a speed toggle while standing or strafing.
+- Sprint requires a small stamina reserve to start, drains at a controlled rate, and has a short recovery delay before stamina regenerates.
+- Stamina regenerates more slowly while moving and faster while resting, avoiding instant refill exploits while making the resource usable.
+- Movement HUD now distinguishes jumping, falling, sprinting, fast run, jog and walk; the stamina caption reports recovery state and percentage.
+- Jump input buffering is slightly more forgiving and coyote time is extended modestly, without changing the collision authority.
+- Three accidental literal backslash-n sequences in the HUD stylesheet were converted to real line breaks so the following selectors parse normally.
+
+These are code-level improvements, not a claim that the game has passed full human playtesting. The current repository workflow lookup returned no push-triggered runs for the implementation commit, so browser/mobile QA still needs a live run and device validation.
