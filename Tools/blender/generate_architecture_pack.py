@@ -6,6 +6,8 @@ import bpy, math, os, random
 from mathutils import Vector
 
 random.seed(2812)
+bpy.context.scene.unit_settings.system="METRIC"
+bpy.context.scene.unit_settings.scale_length=1.0
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "Exports")
 os.makedirs(OUT, exist_ok=True)
