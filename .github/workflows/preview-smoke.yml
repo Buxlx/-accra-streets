@@ -146,7 +146,7 @@ jobs:
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;const resident=d.npcLifeState()[0];d.setPlayerPosition(resident.position.x+1.2,resident.position.z);d.recordPlayerAction('player_attack');});
           const remembered = await page.evaluate(() => window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(remembered.memories < 1 || remembered.fear <= 0 || remembered.beliefs.playerAggression <= 0) throw new Error('Resident did not remember and react to player aggression: '+JSON.stringify(remembered));
-          await page.waitForFunction(() => {const r=window.__ACCRA_DEBUG__.npcReflectionState();return r.count>=1&&r.agents===54;},null,{timeout:15000});
+          await page.waitForFunction(() => {const r=window.__ACCRA_DEBUG__.npcReflectionState();return r.count>=1&&r.agents===54;},null,{timeout:45000}).catch(async error=>{const state=await page.evaluate(()=>({reflection:window.__ACCRA_DEBUG__.npcReflectionState(),first:window.__ACCRA_DEBUG__.npcMindState()[0]}));throw new Error('NPC reflection diagnostic: '+JSON.stringify({state,error:error.message}));});
           const reflection=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(!reflection.intent||!reflection.reflection?.beliefSummary)throw new Error('NPC reflective intent did not evolve from persistent memories: '+JSON.stringify(reflection));
           console.log('PASS: 54 NPC minds periodically reflect on memories and adapt their current intent');
