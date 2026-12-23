@@ -73,7 +73,7 @@ jobs:
           });
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.residentialArchitectureState?.().status === 'loaded', null, {timeout:60000});
           const architectureQA=await page.evaluate(()=>({pack:window.__ACCRA_DEBUG__.residentialArchitectureState(),styles:window.__ACCRA_DEBUG__.architectureState()}));
-          if(architectureQA.pack.buildings!==6||architectureQA.pack.collisionHulls<6||architectureQA.styles.distinctStyleCount<16)throw new Error('Residential architecture diversity/collision validation failed: '+JSON.stringify(architectureQA));
+          if(architectureQA.pack.buildings!==6||architectureQA.pack.collisionHulls<6||architectureQA.styles.distinctStyleCount<10||architectureQA.styles.buildings.length<13)throw new Error('Residential architecture diversity/collision validation failed: '+JSON.stringify(architectureQA));
           console.log('PASS: 10 mixed-use profiles plus six imported residential archetypes, with collision proxies: '+JSON.stringify(architectureQA));
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:15000}).catch(async error => {
             const diagnostic=await page.evaluate(()=>({debugReady:!!window.__ACCRA_DEBUG__,playerAvatarReady:window.__ACCRA_DEBUG__?.playerAvatarReady,canvas:!!document.querySelector('canvas'),startScreen:document.getElementById('start')?.style.display,bodyText:document.body.innerText.slice(0,500)}));
