@@ -174,3 +174,57 @@ MetaHuman Creator is now native to Unreal Engine 5.6+, so the old browser Creato
 - UE 5.8 MetaHuman Creator prerequisites: https://dev.epicgames.com/documentation/metahuman/getting-started-with-metahuman-creator
 - MetaHuman 5.8 release: https://www.metahuman.com/news/metahuman-5-8-is-now-available
 - MetaHuman Creator web retirement notice: https://dev.epicgames.com/documentation/ar-ar/metahuman/metahuman-creator-overview?application_version=5.0-5.5
+
+
+## Environmental realism providers and integration plan — 2026-12-23
+
+The target is a believable coastal Accra neighbourhood, not a generic European city kit or a uniformly stylised tropical scene. Keep the procedural district layout and local street logic, then replace the weakest repeated surfaces, vegetation and close-up props with curated source assets.
+
+### Provider shortlist (free-first; verify each downloaded pack)
+
+| Provider | Best use in Accra Streets | Licence / limitation | Integration decision |
+|---|---|---|---|
+| [Poly Haven](https://polyhaven.com/) | Photoreal PBR asphalt, concrete, plaster, painted metal, roof materials; coastal/overcast/sunset HDRIs; scanned rocks and props | Site states its models, textures and HDRIs are CC0; no attribution required. High-resolution downloads can be too heavy for mobile without resizing/compression. | **Primary quality source** for hero surfaces, selected props and lighting references. |
+| [ambientCG](https://ambientcg.com/) | PBR surfaces for weathered plaster, paving, asphalt, sand, soil, rust, concrete and roof tiles; HDRIs | Assets are CC0, including commercial use. Pick sensible 1K/2K variants for mobile; do not ship source 8K maps by default. | **Primary surface library**; bake/tile carefully and compress for web. |
+| [Quaternius](https://quaternius.com/) | Trees, shrubs, rocks, grass and environmental set dressing | Individual packs state their licence; the 60+ Ultimate Stylized Nature pack is CC0, while the larger Nature MegaKit page says only a portion is completely free. The look is stylised, not photoreal. | Use free CC0 items for distant silhouettes, prototypes and foliage variety; do not make the stylised pack the close-up visual target. |
+| [Kenney](https://kenney.nl/assets) | Modular road pieces, street furniture, signs, barriers, utility props and simple vegetation | Individual asset packs include licence files; many are CC0. Some bundles are paid even though many individual packs are free. | Use selected free CC0 packs for collision-safe utility props and blockout, then art-direct materials to match the district. |
+| [Sketchfab downloadable models](https://sketchfab.com/features/free-3d-models) | Distinctive market goods, kiosks, fishing/coastal objects, street clutter, rare hero props and scanned details | Each model has its own licence and author; filter for downloadable CC0 or CC BY, reject NC/ND for the commercial/editable pipeline, and retain required attribution. | Curated asset-by-asset only; never bulk import based on thumbnail quality. |
+| [Paprika3D](https://paprika3d.com/docs/models) | GLB props and selected rigged/animated models for the browser build | Catalogue metadata includes file size, triangle count, author and licence; many items are CC BY 4.0, so attribution is mandatory. | Useful secondary GLB source; select only assets that pass rig, visual and licence checks. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Road hierarchy, block footprints, intersections and geographic plausibility | ODbL attribution and share-alike obligations apply to database use; it is not a ready-made 3D asset pack and does not grant rights to every photographed building/logo. | Reference geometry only if needed; preserve attribution and assess ODbL obligations before distributing derived databases. |
+
+### Visual direction for the district
+
+- **Architecture:** keep the existing mixed-use compound/shopfront system, but make material response and facade wear less repetitive: faded paint, salt and humidity staining near the coast, patched render, exposed blockwork, varied louvre windows, security grilles, shade canopies, rooftop tanks, wiring and practical drainage.
+- **Ground:** use scanned PBR sets for asphalt, concrete paving, sandy verges, compacted soil, painted kerbs and weathered plaster. Add localised roughness variation and wetness rather than applying a global glossy filter.
+- **Vegetation:** mix coconut palms with broadleaf shade trees, scrub and planted courtyards. Palms should not be the only tree type. Use wind-driven crown motion, restrained leaf density and distance-based LODs.
+- **Coastal atmosphere:** use a high-quality overcast/bright-sun HDRI as a lighting reference, a warm humid haze, distant sea/sky colour, wind variation and a proper rain-to-dry transition. Avoid heavy permanent fog.
+- **Street life:** favour practical Accra details—market shade, crates, water containers, utility poles, cables, drains, kiosks, trotro stop furniture, shop shutters and lived-in balconies—over generic western street props.
+- **Sound layer (next pass):** gather separately licensed CC0/CC BY ambience for coastal wind, distant traffic, market murmur, birds, rain on metal roofs and trotro engines. Store author, source URL and licence for every non-CC0 clip.
+
+### Browser and Unreal delivery rules
+
+1. Download the source asset once, keep its original licence/readme and record it in an asset manifest before editing.
+2. For Three.js, prefer GLB with embedded, compressed textures; use Meshopt/Draco where supported, KTX2/Basis textures, shared materials, instancing, and distance-based LOD. Avoid runtime-loading large HDR/8K maps on mobile.
+3. For Unreal 5.8, import the source mesh/FBX and PBR maps into a separate environment source folder; create Nanite/high-detail variants only for appropriate static meshes, with conventional LOD/collision for mobile and moving objects.
+4. Use simple collision proxies for buildings, curbs, drains and props. Visual mesh detail must never become a reason to weaken player collision.
+5. Never hotlink third-party assets at runtime as a substitute for shipping them. External providers are research and download sources, not guaranteed uptime dependencies.
+6. Keep CC0 assets and attribution-required assets separated in the manifest. CC BY assets need author, title, source link, licence version and a note of modifications.
+
+### Implemented in the browser preview in this pass
+
+- Added eight low-poly curved-frond coastal palms and 42 instanced scrub clumps to break up the repeated spherical tree crowns and bare district edges.
+- Added a rain-responsive road sheen and 14 shallow puddle overlays. Wetness fades in and dries gradually rather than switching the surface instantly.
+- Added a low-density moving humidity/dust layer that is reduced during rain and at night.
+- Extended the environment debug state to report vegetation, wetness, puddles and haze counts.
+- Protected the wet-road, puddle, haze and instanced scrub objects from the static-environment batching pass.
+
+These are a first procedural atmosphere pass, not a final photoreal asset import. No paid credits or paid downloads were used. The next asset import should prioritise 2K Poly Haven/ambientCG road and plaster materials plus a small, hand-picked set of real coastal vegetation and Accra-specific props. Do not claim provider assets have been imported until the actual files are committed and the browser/Unreal builds are tested.
+
+### Environmental QA gates
+
+- Confirm clear weather has no visible wet-road sheen; rain produces a controlled sheen/puddle response; clearing rain dries the surfaces without a hard pop.
+- Confirm palms and foliage sway subtly, not like flexible rubber; check silhouettes against the sky and avoid blocking narrow walkways.
+- Check for z-fighting on road patches, puddles and the wet-road overlay.
+- Compare AUTO/BALANCED/PERFORMANCE on desktop and a real mid-range Android device; monitor draw calls, triangles, texture memory, frame time and loading time.
+- Test the same environment assets in the browser and Unreal 5.8; do not assume identical material response across engines.
+- Keep the debug report and screenshots with the commit; no QA pass is complete until the live preview has actually loaded and these checks have been run.
