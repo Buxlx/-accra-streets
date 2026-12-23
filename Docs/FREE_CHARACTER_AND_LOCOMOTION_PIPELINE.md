@@ -70,3 +70,27 @@ The browser preview now has a first HUD/locomotion refinement pass:
 - Higher walk/sprint target speeds, smoother ground acceleration/braking, slightly stronger jump arc and refined camera follow.
 
 This is a first tuning pass only. It is not proof that every animation clip, foot plant, jump landing or Android performance case has passed QA. Further work must use the browser smoke tests and device checks before claiming completion.
+
+
+## Ara3D baseline assessment (important)
+
+The existing browser preview already uses **Ara3D**, pinned in code to `ara3d@0.30.0`. Do not replace it blindly.
+
+Current Ara3D documentation describes a free/open-source Three.js character generator with 78 presets, 261 animations, CC0 MakeHuman-derived characters, CMU motion-capture-derived animation data, facial expressions and lip-sync; its library is MIT-licensed. It can also rig user-supplied GLB models and retarget Mixamo/mocap clips. This makes it a strong baseline, not a low-quality placeholder.
+
+Official references:
+- https://www.npmjs.com/package/ara3d
+- https://ara3dgen.com/developers/
+- https://ara3dgen.com/docs/library/
+- https://ara3dgen.com/docs/rigging/
+- https://github.com/olatunde85/3d-gen
+
+### What can actually exceed Ara3D?
+
+- **MetaHuman** is the clearest step up for close-up hero and named story characters in Unreal: higher-end digital-human skin/face/hair workflows. It is not a direct browser replacement; maintain a separately optimised GLB/browser representation.
+- **Scanned human assets** from Sketchfab and curated libraries can offer more individual realism than procedural Ara presets, but the quality, skeleton, texture budget and licence vary per asset. Paprika3D lists a curated subset of rigged/animated GLB characters under CC BY 4.0; attribution is mandatory.
+- **MakeHuman/MPFB** is not a fidelity upgrade over Ara's underlying character source; it is a way to author and customise additional bodies locally.
+- **AccuRIG + Mixamo** are pipeline complements for rigging and motion, not higher-fidelity character generators.
+- **Mint CC0** is useful for fast static supplementary assets, but its listed realistic humans are generally ~20k triangles and unrigged; it is not a hero-character upgrade.
+
+Decision: retain Ara3D for the scalable browser crowd and existing playable pipeline; prototype a MetaHuman hero in UE 5.8 and a small curated scanned-character set for close-up NPC/story roles. Compare actual exports in-game before adopting. Do not claim a provider is better based on marketing screenshots alone.
