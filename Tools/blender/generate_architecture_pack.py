@@ -85,8 +85,8 @@ def planter(x,y,plantmat=GREEN):
 def collider(prefix,x,y,w,d,h):
     # Exported helper volumes are hidden by the browser runtime after their bounds
     # have been registered with the movement collision system.
-    o=cube("COLLIDER_"+prefix,(x,y,h/2),(w,d,h),None,0)
-    o.display_type="WIRE";o.hide_render=True
+    o=bpy.data.objects.new("COLLIDER_"+prefix,None);bpy.context.collection.objects.link(o)
+    o.location=(x,y,h/2);o.scale=(w/2,d/2,h/2);o.empty_display_type="CUBE";o["accra_collision_proxy"]=True
     return o
 
 def colonial_veranda(cx,cy):
@@ -104,7 +104,7 @@ def colonial_veranda(cx,cy):
     cube(p+"_Gable_Fascia",(cx,cy-3.2,4.85),(8.7,.14,.16, ),CREAM,.012)
     for dx in (-3.7,3.7):cube(p+"_Roof_Edge",(cx+dx,cy,4.95),(.12,7.15,.15),WHITE,.012)
     cube(p+"_Rainwater_Tank_Base",(cx+2.7,cy+1.6,4.72),(1.5,1.5,.3),DARK,.025)
-    cylinder(p+"_Water_Tank",(cx+2.7,cy+1.6,5.45),.62,1.25,BLUE if False else DARK,24)
+    cylinder(p+"_Water_Tank",(cx+2.7,cy+1.6,5.45),.62,1.25,DARK,24)
     collider(p,cx,cy,w,d,h)
 
 def tropical_modernist(cx,cy):
