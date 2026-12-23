@@ -91,6 +91,8 @@ jobs:
           if chunk_type != b"JSON":
               raise SystemExit("Residential architecture GLB has no JSON scene chunk")
           doc = json.loads(data[20:20+chunk_size])
+          if "EXT_meshopt_compression" not in doc.get("extensionsUsed", []):
+              raise SystemExit("Residential architecture GLB is missing Meshopt geometry compression")
           names = [node.get("name", "") for node in doc.get("nodes", [])]
           expected = ["ARCH_Colonial_Veranda", "ARCH_Tropical_Modernist", "ARCH_Mediterranean_Villa", "ARCH_Brutalist_Loft", "ARCH_Japanese_Influenced", "ARCH_Minimalist_Courtyard"]
           missing = [prefix for prefix in expected if not any(name.startswith(prefix) for name in names)]
