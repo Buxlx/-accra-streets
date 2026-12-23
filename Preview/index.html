@@ -1312,36 +1312,32 @@ function markCrowdAssetPolicy(){
  Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdActorMixers.length,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-skinned-plus-instanced-fallback'});
 }
 async function preloadAvatarAssets(){
-  // Never show the primitive construction rig as a loading character.
-  // Entry waits for a complete authored, skinned human or bundled fallback.
+  // A complete, compact skinned avatar is the first visible player. Load it
+  // before larger wardrobe GLBs, then upgrade in the background. Never expose
+  // the primitive construction rig while authored characters are fetched.
   playerAvatarReady=false;player.visible=false;for(const child of playerFallbackChildren)child.visible=false;
   const enterNow=document.getElementById('enter');
   if(enterNow){enterNow.disabled=true;enterNow.textContent='PREPARING CHARACTER…';}
   try{
-   const first=await getAvatarTemplate(selectedAvatarPreset);
-   installCharacter(first,avatarAssetLabels[selectedAvatarPreset],selectedAvatarPreset);
+   const fallback=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');
+   installCharacter(fallback,'Amani instant fallback',0);
   }catch(error){
-   console.warn('Preset avatar unavailable; loading complete bundled human.',error);
-   try{const gltf=await loadCharacterGLB('./assets/Accra_HighDetail_Human.glb');installCharacter(gltf,'High-detail CC0 fallback',0);}
-   catch(e){try{const gltf=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');installCharacter(gltf,'Amani fallback',0);}
-    catch(err){console.error('No complete player avatar could be loaded:',err);say('Character assets failed to load. Reload when connected.');}}
-  }finally{
-   markCrowdAssetPolicy();const enter=document.getElementById('enter');
-   enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';
-   if(playerAvatarReady)player.visible=true;
+   console.error('Bundled instant character could not load:',error);
+   const enter=document.getElementById('enter');if(enter){enter.disabled=true;enter.textContent='CHARACTER UNAVAILABLE';}
+   say('Character assets failed to load. Reload when connected.');return;
   }
-}
-function installAraCharacter(character,label='Ara custom avatar',index=4){
- if(playerMixer)playerMixer.stopAllAction();
- if(activeAraIsCustom&&activeAraCharacter&&activeAraCharacter!==character)activeAraCharacter.dispose?.();
- if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
- for(const child of playerFallbackChildren)child.visible=false;
- activeAraCharacter=character;activeAraIsCustom=index===4;setAvatarShowcase(character.scene,['idle','walk','run'].map(name=>character.clip?.(name)).filter(Boolean));heroAvatarMesh=character.scene;heroAvatarMesh.name='Player_Avatar_'+label.replace(/[^a-z0-9]+/gi,'_');heroAvatarMesh.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;heroAvatarMesh.position.set(0,0,0);player.add(heroAvatarMesh);
- playerMixer=new THREE.AnimationMixer(heroAvatarMesh);playerLegs=character.locomotion(playerMixer);playerLegs.walkSpeed=2.45;playerLegs.runSpeed=5.4;playerUsesAraRuntime=true;playerUsesAuthoredClips=true;playerActions={JumpStart:character.clip?.('jump_start')?playerMixer.clipAction(character.clip('jump_start')):null,JumpAir:character.clip?.('jump_in_air')?playerMixer.clipAction(character.clip('jump_in_air')):null,JumpLand:character.clip?.('jump_land')?playerMixer.clipAction(character.clip('jump_land')):null,Fall:character.clip?.('fall')?playerMixer.clipAction(character.clip('fall')):null};activeAraMotionAction=null;araJumpState='ground';araJumpElapsed=0;activePlayerAction=null;activePlayerAnim='';
- playerRigBones={};let skinnedMeshes=0,vertexCount=0,materialCount=0,hasBraids=false;
- heroAvatarMesh.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){skinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;}
-  if(o.isSkinnedMesh&&o.geometry?.attributes?.position)vertexCount+=o.geometry.attributes.position.count;
-  if(o.isMesh&&o.material){const materials=Array.isArray(o.material)?o.material:[o.material];materialCount+=materials.length;if(materials.some(m=>/hair|braid|ponytail/i.test((m.name||'')+' '+(o.name||'')))){hasBraids=true;for(const m of materials){if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.66);if('clearcoat'in m)m.clearcoat=Math.max(m.clearcoat||0,.12);m.needsUpdate=true;}}}
+  const requestedPreset=selectedAvatarPreset;
+  if(requestedPreset!==0){
+   try{const selected=await getAvatarTemplate(requestedPreset);if(selectedAvatarPreset===requestedPreset)installCharacter(selected,avatarAssetLabels[requestedPreset],requestedPreset);}
+   catch(error){console.warn('Selected wardrobe is still unavailable; keeping the complete fallback character.',error);}
+  }else{
+   // Upgrade the compact startup avatar to full streetwear without blocking
+   // entry or showing an intermediate primitive mesh.
+   getAvatarTemplate(0).then(gltf=>{if(selectedAvatarPreset===0)installCharacter(gltf,avatarAssetLabels[0],0);}).catch(error=>console.warn('Streetwear upgrade unavailable; keeping complete startup avatar.',error));
+  }
+  markCrowdAssetPolicy();
+  const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';
+  if(playerAvatarReady)player.visible=true;
  });
  const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  playerAnimationClips=['Idle','Walk','Run',...(playerActions.JumpStart?['JumpStart']:[]),...(playerActions.JumpAir?['JumpAir']:[]),...(playerActions.JumpLand?['JumpLand']:[]),...(playerActions.Fall?['Fall']:[])];playerAvatarReady=true;selectedAvatarPreset=index;
