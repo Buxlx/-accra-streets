@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.23-local-agent-voice-memory-14">
+<meta name="build-version" content="2026.12.23-local-agent-voice-memory-15">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}
@@ -921,6 +921,7 @@ function renderJournal(){
 function toggleJournal(){if(journalPanel.style.display==='block'){journalPanel.style.display='none';return;}renderJournal();journalPanel.style.display='block';}
 let activeConversationNpc=-1;
 let npcVoiceEnabled=false,npcRecognition=null,npcVoiceList=[],npcSpeechTurn=0;
+if('speechSynthesis'in window)window.speechSynthesis.addEventListener('voiceschanged',()=>{npcVoiceList=window.speechSynthesis.getVoices();});
 function getNpcVoice(index){if(!npcVoiceList.length&&'speechSynthesis'in window)npcVoiceList=window.speechSynthesis.getVoices();const profile=npcProfiles[index]||{},preferred=npcVoiceList.filter(v=>/^en(-|_)(GH|GB|US|ZA)/i.test(v.lang));const pool=preferred.length?preferred:npcVoiceList.filter(v=>/^en/i.test(v.lang));return pool.length?pool[(index*3)%pool.length]:null;}
 function speakNpcLine(index,line){if(!npcVoiceEnabled||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(line);const voice=getNpcVoice(index);if(voice)utterance.voice=voice;utterance.rate=.91+(index%5)*.025;utterance.pitch=.88+(index%7)*.045;utterance.volume=.92;window.speechSynthesis.speak(utterance);}
 function setTalkStatus(message){const el=document.getElementById('accra-talk-status');if(el)el.textContent=message;}
