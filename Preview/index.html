@@ -1200,7 +1200,7 @@ function installAraCharacter(character,label='Ara custom avatar',index=4){
   if(o.isMesh&&o.material){const materials=Array.isArray(o.material)?o.material:[o.material];materialCount+=materials.length;if(materials.some(m=>/hair|braid|ponytail/i.test((m.name||'')+' '+(o.name||'')))){hasBraids=true;for(const m of materials){if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.66);if('clearcoat'in m)m.clearcoat=Math.max(m.clearcoat||0,.12);m.needsUpdate=true;}}}
  });
  const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
- playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;
+ playerAnimationClips=['Idle','Walk','Run',...(playerActions.JumpStart?['JumpStart']:[]),...(playerActions.JumpAir?['JumpAir']:[]),...(playerActions.JumpLand?['JumpLand']:[]),...(playerActions.Fall?['Fall']:[])];playerAvatarReady=true;selectedAvatarPreset=index;
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
  document.getElementById('avatar-customizer').style.display='none';
  if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
