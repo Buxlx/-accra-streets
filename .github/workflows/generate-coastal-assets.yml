@@ -50,7 +50,7 @@ jobs:
             git commit -m "Publish generated vendor character to browser preview"
             git fetch origin "$GITHUB_REF_NAME"
             git switch -C generated-character HEAD
-            git rebase "origin/$GITHUB_REF_NAME"
+            git rebase -X theirs "origin/$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
