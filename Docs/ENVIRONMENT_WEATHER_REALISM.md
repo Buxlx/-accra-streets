@@ -47,12 +47,23 @@ The browser preview's weather/environment layer now includes:
 - No per-particle physics, runtime fluid simulation, volumetric cloud raymarching or remote weather request is introduced.
 - Existing adaptive render-quality controls remain the primary mobile performance guard.
 
+## Unreal Engine 5.8 implementation
+
+The branch does contain an Unreal project: AccraStreets.uproject declares EngineAssociation 5.8. Inspection also found an existing replicated world clock and weather director, so the native route was extended in the project rather than replaced with a third-party plugin.
+
+- The native weather director now derives a simulated climate month from the world-clock day index (December start by default; 30 game days per climate month) and adjusts the weighted probabilities for DustHaze, Rain, Thunderstorm, CoastalMist and Clear according to Accra's Harmattan, major-rain, minor-rain and August lull tendencies.
+- The native preview world now subscribes to the replicated world-clock weather event. Clear, coastal mist, dust haze, rain and thunderstorms drive different fog density/colour, sunlight and ambient-light settings.
+- Rain particles now drift with the selected wind vector. A small instanced puddle set fades in/out with a wetness value; the road material darkens gradually during rain and dries slowly afterward.
+- The native changes are project-owned C++ and use built-in Unreal classes. No third-party plugin, paid asset, external weather service or generation credit was added.
+
+The researched UE 5.8 Sky & Weather plugin remains a candidate for a later controlled comparison, not a dependency. The project-owned system is preferable until the plugin is built in this exact project and shown to improve visual quality or authoring time without adding runtime cost.
+
 ## Known limits and next integration gates
 
 - The browser cloud bank is stylised geometry, not volumetric cloud rendering. The rain and lightning are visual approximations, not a meteorological simulation.
 - The browser build does not yet have layered rain/wind/market/coastal ambience audio, roof-aware precipitation, drain flow, street flooding, traffic response to slick roads, NPC shelter-seeking, or layered coastal/market/rain ambience audio. Those should be added as separate, testable systems rather than hidden inside the weather toggle.
 - Seasonal baseline is selected from the UTC month. It is not connected to live GMet forecasts and should not be presented as today's real weather.
-- The UE 5.8 plugin has not been installed or compiled. Repository search did not surface a .uproject in the currently indexed branch files, so there is no verified native project target to modify yet. Do not claim native integration until the actual UE 5.8 project and its module/plugin structure are inspected.
+- Native C++ changes are committed, but they have not yet been compiled or run inside Unreal Editor 5.8 in this environment. Source-level inspection is not a substitute for a UBT build and packaged Windows/Android tests.
 - Before using Sky & Weather in a packaged game, verify the downloaded source, its MIT licence text, plugin build, platform support and interaction with the project's world clock, water and existing lighting. Keep one authoritative weather state for multiplayer later.
 
 ## Verification checklist
@@ -62,4 +73,4 @@ The browser preview's weather/environment layer now includes:
 - [x] JavaScript source parse check for the new cloud/weather and pooled-splash path.\n- [ ] Browser smoke test for the new cloud/weather path.
 - [ ] Desktop and Android performance check while raining.
 - [ ] Visual check at dawn, midday, dusk and night.
-- [ ] Unreal 5.8 compile/package test after the native project is available.
+- [x] Native UE 5.8 weather director and preview-world source integration committed.\n- [ ] Unreal 5.8 compile/package test in the installed editor.
