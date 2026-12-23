@@ -37,6 +37,11 @@ jobs:
           blender --background --python-exit-code 1 --python Tools/blender/generate_vendor_character.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_architecture_pack.py
 
+      - name: Set up Node for glTF compression
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Compress residential GLB for browser delivery
         run: |
           npx --yes @gltf-transform/cli meshopt Exports/Accra_Residential_Architecture.glb Exports/Accra_Residential_Architecture.meshopt.glb --level medium
