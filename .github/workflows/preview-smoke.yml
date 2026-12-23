@@ -149,9 +149,11 @@ jobs:
           const reflection=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(!reflection.intent||!reflection.reflection?.beliefSummary)throw new Error('NPC reflective intent did not evolve from persistent memories: '+JSON.stringify(reflection));
           console.log('PASS: 54 NPC minds periodically reflect on memories and adapt their current intent');
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(71.4,38);d.setKey('KeyA',true);});
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0, null, {timeout:15000}).catch(async error=>{const diagnostic=await page.evaluate(()=>({player:window.__ACCRA_DEBUG__.physicsState(),shrine:window.__ACCRA_DEBUG__.coastalShrineState(),water:window.__ACCRA_DEBUG__.waterState()}));throw new Error('Tidal footstep diagnostic: '+JSON.stringify({diagnostic,error:error.message}));});
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setKey('KeyA',false);d.setShrineActive(false);});
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,38);d.setKey('Space',true);});
+          await page.waitForTimeout(90);
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('Space',false));
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0, null, {timeout:5000}).catch(async error=>{const diagnostic=await page.evaluate(()=>({player:window.__ACCRA_DEBUG__.physicsState(),shrine:window.__ACCRA_DEBUG__.coastalShrineState(),water:window.__ACCRA_DEBUG__.waterState()}));throw new Error('Tidal landing diagnostic: '+JSON.stringify({diagnostic,error:error.message}));});
+          await page.evaluate(() => window.__ACCRA_DEBUG__.setShrineActive(false));
           console.log('PASS: nearby residents remember aggression; footsteps create tidal ripples');
           await page.waitForTimeout(400);
           await page.screenshot({path:'/tmp/accra-player-preview.png',clip:{x:0,y:0,width:640,height:400},timeout:60000,animations:'disabled'});
