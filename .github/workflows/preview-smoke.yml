@@ -26,7 +26,9 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
         with:
-          sparse-checkout: Preview
+          sparse-checkout: |
+            Preview
+            Database
           sparse-checkout-cone-mode: true
 
       - name: Set up Node
@@ -52,6 +54,19 @@ jobs:
           print("Extracted browser module for syntax check")
           PY
           node --check /tmp/preview.mjs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('Database/npc-provider-manifest.json').read_text())
+          residents = manifest.get('residents', [])
+          keys = [r.get('key') for r in residents]
+          assert manifest.get('schemaVersion') == 'accra-streets.npc-manifest.v1'
+          assert len(residents) == 54 and len(set(keys)) == 54
+          assert all(r.get('worldActions') == [] for r in residents)
+          assert all(len(r.get('routine', {}).get('waypoints', [])) == 4 for r in residents)
+          assert all(len(r.get('openingLines', [])) == 2 for r in residents)
+          print('PASS: provider-neutral manifest has 54 unique resident profiles and no model-authorized world actions')
+          PY
 
       - name: Run headless browser smoke test
         run: |
@@ -158,6 +173,8 @@ jobs:
           await page.waitForFunction(before => window.__ACCRA_DEBUG__.weatherState().rainFrame > before.rainFrame, rainBefore, {timeout:30000}).catch(async error => { const after=await page.evaluate(()=>window.__ACCRA_DEBUG__.weatherState()); throw new Error('Rain animation diagnostic: '+JSON.stringify({before:rainBefore,after,performance:await page.evaluate(()=>window.__ACCRA_DEBUG__.performanceState()),error:error.message})); });
           const rainAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
           if(rainAfter.rainFrame <= rainBefore.rainFrame) throw new Error('Rain simulation did not advance with the render loop: '+JSON.stringify({rainBefore,rainAfter}));
+          const wetEnvironment=await page.evaluate(()=>window.__ACCRA_DEBUG__.environmentState());
+          if(!wetEnvironment.raining||wetEnvironment.wetnessTarget<.9||wetEnvironment.wetness<.05||wetEnvironment.wetRoadOpacity<=0)throw new Error('Rain did not wet the road immediately: '+JSON.stringify(wetEnvironment));
           if(!rainAfter.rainVisible || rainAfter.rainMeanY === rainBefore.rainMeanY) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === false);
