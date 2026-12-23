@@ -1568,8 +1568,8 @@ function optimizeStaticEnvironment(){
   const emissive=material.emissive?.getHexString()||'';
   return [material.type,color,material.roughness??'',material.metalness??'',material.opacity??1,material.side,material.depthWrite,material.vertexColors,material.flatShading,material.wireframe,material.bumpScale??'',material.emissiveIntensity??'',material.envMapIntensity??'',material.normalScale?.x??'',material.normalScale?.y??'',textures].join('|');
  };
- const materialCache=new Map(),batches=new Map(),removed=[],oldGeometryRefs=new Set();
- let candidates=0;
+ const materialCache=new Map(),batches=new Map(),removed=[],oldGeometryRefs=new Set(),worldPosition=new THREE.Vector3();
+ const cellSize=42;let candidates=0;
  scene.traverse(object=>{
   if(!object.isMesh||object.isSkinnedMesh||object.isInstancedMesh||!object.geometry?.isBufferGeometry||!object.visible||object.userData?.staticBatch||isDynamic(object))return;
   if(object.geometry.morphAttributes&&Object.keys(object.geometry.morphAttributes).length)return;
@@ -1581,8 +1581,9 @@ function optimizeStaticEnvironment(){
   let shared=materialCache.get(signature);
   if(!shared){shared=material;materialCache.set(signature,shared);}else object.material=shared;
   const attrs='index:'+!!object.geometry.index+'|'+Object.entries(object.geometry.attributes).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,attr])=>name+':'+attr.itemSize+':'+attr.normalized+':'+attr.array.constructor.name).join(',');
-  const key=[shared.uuid,attrs,object.castShadow?1:0,object.receiveShadow?1:0,object.renderOrder,object.layers.mask].join('~');
-  if(!batches.has(key))batches.set(key,{material:shared,attributes:attrs,castShadow:object.castShadow,receiveShadow:object.receiveShadow,renderOrder:object.renderOrder,layers:object.layers.mask,originals:[]});
+  worldPosition.setFromMatrixPosition(object.matrixWorld);const cellX=Math.floor(worldPosition.x/cellSize),cellZ=Math.floor(worldPosition.z/cellSize);
+  const key=[shared.uuid,attrs,cellX,cellZ,object.castShadow?1:0,object.receiveShadow?1:0,object.renderOrder,object.layers.mask].join('~');
+  if(!batches.has(key))batches.set(key,{material:shared,attributes:attrs,cellX,cellZ,castShadow:object.castShadow,receiveShadow:object.receiveShadow,renderOrder:object.renderOrder,layers:object.layers.mask,originals:[]});
   batches.get(key).originals.push(object);candidates++;
  });
  let mergedCount=0,batchCount=0;
