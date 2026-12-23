@@ -82,12 +82,13 @@ def planter(x,y,plantmat=GREEN):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.35,location=(xx,yy,1.0+random.random()*.35))
         leaf=bpy.context.object;leaf.name="Tropical_Shrub_Canopy";leaf.scale=(.8,.8,1.25);leaf.data.materials.append(plantmat)
 
+COLLIDER_INDEX=0
 def collider(prefix,x,y,w,d,h):
-    # Exported helper volumes are hidden by the browser runtime after their bounds
-    # have been registered with the movement collision system.
-    o=bpy.data.objects.new("COLLIDER_"+prefix,None);bpy.context.collection.objects.link(o)
-    o.location=(x,y,h/2);o.scale=(w/2,d/2,h/2);o.empty_display_type="CUBE";o["accra_collision_proxy"]=True
-    return o
+    # UCX-prefixed convex boxes become Unreal collision hulls. The browser
+    # loader hides these helper meshes after registering their world bounds.
+    global COLLIDER_INDEX
+    COLLIDER_INDEX+=1
+    return cube("UCX_Accra_Residential_Architecture_%02d"%COLLIDER_INDEX,(x,y,h/2),(w,d,h),DARK,0)
 
 def colonial_veranda(cx,cy):
     p="ARCH_Colonial_Veranda";w,d,h=8.2,6.4,4.5
