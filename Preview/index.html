@@ -1369,16 +1369,18 @@ function updateCrowdStreaming(dt){
     p.crowdBlinkTimer=2.6+((seed>>>12)%360)/100;
    }
    p.crowdBlinkPulse=Math.max(0,(p.crowdBlinkPulse||0)-dt*10);
-   const reacting=!!p.reacting;
+   const reacting=!!p.reacting,talking=activeConversationNpc===p.id&&conversationPanel?.style.display==='block';
    p.crowdTalkClock=(p.crowdTalkClock||0)+dt;
    const blend=1-Math.exp(-8*dt);
    for(const face of faceMeshes){
     const dict=face.morphTargetDictionary,influences=face.morphTargetInfluences;
     const setFace=(name,target)=>{const index=dict[name];if(index!==undefined)influences[index]+=(target-influences[index])*blend;};
     setFace('eyeBlinkLeft',p.crowdBlinkPulse);setFace('eyeBlinkRight',p.crowdBlinkPulse);
-    setFace('mouthSmile',reacting ? .16 : .025);
+    setFace('mouthSmile',talking ? .12 : reacting ? .16 : .025);
     setFace('browInnerUp',reacting ? .09 : 0);
-    setFace('jawOpen',reacting ? .035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)) : 0);
+    setFace('jawOpen',talking ? .035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)) : 0);
+    setFace('viseme_aa',talking ? .14*(.5+.5*Math.sin(p.crowdTalkClock*8.5)) : 0);
+    setFace('viseme_O',talking ? .07*(.5+.5*Math.sin(p.crowdTalkClock*5.8+1.1)) : 0);
    }
   }
   if(p.crowdHeadBone){
