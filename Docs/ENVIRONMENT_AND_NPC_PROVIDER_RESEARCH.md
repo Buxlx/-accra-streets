@@ -43,6 +43,7 @@ The native project already contains an AccraWeatherDirectorComponent and replica
 
 - Added stable resident IDs, temperament, values, voice-style descriptors, social boundaries, knowledge scope and explicit memory policy to the existing 54 resident profiles.
 - Added a provider-neutral accra-streets.npc-manifest.v1 export through window.__ACCRA_DEBUG__.npcProviderManifest(). It includes identity, role, persona, routine, opening dialogue, memory boundary and an empty world-action allowlist. It deliberately does not claim to be a Chasm-native character-card format.
+- Added a static, importable 54-resident source manifest at Database/npc-provider-manifest.json. It carries stable keys, the same deterministic persona fields, routine waypoints, per-resident memory policy and an empty world-action list; the runtime debug export remains available for QA.
 - World events are no longer indiscriminately copied to every resident within 20 metres. A resident must be within the visual witness range, in a forward awareness cone and have an unobstructed segment to the player; very close events may still be heard within a shorter acoustic radius.
 - Closed doors and building/wall colliders block visual witnessing. A debug visibility helper is exposed for regression checks.
 - The policy remains: private conversations do not become shared district knowledge. Rumours need an explicit source/propagation event; no omniscient NPC memory.
