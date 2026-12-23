@@ -146,7 +146,7 @@ jobs:
           const reflection=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(!reflection.intent||!reflection.reflection?.beliefSummary)throw new Error('NPC reflective intent did not evolve from persistent memories: '+JSON.stringify(reflection));
           console.log('PASS: 54 NPC minds periodically reflect on memories and adapt their current intent');
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,35.5);d.setKey('KeyS',true);});
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,38);d.setKey('KeyW',true);});
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0, null, {timeout:15000});
           await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setKey('KeyS',false);d.setShrineActive(false);});
           console.log('PASS: nearby residents remember aggression; footsteps create tidal ripples');
@@ -487,6 +487,10 @@ jobs:
           console.log('PASS: mobile renders above native CSS resolution with live adaptive FPS telemetry: '+JSON.stringify(mobilePerf));
           const touchUi=await mobile.evaluate(()=>({controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]'),interact:!!document.querySelector('#mobile-controls [data-tap="KeyE"]'),lookHint:document.querySelector('#mobile-controls .look-hint')?.textContent}));
           if(touchUi.controls==='none'||!touchUi.forward||!touchUi.interact)throw new Error('Mobile touch controls did not render: '+JSON.stringify(touchUi));
+          const mobileHud=await mobile.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};const overlaps=(a,b)=>a.x<b.right&&a.right>b.x&&a.y<b.bottom&&a.bottom>b.y;return {viewport:{w:innerWidth,h:innerHeight},map:rect('#minimap'),street:rect('#street-interaction-hud'),controls:rect('#mobile-controls'),move:rect('#mobile-controls .move-pad'),actions:rect('#mobile-controls .primary-actions'),sizes:[...document.querySelectorAll('#mobile-controls .primary-actions button')].map(b=>({label:b.textContent.trim(),w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height})),mapStreetOverlap:overlaps(rect('#minimap'),rect('#street-interaction-hud')),mapControlsOverlap:overlaps(rect('#minimap'),rect('#mobile-controls')),streetControlsOverlap:overlaps(rect('#street-interaction-hud'),rect('#mobile-controls'))};});
+          if(mobileHud.mapStreetOverlap||mobileHud.mapControlsOverlap||mobileHud.streetControlsOverlap||mobileHud.sizes.some(b=>b.w<44||b.h<44)||mobileHud.controls.right>mobileHud.viewport.w+1||mobileHud.controls.bottom>mobileHud.viewport.h+1)throw new Error('Mobile HUD safe-zone/target-size validation failed: '+JSON.stringify(mobileHud));
+          const more=mobile.locator('#mobile-controls [data-toggle="secondary"]');await more.tap();await mobile.waitForFunction(()=>!document.querySelector('#mobile-controls .secondary-actions').hidden);await mobile.locator('#mobile-controls [data-tap="KeyR"]').tap();await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__.weatherState().raining===true,null,{timeout:5000});await more.tap();
+          console.log('PASS: mobile HUD avoids map overlap, uses 44px+ touch targets, and context menu exposes secondary actions: '+JSON.stringify(mobileHud));
           await mobile.locator('#enter').tap();
           await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:30000});
           const mobileStart=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
@@ -496,8 +500,7 @@ jobs:
           await mobile.mouse.up();
           const mobileMoved=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
           if(Math.hypot(mobileMoved.x-mobileStart.x,mobileMoved.z-mobileStart.z)<.45)throw new Error('Mobile directional touch pad did not move the player: '+JSON.stringify({mobileStart,mobileMoved}));
-          await mobile.locator('#mobile-controls [data-tap="KeyR"]').tap();
-          await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__.weatherState().raining===true,null,{timeout:5000});
+          
           if(mobileErrors.length)throw new Error('Mobile browser runtime errors: '+mobileErrors.join(' | '));
           console.log('PASS: mobile viewport renders touch HUD, directional pad moves player, and action buttons invoke game actions');
           await mobile.close();
