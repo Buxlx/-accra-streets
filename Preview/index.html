@@ -240,14 +240,15 @@ residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb'
   }else if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}
  });
  scene.add(pack);
- window.__ACCRA_HOUSE_ARCH__=[
+ if(!window.__ACCRA_HOUSE_ARCH__)window.__ACCRA_HOUSE_ARCH__=[];
+ window.__ACCRA_HOUSE_ARCH__.push(
   {id:'res-colonial-veranda',style:'Colonial veranda',x:residentialArchitecturePack.position.x-18*.82,z:residentialArchitecturePack.position.z-3*.82,features:['pitched terracotta roof','deep veranda','columns','louvre windows'],enterable:false},
   {id:'res-tropical-modernist',style:'Tropical modernist',x:residentialArchitecturePack.position.x-9*.82,z:residentialArchitecturePack.position.z-3*.82,features:['brise-soleil','breeze-block screen','deep canopy'],enterable:false},
   {id:'res-mediterranean-villa',style:'Mediterranean villa',x:residentialArchitecturePack.position.x,z:residentialArchitecturePack.position.z-3*.82,features:['terracotta roof tiles','columned loggia','shaded courtyard'],enterable:false},
   {id:'res-brutalist-loft',style:'Brutalist loft',x:residentialArchitecturePack.position.x+9*.82,z:residentialArchitecturePack.position.z-3*.82,features:['exposed concrete mass','cantilevered slabs','recessed glazing and steel mullions'],enterable:false},
   {id:'res-japanese-influenced',style:'Japanese-influenced',x:residentialArchitecturePack.position.x+18*.82,z:residentialArchitecturePack.position.z-3*.82,features:['timber screens','broad eaves','minimal entry court'],enterable:false},
   {id:'res-minimalist-courtyard',style:'Minimalist courtyard',x:residentialArchitecturePack.position.x,z:residentialArchitecturePack.position.z+8.5*.82,features:['private courtyard','reflecting pool','timber screen'],enterable:false}
- ];
+ );
  residentialArchitecturePack.status='loaded';residentialArchitecturePack.buildings=window.__ACCRA_HOUSE_ARCH__.length;setTimeout(optimizeStaticEnvironment,450);
 },undefined,error=>{residentialArchitecturePack.status='unavailable';console.warn('Residential architecture pack not loaded; procedural district remains active.',error?.message||error);});
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
