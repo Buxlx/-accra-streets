@@ -113,7 +113,9 @@ def collider(prefix,x,y,w,d,h):
     # loader hides these helper meshes after registering their world bounds.
     global COLLIDER_INDEX
     COLLIDER_INDEX+=1
-    return cube("UCX_Accra_Residential_Architecture_%02d"%COLLIDER_INDEX,(x,y,h/2),(w,d,h),DARK,0)
+    proxy=cube("UCX_Accra_Residential_Architecture_%02d"%COLLIDER_INDEX,(x,y,h/2),(w,d,h),DARK,0)
+    proxy.hide_render=True
+    return proxy
 
 def colonial_veranda(cx,cy):
     p="ARCH_Colonial_Veranda";w,d,h=8.2,6.4,4.5
