@@ -1220,7 +1220,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
 // residents stream in only around the player, then are reused from four shared GLBs.
 const crowdActorMixers=[];
-let crowdStreamClock=0,crowdLoadedActors=0,crowdActiveActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
+let crowdStreamClock=0,crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
 const CROWD_DETAIL_RADIUS=48,CROWD_HIDE_RADIUS=56,CROWD_DETAIL_BUDGET=12;
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
@@ -1269,6 +1269,11 @@ async function attachDetailedResident(p){
    const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=false;scene.add(root);
    p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
+   p.crowdFaceMesh=targetSkinnedMesh?.morphTargetDictionary?targetSkinnedMesh:null;
+   p.crowdHeadBone=actor.getObjectByName('Head')||null;
+   const faceSeed=((p.id+7)*2246822519)>>>0;
+   p.crowdBlinkTimer=2.2+((faceSeed>>>10)%300)/100;
+   p.crowdBlinkPulse=0;p.crowdTalkClock=(faceSeed%1000)/1000*6;
    const clips=template.animations||[],idle=clips.find(c=>/idle|stand/i.test(c.name)),walk=clips.find(c=>/walk|locomotion/i.test(c.name));
    let run=clips.find(c=>/run|jog/i.test(c.name));
    // Crowd GLBs intentionally omit the heavier run clip. Reuse one compact,
@@ -1329,7 +1334,7 @@ function updateCrowdStreaming(dt){
   // Four shared archetypes are reused; no extra character copies are created.
   for(const item of nearest.slice(0,CROWD_DETAIL_BUDGET))if(!item.p.crowdActorRoot&&!item.p.crowdLoading)attachDetailedResident(item.p);
  }
- crowdActiveActors=0;
+ crowdActiveActors=0;crowdFacialActors=0;
  for(const p of pedestrians){
   if(!p.crowdActorRoot?.visible)continue;
   p.crowdActorRoot.position.copy(p.mesh.position);p.crowdActorRoot.rotation.y=p.mesh.rotation.y;
@@ -1349,11 +1354,37 @@ function updateCrowdStreaming(dt){
    }
    p.crowdMixer.update(dt);
   }
+  // The authored GLBs contain 34 facial blendshapes (blink, brows, jaw,
+  // smile and visemes). Drive light idle expressions without adding geometry.
+  const face=p.crowdFaceMesh,dict=face?.morphTargetDictionary,influences=face?.morphTargetInfluences;
+  if(dict&&influences){
+   crowdFacialActors++;
+   p.crowdBlinkTimer=(p.crowdBlinkTimer??3)-dt;
+   if(p.crowdBlinkTimer<=0){
+    p.crowdBlinkPulse=1;
+    const seed=((p.id+1)*3266489917)>>>0;
+    p.crowdBlinkTimer=2.6+((seed>>>12)%360)/100;
+   }
+   p.crowdBlinkPulse=Math.max(0,(p.crowdBlinkPulse||0)-dt*10);
+   const reacting=!!p.reacting;
+   p.crowdTalkClock=(p.crowdTalkClock||0)+dt;
+   const blend=1-Math.exp(-8*dt);
+   const setFace=(name,target)=>{const index=dict[name];if(index!==undefined)influences[index]+=(target-influences[index])*blend;};
+   setFace('eyeBlinkLeft',p.crowdBlinkPulse);setFace('eyeBlinkRight',p.crowdBlinkPulse);
+   setFace('mouthSmile',reacting?.16:.025);
+   setFace('browInnerUp',reacting?.09:0);
+   setFace('jawOpen',reacting?.035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)):0);
+  }
+  if(p.crowdHeadBone){
+   const dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z;
+   const target= p.reacting?THREE.MathUtils.clamp(Math.atan2(dx,dz)-p.mesh.rotation.y,-.58,.58):0;
+   p.crowdHeadBone.rotation.y=THREE.MathUtils.damp(p.crowdHeadBone.rotation.y,target,4.2,dt);
+  }
   crowdActiveActors++;
  }
  updateInstancedCrowd();
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdSkinnedMeshesTotal,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunRetargetedCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdSkinnedMeshesTotal,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunRetargetedCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
