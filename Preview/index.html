@@ -34,7 +34,7 @@
 #boot-error h2{margin:0 0 8px;color:#f0b56f;font-size:20px}
 #boot-error p{margin:8px 0;color:#c8d2cc}
 #boot-error button{margin-top:12px;border:0;border-radius:8px;background:#e7a95f;color:#17201d;font-weight:800;padding:11px 18px}
-@media(max-width:760px),(pointer:coarse){#mobile-controls{display:flex}#help{display:none!important}#minimap{width:112px!important;height:112px!important;top:10px!important;right:10px!important}#mission{left:10px!important;top:10px!important;max-width:58vw!important;font-size:9px!important;padding:8px!important}.brand{font-size:12px!important}.brand span{font-size:8px!important}#cross{opacity:.45}}
+@media(max-width:760px),(pointer:coarse){body.game-active #mobile-controls{display:flex}#help{display:none!important}#minimap{width:112px!important;height:112px!important;top:10px!important;right:10px!important}#mission{left:10px!important;top:10px!important;max-width:58vw!important;font-size:9px!important;padding:8px!important}.brand{font-size:12px!important}.brand span{font-size:8px!important}#cross{opacity:.45}}
 @media(max-width:420px){#mobile-controls .move-pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px)}#mobile-controls .actions{grid-template-columns:repeat(2,47px);grid-auto-rows:42px}#mobile-controls button{font-size:9px}#mobile-controls .utility button{min-width:38px}}
 
 /* HUD pass: separate information zones, keep the play space clear, and adapt to touch. */
@@ -1488,7 +1488,7 @@ function handleHouseObject(item){
 }
 document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
 document.getElementById('enter').disabled=true;document.getElementById('enter').textContent='LOADING CHARACTER…';
-document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};
+document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';document.body.classList.add('game-active');if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};
 preloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
