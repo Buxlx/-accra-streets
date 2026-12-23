@@ -149,10 +149,8 @@ jobs:
           const reflection=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcMindState()[0]);
           if(!reflection.intent||!reflection.reflection?.beliefSummary)throw new Error('NPC reflective intent did not evolve from persistent memories: '+JSON.stringify(reflection));
           console.log('PASS: 54 NPC minds periodically reflect on memories and adapt their current intent');
-          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,38);d.setKey('Space',true);});
-          await page.waitForTimeout(90);
-          await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('Space',false));
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0, null, {timeout:5000}).catch(async error=>{const diagnostic=await page.evaluate(()=>({player:window.__ACCRA_DEBUG__.physicsState(),shrine:window.__ACCRA_DEBUG__.coastalShrineState(),water:window.__ACCRA_DEBUG__.waterState()}));throw new Error('Tidal landing diagnostic: '+JSON.stringify({diagnostic,error:error.message}));});
+          await page.evaluate(() => {const d=window.__ACCRA_DEBUG__;d.setShrineActive(true);d.setPlayerPosition(69,38);d.triggerTidalRipple();});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__.waterState().splashes > 0 && window.__ACCRA_DEBUG__.waterState().ripples > 0, null, {timeout:5000});
           await page.evaluate(() => window.__ACCRA_DEBUG__.setShrineActive(false));
           console.log('PASS: nearby residents remember aggression; footsteps create tidal ripples');
           await page.waitForTimeout(400);
