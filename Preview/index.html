@@ -195,6 +195,7 @@ for(const [x,z] of [[-55,5.9],[-5,-5.8],[44,5.8]]){
 const colliders=[];const doorMeshes=[];const interactables=[];
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
 window.__ACCRA_DEBUG__.roomAccessState=()=>({doors:colliders.filter(c=>c.kind==='door').map(c=>({building:c.meta.building,open:!!c.meta.open,x:c.meta.x,z:c.meta.z})),interactables:interactables.length});
+window.__ACCRA_DEBUG__.architectureState=()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size});
 window.__ACCRA_DEBUG__.npcConversationState=()=>neighbourhoodSocial.npcs.map((n,i)=>({id:i,name:npcNames[i],profile:npcProfiles[i],log:n.mind.conversationLog?.length||0,last:n.mind.conversationLog?.slice(-1)[0]?.text||''}));
 window.__ACCRA_DEBUG__.creatureArtState=()=>folkloreCreatures.map(c=>({kind:c.kind,style:c.artStyle||'procedural',parts:c.mesh.children.length}));
 const rust=mat(0x5b4030,.72,.35),glass=mat(0x263f45,.22,.35);
@@ -237,7 +238,21 @@ for(let k=0;k<4;k++){
  //\n
 // mixed-use shopfronts, with varied heights and layered facade details
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
-const wallMat=plaster[i%plaster.length],doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
+const architectureProfiles=[
+ {name:'colonial-veranda',wall:0xd4c2a4,trim:0xeee0c5,roof:0x66564a},
+ {name:'tropical-modernist',wall:0xc7c8b8,trim:0xe6e0cb,roof:0x5c625e},
+ {name:'mediterranean-villa',wall:0xe2c8a4,trim:0xf2dfc1,roof:0x9b5137},
+ {name:'glass-contemporary',wall:0x87989a,trim:0xd5ded8,roof:0x39494c},
+ {name:'brutalist-concrete',wall:0x858681,trim:0xb7b6ac,roof:0x565953},
+ {name:'urban-townhouse',wall:0xc6b8a0,trim:0xf0e5d2,roof:0x514d48},
+ {name:'modern-courtyard',wall:0xb9ad98,trim:0xd9cdb7,roof:0x665b4b},
+ {name:'japanese-influenced',wall:0xbeb9a9,trim:0xe0d9c9,roof:0x494b46},
+ {name:'industrial-loft',wall:0x8c8d88,trim:0xc0b8a8,roof:0x3e4547},
+ {name:'minimalist-villa',wall:0xd8d5cb,trim:0xf1eee5,roof:0x4c5654}
+];
+const arch=architectureProfiles[i%architectureProfiles.length],wallMat=mat(arch.wall,.88),archTrim=mat(arch.trim,.72),archRoof=mat(arch.roof,.92),doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
+if(!window.__ACCRA_HOUSE_ARCH__)window.__ACCRA_HOUSE_ARCH__=[];
+window.__ACCRA_HOUSE_ARCH__.push({id:i,style:arch.name,footprint:[w,d],height:h});
 box(x-w/2+wallT/2,h/2,z,wallT,h,d,wallMat);
 box(x+w/2-wallT/2,h/2,z,wallT,h,d,wallMat);
 box(x,h/2,z-d/2+wallT/2,w,h,wallT,wallMat);
@@ -259,8 +274,15 @@ box(doorX,2.62,frontZ+.32,.48,.13,.28,dark);
 const doorLamp=new THREE.PointLight(0xffc078,1.1,7);doorLamp.position.set(doorX,2.75,frontZ+.72);scene.add(doorLamp);
 // Interior fit-out: alternating shop, family room and workshop layouts.
 const insideFloor=z+d/2-wallT-2.1;
-const warmWood=mat(0x76513a),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c)][i%3],tile=mat(0xb8a78a);
+const warmWood=mat([0x76513a,0x493d32,0x8a5a3d,0x4b5554][i%4]),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c),mat(0x6e647f)][i%4],tile=mat([0xb8a78a,0x9b9a8e,0xc7b69a,0x777c79,0xaaa89f,0xbcae9a,0x9d927e,0xb7b2a5,0x77736b,0xd1cec3][i%10],.82);
 box(x,.035,z,w-1.0,.03,d-1.0,tile,false);
+// Interior finish language changes with the building: terrazzo, timber, stone,
+// warm plaster, exposed concrete and calmer minimalist palettes are mixed.
+if(i%5===0){box(x,2.15,z-d/2+.28,w*.72,.12,.10,archTrim,false);box(x,2.15,z-d/2+.36,w*.68,.055,.035,archRoof,false);}
+if(i%5===1){for(let q=-4;q<=4;q++)box(x+q*.38,.12,z+d*.31,.24,.035,.24,archTrim,false);}
+if(i%5===2){box(x,1.55,z-d/2+.34,w*.48,1.15,.08,archTrim,false);for(let q=-3;q<=3;q++)box(x+q*.28,1.55,z-d/2+.4,.035,.94,.045,archRoof,false);}
+if(i%5===3){const indoorPlant=cyl(x+w*.36,.48,z+d*.27,.22,.22,.82,mat(0x73513a),10);cyl(x+w*.36,1.12,z+d*.27,.52,.52,.55,leaf2,10);}
+if(i%5===4){box(x-w*.36,.95,z-d*.12,.85,1.7,.18,archRoof);for(let shelf=0;shelf<3;shelf++)box(x-w*.36,1.0+shelf*.43,z-d*.02,.9,.045,.25,archTrim,false);}
 if(i%3===0){
  // Family room: sofa, low table, rug, TV console and wall-mounted television.
  box(x,0.48,z-1.1,3.0,.55,1.0,fabric);box(x,0.95,z-1.55,3.0,.55,.22,fabric);
@@ -339,7 +361,60 @@ for(let corner=0;corner<2;corner++){
  cyl(px,.88,pz,.18,.18,.10,leaf2,10);
 }
 
-box(x,h+.18,z,w+.2,.35,d+.2,mat(0x665d50));box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
+// Architectural identity pass: each address has a different international or hybrid design language.
+if(i%10===0){
+ // Deep veranda, raised entry, paired columns and a generous shaded threshold.
+ box(x,3.25,frontZ+.88,w*.78,.18,1.85,archRoof);
+ for(const px of [x-w*.34,x-w*.12,x+w*.12,x+w*.34])cyl(px,1.55,frontZ+1.45,.105,.105,3.0,archTrim,12);
+ box(x,3.08,frontZ+1.45,w*.78,.14,.14,archTrim);
+}else if(i%10===1){
+ // Tropical modernism: strong horizontal brise-soleil and perforated breeze-block screen.
+ for(const level of [2.9,5.8,8.7]){box(x,level,frontZ+.52,w*.9,.16,.72,archTrim);for(let q=-5;q<=5;q++)box(x+q*.34,level-.68,frontZ+.78,.12,1.05,.12,archRoof);}
+ for(let q=0;q<5;q++)for(let r=0;r<3;r++)box(x+w*.32+q*.22,1.1+r*.32,frontZ+.48,.15,.16,.12,archTrim,false);
+}else if(i%10===2){
+ // Mediterranean influence: warm tile roof edge, deep window reveals and loggia.
+ box(x,h+.42,z,w+.42,.22,d+.42,archRoof);
+ box(x,3.3,frontZ+.78,w*.72,.15,1.35,archTrim);
+ for(const px of [x-w*.3,x,x+w*.3])cyl(px,1.6,frontZ+1.12,.095,.095,3.1,archTrim,12);
+ for(let q=-4;q<=4;q++)box(x+q*.42,h+.57,z,.36,.09,d*.38,mat(0xa85b3e),false);
+}else if(i%10===3){
+ // Contemporary glass frontage with a recessed balcony and slender metal fins.
+ box(x,3.0,frontZ+.42,w*.7,2.4,.10,glass,false);
+ box(x,4.18,frontZ+1.02,w*.72,.14,1.1,archTrim);
+ box(x,4.72,frontZ+1.53,w*.72,.07,.07,metal,false);
+ for(let q=-5;q<=5;q++)box(x+q*.31,3.1,frontZ+.55,.035,2.2,.045,metal,false);
+}else if(i%10===4){
+ // Brutalist massing: oversized cantilevered slabs, deep shadow slots and fins.
+ for(const level of [2.8,5.6,8.4]){box(x,level,frontZ+.62,w*1.04,.34,1.35,archRoof);for(let q=-3;q<=3;q++)box(x+q*.92,level+.54,frontZ+.16,.16,1.05,.42,archTrim);}
+}else if(i%10===5){
+ // European-influenced townhouse: projecting bay windows, pilasters and a formal canopy.
+ for(const px of [x-w*.31,x+w*.31]){box(px,3.55,frontZ+.45,1.5,2.1,.62,glass,false);box(px,2.5,frontZ+.78,1.75,.13,.82,archTrim);box(px,4.62,frontZ+.78,1.75,.13,.82,archTrim);box(px,3.55,frontZ+.82,.08,1.95,.08,metal,false);}
+ for(const px of [x-w*.44,x+w*.44])box(px,4.5,frontZ+.2,.16,5.1,.2,archTrim);
+}else if(i%10===6){
+ // Modern courtyard compound: screened entry court, planted edge and shaded family veranda.
+ box(x,1.0,frontZ+2.4,w*.72,.18,.18,archTrim);box(x-w*.36,.7,frontZ+1.3,.16,1.4,2.2,archTrim);box(x+w*.36,.7,frontZ+1.3,.16,1.4,2.2,archTrim);
+ for(let q=-4;q<=4;q++)box(x+q*.42,1.0,frontZ+1.3,.07,.95,.07,archRoof,false);
+ box(x,2.5,frontZ+.8,w*.72,.16,1.5,archTrim);
+ for(const px of [x-w*.3,x+w*.3])cyl(px,1.35,frontZ+1.42,.1,.1,2.5,archTrim,10);
+}else if(i%10===7){
+ // Japanese-influenced contemporary: calm proportions, timber slat screen and broad eaves.
+ box(x,h+.38,z,w*1.04,.18,d*1.04,archRoof);
+ for(let q=-5;q<=5;q++)box(x+q*.28,2.0,frontZ+.52,.065,3.3,.12,mat(0x73543b),false);
+ box(x,3.8,frontZ+.62,w*.7,.13,1.0,archTrim);
+}else if(i%10===8){
+ // Industrial loft: steel-framed glazing, exposed service pipes and robust canopy.
+ box(x,3.0,frontZ+.4,w*.76,2.25,.12,glass,false);
+ for(let q=-4;q<=4;q++)box(x+q*.42,3.0,frontZ+.5,.075,2.4,.12,metal,false);
+ box(x,4.25,frontZ+.55,w*.82,.18,.7,archRoof);
+ cyl(x+w*.42,2.3,frontZ+.32,.06,.06,3.8,metal,8);
+}else{
+ // Minimalist villa: asymmetrical white frame, floating canopy and private-screen fins.
+ box(x,4.0,frontZ+.55,w*.9,.18,1.35,archTrim);
+ box(x-w*.35,2.4,frontZ+.42,.18,4.2,.28,archRoof);
+ box(x+w*.35,2.4,frontZ+.42,.18,4.2,.28,archRoof);
+ for(let q=-4;q<=4;q++)box(x+q*.34,1.5,frontZ+.6,.07,2.8,.10,archRoof,false);
+}
+box(x,h+.18,z,w+.2,.35,d+.2,archRoof);box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
 // Facade dressing pass: balconies, security grilles, shop signs, AC condensers and rain staining.
 const signBoards=[mat(0x263d3b),mat(0x6a3527),mat(0x304d62),mat(0x76502c)];
 const signInk=[mat(0xe6c58b),mat(0xf0dfbd),mat(0xd9b66f)];
