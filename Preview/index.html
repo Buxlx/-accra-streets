@@ -229,7 +229,7 @@ const staticBatchMeshes=[];let staticShadowBudgetTimer=0;
 const staticBatchState={status:'scheduled',passes:0,mergedMeshes:0,batches:0,drawCallsBefore:0,drawCallsAfter:0,shadowCasters:0,elapsedMs:0};
 const residentialArchitecturePack={status:'loading',buildings:0,collisionHulls:0,position:{x:65,z:42}};
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
-const residentialArchitectureLoader=new GLTFLoader();
+const residentialArchitectureLoader=new GLTFLoader();residentialArchitectureLoader.setMeshoptDecoder(MeshoptDecoder);
 residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb',gltf=>{
  const pack=gltf.scene;pack.position.set(residentialArchitecturePack.position.x,0,residentialArchitecturePack.position.z);pack.scale.setScalar(.82);pack.updateMatrixWorld(true);
  pack.traverse(object=>{
