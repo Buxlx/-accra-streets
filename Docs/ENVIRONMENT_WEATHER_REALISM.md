@@ -81,7 +81,9 @@ The researched UE 5.8 Sky & Weather plugin remains a candidate for a later contr
 
 - [x] Source-level implementation added to Preview/index.html.
 - [x] Climate profile and provider rationale documented.
-- [x] JavaScript source parse check for the new cloud/weather and pooled-splash path.\n- [ ] Browser smoke test for the new cloud/weather path.
+- [x] JavaScript source parse check for the new cloud/weather and pooled-splash path.
+- [ ] Browser smoke test for the new cloud/weather path.
 - [ ] Desktop and Android performance check while raining.
 - [ ] Visual check at dawn, midday, dusk and night.
-- [x] Native UE 5.8 weather director and preview-world source integration committed.\n- [ ] Unreal 5.8 compile/package test in the installed editor.
+- [x] Native UE 5.8 weather director and preview-world source integration committed.
+- [ ] Unreal 5.8 compile/package test in the installed editor.
