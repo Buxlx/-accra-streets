@@ -197,7 +197,8 @@ void AAccraStreetsPreviewWorld::AddVehicle(float X, float Y, const FLinearColor&
 
 void AAccraStreetsPreviewWorld::BuildStreet()
 {
-    AddBlock(FVector(0.0f, 0.0f, -65.0f), FVector(7200.0f, 4400.0f, 55.0f), FLinearColor(0.20f, 0.19f, 0.17f));
+    // Expanded ground footprint accommodates the imported residential architecture district.
+    AddBlock(FVector(0.0f, 0.0f, -65.0f), FVector(11000.0f, 7000.0f, 55.0f), FLinearColor(0.20f, 0.19f, 0.17f));
     AddBlock(FVector(0.0f, 0.0f, -5.0f), FVector(7200.0f, 950.0f, 7.0f), FLinearColor(0.055f, 0.06f, 0.058f));
     AddBlock(FVector(0.0f, -1120.0f, 8.0f), FVector(7200.0f, 150.0f, 18.0f), FLinearColor(0.43f, 0.40f, 0.34f));
     AddBlock(FVector(0.0f, 1120.0f, 8.0f), FVector(7200.0f, 150.0f, 18.0f), FLinearColor(0.43f, 0.40f, 0.34f));
