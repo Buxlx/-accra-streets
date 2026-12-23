@@ -1250,7 +1250,7 @@ async function getCrowdTemplate(index){
 function applyResidentIdentityVariation(actor,residentId){
  const seed=((residentId+1)*2654435761)>>>0;
  const hue=((seed>>>8)%360)/360;
- let outfitMaterials=0;
+ let outfitMaterials=0;const variantMaterials=[];
  actor.traverse(mesh=>{
   if(!mesh.isMesh)return;
   const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
@@ -1260,12 +1260,13 @@ function applyResidentIdentityVariation(actor,residentId){
    if(!material)return material;
    const copy=material.clone();
    if(copy.color){const hsl={h:0,s:0,l:0};copy.color.getHSL(hsl);copy.color.setHSL((hsl.h+(hue-.5)*.105+1)%1,THREE.MathUtils.clamp(hsl.s*.94+.035,.08,.82),THREE.MathUtils.clamp(hsl.l*(.94+(seed%13)/100),.12,.88));}
-   copy.needsUpdate=true;outfitMaterials++;return copy;
+   copy.needsUpdate=true;outfitMaterials++;variantMaterials.push(copy);return copy;
   });
   mesh.material=Array.isArray(mesh.material)?varied:varied[0];
  });
  const build=1+((((seed>>>3)%9)-4)*.006);
  actor.scale.x*=build;actor.scale.z*=2-build;
+ actor.userData.crowdVariantMaterials=variantMaterials;
  return outfitMaterials;
 }
 async function attachDetailedResident(p){
@@ -1337,16 +1338,29 @@ function updateCrowdStreaming(dt){
  const nearest=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
  const active=nearest.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,CROWD_DETAIL_BUDGET);
  const activeIds=new Set(active.map(v=>v.p.id));
+ const desiredIds=new Set(nearest.slice(0,CROWD_DETAIL_BUDGET).map(v=>v.p.id));
  for(const p of pedestrians){
+  const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);
+  // Keep only the nearest streamed actor instances resident. This prevents
+  // walking across the district from accumulating all 54 skinned characters.
+  if(p.crowdActorRoot&&!desiredIds.has(p.id)&&d>CROWD_HIDE_RADIUS&&p.id!==activeConversationNpc){
+   const actor=p.crowdActor,mixer=p.crowdMixer;
+   if(mixer){mixer.stopAllAction();mixer.uncacheRoot(actor);const index=crowdActorMixers.indexOf(mixer);if(index>=0)crowdActorMixers.splice(index,1);}
+   let removedSkinned=0;actor?.traverse?.(o=>{if(o.isSkinnedMesh)removedSkinned++;});
+   for(const material of actor?.userData?.crowdVariantMaterials||[])material.dispose();
+   scene.remove(p.crowdActorRoot);
+   crowdLoadedActors=Math.max(0,crowdLoadedActors-1);
+   crowdSkinnedMeshesTotal=Math.max(0,crowdSkinnedMeshesTotal-removedSkinned);
+   if(p.crowdActions?.run)crowdRunClipInstalledCount=Math.max(0,crowdRunClipInstalledCount-1);
+   p.crowdActorRoot=null;p.crowdActor=null;p.crowdMixer=null;p.crowdActions=null;p.crowdAnimWeights=null;
+   p.crowdFaceMeshes=null;p.crowdHeadBone=null;p.crowdType=null;p.crowdOutfitMaterialCount=0;
+   p.crowdBlinkTimer=null;p.crowdBlinkPulse=0;p.crowdTalkClock=0;
+   continue;
+  }
   // A root without its cloned skinned actor is an orphan, not a loaded
   // resident. Remove it so the stream can rebuild the real GLB instance.
-  if(p.crowdActorRoot&&!p.crowdActor){
-   scene.remove(p.crowdActorRoot);
-   p.crowdActorRoot=null;
-   p.crowdMixer=null;
-   p.crowdActions=null;
-  }
-  if(p.crowdActorRoot){const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);p.crowdActorRoot.visible=activeIds.has(p.id)&&d<CROWD_HIDE_RADIUS;}
+  if(p.crowdActorRoot&&!p.crowdActor){scene.remove(p.crowdActorRoot);p.crowdActorRoot=null;p.crowdMixer=null;p.crowdActions=null;}
+  if(p.crowdActorRoot)p.crowdActorRoot.visible=activeIds.has(p.id)&&d<CROWD_HIDE_RADIUS;
  }
  if(crowdStreamClock>=.45){
   crowdStreamClock=0;
