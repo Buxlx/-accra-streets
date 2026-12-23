@@ -109,9 +109,9 @@ FName UAccraWeatherDirectorComponent::ChooseNextWeather()
     float TotalWeight = 0.0f;
     for (const FAccraWeatherProfile& Profile : WeatherProfiles)
     {
-        if (Profile.WeatherId != Current && Profile.SelectionWeight > 0.0f)
+        if (Profile.WeatherId != Current)
         {
-            TotalWeight += Profile.SelectionWeight;
+            TotalWeight += GetSeasonAdjustedWeight(Profile);
         }
     }
     if (TotalWeight <= 0.0f) return Current;
@@ -119,11 +119,52 @@ FName UAccraWeatherDirectorComponent::ChooseNextWeather()
     float Roll = RandomStream.FRandRange(0.0f, TotalWeight);
     for (const FAccraWeatherProfile& Profile : WeatherProfiles)
     {
-        if (Profile.WeatherId == Current || Profile.SelectionWeight <= 0.0f) continue;
-        Roll -= Profile.SelectionWeight;
+        if (Profile.WeatherId == Current) continue;
+        Roll -= GetSeasonAdjustedWeight(Profile);
         if (Roll <= 0.0f) return Profile.WeatherId;
     }
     return WeatherProfiles.Last().WeatherId;
+}
+
+int32 UAccraWeatherDirectorComponent::GetClimateMonth() const
+{
+    if (!WorldClock) return FMath::Clamp(StartingClimateMonth, 1, 12);
+    const int32 DaysSinceStart = FMath::Max(0, WorldClock->GetDayIndex() - 1);
+    const int32 DaysPerMonth = FMath::Max(1, GameDaysPerClimateMonth);
+    const int32 MonthOffset = DaysSinceStart / DaysPerMonth;
+    return ((FMath::Clamp(StartingClimateMonth, 1, 12) - 1 + MonthOffset) % 12) + 1;
+}
+
+float UAccraWeatherDirectorComponent::GetSeasonAdjustedWeight(const FAccraWeatherProfile& Profile) const
+{
+    const int32 Month = GetClimateMonth();
+    const bool bHarmattan = Month == 12 || Month <= 2;
+    const bool bMajorRains = Month >= 3 && Month <= 7;
+    const bool bMinorRains = Month >= 9 && Month <= 11;
+    float SeasonFactor = 1.0f;
+
+    if (Profile.WeatherId == TEXT("DustHaze"))
+    {
+        SeasonFactor = bHarmattan ? 2.8f : (bMajorRains || bMinorRains ? 0.12f : 0.35f);
+    }
+    else if (Profile.WeatherId == TEXT("Rain"))
+    {
+        SeasonFactor = bMajorRains ? 2.5f : (bMinorRains ? 1.7f : (bHarmattan ? 0.18f : 0.48f));
+    }
+    else if (Profile.WeatherId == TEXT("Thunderstorm"))
+    {
+        SeasonFactor = bMajorRains ? 1.15f : (bMinorRains ? 0.52f : (bHarmattan ? 0.025f : 0.10f));
+    }
+    else if (Profile.WeatherId == TEXT("CoastalMist"))
+    {
+        SeasonFactor = bHarmattan ? 1.15f : (Month == 8 ? 1.55f : 0.72f);
+    }
+    else if (Profile.WeatherId == TEXT("Clear"))
+    {
+        SeasonFactor = bHarmattan ? 0.85f : (bMajorRains ? 0.95f : (bMinorRains ? 1.05f : 1.55f));
+    }
+
+    return FMath::Max(0.0f, Profile.SelectionWeight * SeasonFactor);
 }
 
 float UAccraWeatherDirectorComponent::ChooseDuration(const FAccraWeatherProfile& Profile)
