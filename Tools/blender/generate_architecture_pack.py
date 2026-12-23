@@ -64,7 +64,7 @@ AMBER=material("PBR_Warm_Light",(1.0,.45,.12),.32,.08)
 def bevel(o, amount=.025):
     if amount:
         mod=o.modifiers.new("Small construction edge bevel","BEVEL"); mod.width=amount; mod.segments=2
-        return o
+    return o
 
 def cube(name, loc, dims, mat, edge=.025, rot=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o=bpy.context.object; o.name=name
