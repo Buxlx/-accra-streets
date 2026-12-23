@@ -155,7 +155,6 @@ if os.path.isfile(architecture_source):
                     component.set_collision_profile_name("BlockAll")
                     component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
                     component.set_cast_shadow(True)
-                    component.set_mobility(unreal.ComponentMobility.STATIC)
                 actor.set_actor_label("Accra Streets - Six Residential Architecture Styles")
                 unreal.log("[Accra Streets] Placed the six-style residential architecture kit in the native preview.")
     else:
