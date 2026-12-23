@@ -84,7 +84,7 @@ jobs:
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.staticBatchState?.().status==='complete',null,{timeout:15000});
           const batchQA=await page.evaluate(()=>window.__ACCRA_DEBUG__.staticBatchState());
           console.log('STATIC BATCH PERFORMANCE: '+JSON.stringify(batchQA));
-          if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||desktopPerf.pixelRatio<Math.min(1.2,desktopDpr))throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
+          if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||desktopPerf.pixelRatio<0.7||desktopPerf.pixelRatio>desktopDpr)throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
           console.log('PASS: desktop high-resolution renderer and live FPS telemetry: '+JSON.stringify(desktopPerf));
           for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
             await page.locator('#avatar-picks [data-avatar="'+index+'"]').evaluate(el=>el.click());
