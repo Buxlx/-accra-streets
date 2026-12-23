@@ -1227,24 +1227,15 @@ let crowdStreamClock=0,crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors
 const CROWD_DETAIL_RADIUS=mobileDevice?42:48,CROWD_HIDE_RADIUS=mobileDevice?50:56,CROWD_DETAIL_BUDGET=mobileDevice?4:12,CROWD_PRELOAD_BUDGET=12;
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
-const crowdTemplateQueue=[];let crowdTemplateLoadsInFlight=0;
 const crowdTemplateStatus=['idle','idle','idle','idle'];
-function pumpCrowdTemplateQueue(){
- while(crowdTemplateLoadsInFlight<2&&crowdTemplateQueue.length){
-  const item=crowdTemplateQueue.shift(),index=item.index;
-  crowdTemplateLoadsInFlight++;crowdTemplateStatus[index]='loading';
-  loadCharacterGLB(crowdAssetPaths[index]).then(g=>{
-   crowdCache[index]=g;crowdTemplateStatus[index]='loaded';item.resolve(g);
-  }).catch(error=>{
-   crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;item.reject(error);
-  }).finally(()=>{crowdTemplateLoadsInFlight--;pumpCrowdTemplateQueue();});
- }
-}
 async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
- if(!crowdLoadPromises[index])crowdLoadPromises[index]=new Promise((resolve,reject)=>{
-  crowdTemplateQueue.push({index,resolve,reject});pumpCrowdTemplateQueue();
- });
+ if(!crowdLoadPromises[index]){
+  crowdTemplateStatus[index]='loading';
+  crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{
+   crowdCache[index]=g;crowdTemplateStatus[index]='loaded';return g;
+  }).catch(error=>{crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;});
+ }
  return crowdLoadPromises[index];
 }
 function applyResidentIdentityVariation(actor,residentId){
@@ -1426,7 +1417,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateLoadsInFlight,crowdTemplateQueueLength:crowdTemplateQueue.length,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
