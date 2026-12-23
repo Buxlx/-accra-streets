@@ -67,7 +67,7 @@ jobs:
           page.on('pageerror', e => errors.push(e.message));
           page.on('console', msg => {if(msg.type()==='error'||msg.type()==='warning')consoleMessages.push(msg.type()+': '+msg.text());});
           await page.goto('http://127.0.0.1:8000/Preview/?smoke=1', {waitUntil:'networkidle',timeout:60000});
-          await page.waitForSelector('canvas', {timeout:30000}).catch(async error => {
+          await page.waitForSelector('#avatar-stage canvas', {timeout:30000}).catch(async error => {
             const diagnostic=await page.evaluate(()=>({url:location.href,readyState:document.readyState,canvases:document.querySelectorAll('canvas').length,bootError:document.getElementById('boot-error')?.textContent,debug:!!window.__ACCRA_DEBUG__,body:document.body.innerText.slice(0,700)}));
             throw new Error('Initial 3D canvas diagnostic: '+JSON.stringify({diagnostic,pageErrors:errors,consoleMessages,error:error.message}));
           });
