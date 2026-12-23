@@ -86,5 +86,12 @@ assert "BuildCookRun" in android_launcher and "-platform=Android" in android_lau
 assert "Galaxy A42" in docs and "Android native preview" in docs and "Nine native HUD pads" in docs, "Android device setup documentation is missing"
 
 assert "SpawnSpirit" in world_cpp, "Native preview must populate the district with folklore creatures"
+weather_h = read("Source/AccraStreets/AccraWeatherDirectorComponent.h")
+weather_cpp = read("Source/AccraStreets/AccraWeatherDirectorComponent.cpp")
+assert "FAccraClimateState" in weather_h and "GetClimateState() const" in weather_h, "Native weather director must expose a Blueprint-readable climate state"
+for climate_field in ("RelativeHumidity", "WindIntensity", "CloudCoverage", "FogDensity", "PrecipitationIntensity", "ClimateMonth"):
+    assert climate_field in weather_h and climate_field in weather_cpp, f"Native climate state is missing {climate_field}"
+for weather_case in ("CoastalMist", "DustHaze", "Rain", "Thunderstorm"):
+    assert weather_case in weather_cpp, f"Native climate state is missing weather response {weather_case}"
 print("PASS: native Unreal preview project, runtime world, player, folklore combat, spirit binding, essence pickups, day/night, Android touch controls and packaging launcher are wired.")
 print("NOTE: this is static integrity validation; Unreal Engine compilation and in-editor playtest are still required.")
