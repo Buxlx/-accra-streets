@@ -4,7 +4,9 @@ Accra Streets is an Accra-inspired open-world game project. The repository conta
 
 ## Play the browser preview
 
-Serve the repository root over HTTP (the preview uses JavaScript modules and Three.js from a CDN):
+**Live GitHub Pages build:** https://buxlx.github.io/-accra-streets/ (the deployment publishes the contents of `Preview/` at the site root; do not append `/Preview/`).
+
+For local development, serve the repository root over HTTP (the preview uses JavaScript modules and Three.js from a CDN):
 
 ```bash
 python -m http.server 8000
