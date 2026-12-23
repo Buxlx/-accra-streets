@@ -240,3 +240,68 @@ These are a first procedural atmosphere pass, not a final photoreal asset import
 - [Stylized Nature MegaKit — Quaternius](https://quaternius.com/packs/stylizednaturemegakit.html): 116 listed models, but only a portion is completely free; never assume the whole MegaKit download is free.
 
 These are researched candidates, not files already committed to the game. A later import must include the selected resolution, map set, source licence and measured file size in the asset manifest.
+
+
+## NPC voice, conversation and persistent-memory pipeline — 2026-12-23
+
+### Provider research and selection
+
+| Provider / project | What it provides | Licence / cost posture | Decision for Accra Streets |
+|---|---|---|---|
+| [Chasm](https://github.com/chasmlol/chasm) | Local-first agentic NPC backend: LLM dialogue, per-character TTS, STT, witness events, personal journals, relationships, world state, actions and save-aware memory. HTTP API includes `POST /api/game/v1/turn`; NDJSON can carry speech deltas and audio chunks. | Repository is AGPL-3.0 and explicitly experimental. Local models avoid per-turn cloud API charges, but need local model downloads and sufficient CPU/GPU/RAM. | **Primary optional browser AI provider.** A thin adapter now targets its documented local endpoint. It is opt-in and disabled until the player starts Chasm and loads a compatible Accra Streets profile. |
+| [GladeCore](https://docs.gladecore.com/files/FAQ) | On-device Unreal NPC conversations, data-asset personas/lore, local LLM and optional speech I/O. One model instance can serve many NPCs sequentially. | Documentation describes offline/no-per-call-cost use; verify plugin distribution and licence before shipping. Model redistribution has separate licence obligations. | **Native UE 5.8 candidate**, not yet integrated. Evaluate the plugin/API and packaged build before selecting it over a project-owned runtime. |
+| [Vox](https://github.com/eleven-am/vox) | Self-hosted STT/TTS service with VAD, turn detection, WebRTC/WebSocket/gRPC, streaming, interruption/barge-in and model adapters. | Open-source local runtime; each selected speech model has its own licence and hardware requirements. | Strong **voice transport alternative** if Chasm's bundled audio pipeline is too heavy or unsuitable. |
+| [llmrtc](https://github.com/llmrtc/llmrtc) | TypeScript real-time voice/vision SDK, WebRTC, multi-provider LLMs, streaming STT/TTS and tool calls; includes local LM Studio/Ollama, Faster Whisper and Piper options. | Open-source SDK; selected providers/models may still have separate fees/licences. Requires a Node 20+ backend and native WebRTC dependencies. | **Alternative web voice gateway**, not a dependency for the static preview. |
+| [Hugging Face speech-to-speech](https://github.com/huggingface/speech-to-speech) | Modular VAD, streaming STT, LLM and TTS with local and hosted backends, including Faster Whisper, Parakeet, Qwen3-TTS and Kokoro. | Open-source project; model licences vary by model. | Good **research and native/server pipeline** if we later own the speech service. |
+| [Mnemos](https://github.com/anthony-maio/mnemos) | Neuroscience-inspired memory modules: surprisal filtering, mutable/reconsolidated RAG, affective retrieval, consolidation and associative activation. | Open-source Python library; storage options include SQLite and Qdrant. | **Memory design reference**. Do not add a Python/vector database dependency to every browser client; implement compact local memory first. |
+
+Research references: Chasm's API/architecture and save-aware personal journals are described in its repository and bridge guide; the bridge guide specifies the one-call streaming turn contract and speech endpoints. GladeCore documents its local model and shared inference instance. Vox and llmrtc document streaming voice, VAD and interruption support. Mnemos describes memory consolidation and affective retrieval. See the linked project documentation above.
+
+### What was implemented in the browser build
+
+1. **Free-form player dialogue.** A resident conversation now accepts typed messages, not only fixed dialogue choices. It classifies common intent groups (gratitude, apology, hostility, family, work, weather, neighbourhood, folklore, memory, personal questions and help) and responds using that resident's role, interests, goals, relationship and emotional state.
+2. **Browser voice input.** A push-to-talk control uses the browser's Web Speech recognition API when available. It requests English (Ghana) recognition; browser/OS support varies. Typing remains available if microphone recognition is missing, denied or unsupported.
+3. **NPC speech output.** A player-controlled voice toggle uses browser speech synthesis. It selects an available English voice and varies rate/pitch by resident. This is a free fallback, **not** a cloned, individually recorded voice; voice inventory and accent quality are controlled by the device/browser.
+4. **Optional local generative brain.** The conversation panel can check `http://127.0.0.1:7341/health` and, when Chasm is running, send turns to `/api/game/v1/turn`. The request includes stable resident ID, role/persona, current district, day/night, player reputation/health, quest states and recent witnessed events. NDJSON speech deltas and audio chunks are consumed incrementally. If the local service is absent or errors, the built-in dialogue continues to work.
+5. **Persistent personal memory.** Player statements, NPC replies, topic recurrence, relationship changes and world events are stored in each resident's existing local save record. The browser fallback retrieves relevant recent memories with a small relevance/importance/recency score instead of blindly replaying the last three events. Existing emotional reflection and social relationship graphs remain active.
+6. **Debug telemetry.** `window.__ACCRA_DEBUG__.npcDialogueState()` reports local-brain connection, voice/mic capability, active resident, topic history and last player/NPC exchange.
+
+### Memory model: keep the NPC's own perspective
+
+The target design is not a global chat transcript shared by every resident. Every resident has a separate identity and memory boundary:
+
+- **Episodic memory:** what this particular resident witnessed, heard or did, with time, location, importance and emotional effect.
+- **Semantic beliefs:** cautious/trusting impressions, remembered facts, rumours and knowledge about the player/world. Beliefs can be revised; an old impression must not become an unquestionable fact.
+- **Relationship memory:** player trust plus resident-to-resident friendship, colleague and rivalry links.
+- **Affective state:** fear, anger, stress, curiosity, respect and confidence influence dialogue and proximity behaviour.
+- **Intent and routine:** needs, schedules and goals determine what the resident is trying to do when not speaking.
+- **Consolidation:** repeated low-value events should be compressed into a stable summary; unusual, consequential or emotionally salient events remain as individual episodes. Memory must have a cap and a decay/relevance policy.
+- **Witness filtering:** only residents close enough and with line-of-sight/awareness should store an event. A resident cannot know a private conversation or an event that happened across the district.
+- **Save continuity:** memory and relationships must be saved with player progress and restored with the same save branch. Future backend save/load integration must prevent discarded timelines from leaking memories.
+
+### Interaction realism rules
+
+- NPC dialogue must be grounded in current game state, personal knowledge, their job, time of day, mood and relationship. Never invent completed quests, inventory transfers or world changes.
+- LLM-generated actions must be parsed into a strict allowlist and validated against range, collision, quest state, inventory, cooldown and authority before execution. A dialogue model must never directly mutate arbitrary game state.
+- NPCs should interrupt, pause, resume and leave conversations when a threat, customer, work task or urgent need occurs. Use deterministic behavior trees/utility scoring for movement and safety; use the LLM for dialogue and high-level intent, not frame-by-frame movement.
+- Voice should use sentence streaming, voice activity detection, end-of-turn detection and barge-in. Stop playback when the player interrupts, leaves range, starts combat or closes the conversation.
+- Give each NPC a distinct voice only from licensed synthetic voices or recordings with explicit performer consent. Do not clone real people without permission.
+- Keep captions on by default, offer a text-only path, and never make voice required for a quest.
+- Do not send raw microphone recordings to a remote provider by default. The current browser voice path uses the browser's speech recognition/synthesis and the optional Chasm connection is local loopback.
+
+### Important implementation limits
+
+- The built-in browser responder is a deterministic, memory-aware fallback—not an LLM and not unrestricted natural-language understanding. It handles the listed intent classes and keeps the game playable offline, but it cannot reliably answer arbitrary questions.
+- The Chasm adapter is implemented but has **not** been runtime-tested against a running Chasm service. It requires the player/developer to install and start Chasm, download/select compatible local models, create/load a game profile containing these 54 residents and their lore, and permit browser access to the loopback API (CORS/secure-context policy may require configuration).
+- Chasm is AGPL-3.0 and experimental. Before bundling or distributing it with the game, review its licence obligations and profile/model licences. Keep it an optional external service unless those obligations are deliberately accepted.
+- Browser SpeechRecognition availability, microphone permission, English-Ghana support and speech voice selection vary by browser and operating system. Do not promise a particular accent or cloned voice.
+- No paid voice provider, hosted LLM or generation credits are used by this implementation.
+
+### Next integration gates
+
+1. Build and test an Accra Streets Chasm profile for all 54 named residents, including unique character cards, local lore, voice mapping and action allowlists.
+2. Test the loopback CORS/health/turn contract in the actual hosted preview and a local development server. Confirm one typed turn, one spoken turn, audio interruption, reconnect and fallback.
+3. Add a microphone-permission and device test matrix for Chrome/Edge desktop and Android Chrome; confirm caption timing and keyboard/touch access.
+4. Test memory isolation: resident A must not recall resident B's private conversation; witness radius and line-of-sight must gate observations; save/load must restore the right memories.
+5. Add an action validator before enabling generated actions. No model-proposed inventory, quest, combat or movement action should execute until the deterministic game layer validates it.
+6. For Unreal 5.8, prototype GladeCore versus a project-owned local runtime; test packaged Windows and target hardware, model RAM/VRAM, response latency, STT language support and licence requirements before choosing.
