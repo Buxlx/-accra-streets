@@ -1391,8 +1391,12 @@ function updateCrowdStreaming(dt){
   crowdActiveActors++;
  }
  updateInstancedCrowd();
+ // Report actual instantiated roots and their real skinned meshes. Async
+ // construction can finish between stream ticks, so counters alone are stale.
+ let residentRootCount=0,residentSkinnedCount=0;
+ for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdSkinnedMeshesTotal,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
