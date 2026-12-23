@@ -250,6 +250,6 @@ bpy.context.view_layer.objects.active=next(o for o in scene.objects if o.type=="
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Residential_Architecture.glb"),export_format="GLB",use_selection=True,export_apply=True,export_texcoords=True,export_normals=True,export_materials="EXPORT",export_cameras=False,export_lights=False)
 fbx=bpy.ops.export_scene.fbx
 supported={p.identifier for p in fbx.get_rna_type().properties}
-opts={"filepath":os.path.join(OUT,"Accra_Residential_Architecture.fbx"),"use_selection":True,"apply_scale_options":"FBX_SCALE_ALL","bake_space_transform":False,"add_leaf_bones":False,"mesh_smooth_type":"FACE"}
+opts={"filepath":os.path.join(OUT,"Accra_Residential_Architecture.fbx"),"use_selection":True,"apply_scale_options":"FBX_SCALE_ALL","bake_space_transform":False,"add_leaf_bones":False,"mesh_smooth_type":"FACE","path_mode":"COPY","embed_textures":True}
 fbx(**{k:v for k,v in opts.items() if k in supported})
 print("[Accra Streets] Exported six residential architecture archetypes: Colonial veranda, tropical modernist, Mediterranean villa, brutalist loft, Japanese-influenced and minimalist courtyard.")
