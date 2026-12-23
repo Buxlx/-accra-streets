@@ -1316,25 +1316,25 @@ function updateCrowdStreaming(dt){
  // Rendering remains distance-gated; this only removes the dead zone where no
  // GLB was ever requested because every resident started outside 48 metres.
  crowdStreamClock+=dt;
- let nearest=[];
+ // Re-evaluate visibility every frame so newly loaded residents appear as soon
+ // as they enter the near zone, even between the slower asset-streaming ticks.
+ const nearest=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
+ const active=nearest.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,CROWD_DETAIL_BUDGET);
+ const activeIds=new Set(active.map(v=>v.p.id));
+ for(const p of pedestrians){
+  // A root without its cloned skinned actor is an orphan, not a loaded
+  // resident. Remove it so the stream can rebuild the real GLB instance.
+  if(p.crowdActorRoot&&!p.crowdActor){
+   scene.remove(p.crowdActorRoot);
+   p.crowdActorRoot=null;
+   p.crowdMixer=null;
+   p.crowdActions=null;
+  }
+  if(p.crowdActorRoot){const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);p.crowdActorRoot.visible=activeIds.has(p.id)&&d<CROWD_HIDE_RADIUS;}
+ }
  if(crowdStreamClock>=.45){
   crowdStreamClock=0;
-  nearest=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
-  const active=nearest.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,CROWD_DETAIL_BUDGET);
-  const activeIds=new Set(active.map(v=>v.p.id));
-  for(const p of pedestrians){
-   // A root without its cloned skinned actor is an orphan, not a loaded
-   // resident. Remove it so the stream can rebuild the real GLB instance.
-   if(p.crowdActorRoot&&!p.crowdActor){
-    scene.remove(p.crowdActorRoot);
-    p.crowdActorRoot=null;
-    p.crowdMixer=null;
-    p.crowdActions=null;
-   }
-   if(p.crowdActorRoot){const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);p.crowdActorRoot.visible=activeIds.has(p.id)&&d<CROWD_HIDE_RADIUS;}
-  }
-  // Preload the nearest 12 rigged residents regardless of current distance.
-  // Four shared archetypes are reused; no extra character copies are created.
+  // Preload the nearest 12 rigged residents; four shared archetypes are reused.
   for(const item of nearest.slice(0,CROWD_DETAIL_BUDGET))if(!item.p.crowdActorRoot&&!item.p.crowdLoading)attachDetailedResident(item.p);
  }
  crowdActiveActors=0;crowdFacialActors=0;
