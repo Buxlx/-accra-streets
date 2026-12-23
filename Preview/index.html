@@ -1371,9 +1371,9 @@ function updateCrowdStreaming(dt){
    const blend=1-Math.exp(-8*dt);
    const setFace=(name,target)=>{const index=dict[name];if(index!==undefined)influences[index]+=(target-influences[index])*blend;};
    setFace('eyeBlinkLeft',p.crowdBlinkPulse);setFace('eyeBlinkRight',p.crowdBlinkPulse);
-   setFace('mouthSmile',reacting?.16:.025);
-   setFace('browInnerUp',reacting?.09:0);
-   setFace('jawOpen',reacting?.035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)):0);
+   setFace('mouthSmile',reacting ? .16 : .025);
+   setFace('browInnerUp',reacting ? .09 : 0);
+   setFace('jawOpen',reacting ? .035+.045*(.5+.5*Math.sin(p.crowdTalkClock*7)) : 0);
   }
   if(p.crowdHeadBone){
    const dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z;
