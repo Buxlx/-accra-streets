@@ -64,6 +64,9 @@ jobs:
           await page.locator('#enter').click({timeout:15000});
           await page.waitForFunction(()=>document.getElementById('start').style.display==='none',null,{timeout:10000});
           await page.waitForTimeout(900);
+          const hud=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom};};const map=r('#minimap'),quality=r('#visual-quality'),street=r('#street-interaction-hud'),mission=r('#mission'),combat=r('#combat-hud');return {map,quality,street,mission,combat,missionCombatOverlap:mission.x<combat.right&&mission.right>combat.x&&mission.y<combat.bottom&&mission.bottom>combat.y};});
+          if(hud.map.bottom>hud.quality.y||hud.quality.bottom>hud.street.y||hud.missionCombatOverlap)throw new Error('Desktop HUD layout overlap: '+JSON.stringify(hud));
+          console.log('PASS desktop HUD: map, quality selector, neighbourhood card and mission/combat regions are separated');
           const movement=await page.evaluate(()=>window.__ACCRA_DEBUG__.physicsState());
           if(!Number.isFinite(movement.x)||!Number.isFinite(movement.z))throw new Error('Player physics state invalid: '+JSON.stringify(movement));
           if(errors.length)throw new Error('Desktop browser errors: '+errors.join(' | '));
@@ -78,6 +81,10 @@ jobs:
           await mobile.waitForTimeout(1000);
           const mobileState=await mobile.evaluate(()=>({perf:window.__ACCRA_DEBUG__.performanceState(),controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]')}));
           if(!Number.isFinite(mobileState.perf.fps)||mobileState.perf.fps<=0||mobileState.perf.pixelRatio<0.6||mobileState.controls==='none'||!mobileState.forward)throw new Error('Mobile browser check failed: '+JSON.stringify(mobileState));
+          const hud=await mobile.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};const a=r('#minimap'),b=r('#street-interaction-hud'),c=r('#mobile-controls'),buttons=[...document.querySelectorAll('#mobile-controls .primary-actions button')].map(x=>({w:x.getBoundingClientRect().width,h:x.getBoundingClientRect().height}));const overlap=(x,y)=>x.x<y.right&&x.right>y.x&&x.y<y.bottom&&x.bottom>y.y;return {map:a,street:b,controls:c,buttons,mapStreet:overlap(a,b),mapControls:overlap(a,c),streetControls:overlap(b,c)};});
+          if(hud.mapStreet||hud.mapControls||hud.streetControls||hud.buttons.some(x=>x.w<44||x.h<44)||hud.controls.right>innerWidth+1||hud.controls.bottom>innerHeight+1)throw new Error('Mobile HUD safe zones/touch targets failed: '+JSON.stringify(hud));
+          const more=mobile.locator('#mobile-controls [data-toggle="secondary"]');await more.tap();await mobile.waitForFunction(()=>!document.querySelector('#mobile-controls .secondary-actions').hidden);await mobile.locator('#mobile-controls [data-tap="KeyR"]').tap();await mobile.waitForFunction(()=>window.__ACCRA_DEBUG__.weatherState().raining===true,null,{timeout:5000});
+          console.log('PASS mobile HUD: map clear, touch targets 44px+, context actions expand and work: '+JSON.stringify(hud));
           if(mobileErrors.length)throw new Error('Mobile browser errors: '+mobileErrors.join(' | '));
           console.log('PASS mobile: touch controls, player readiness and adaptive FPS/pixel density: '+JSON.stringify(mobileState));
           await browser.close();
