@@ -62,6 +62,15 @@ jobs:
           import { chromium } from 'playwright';
           const browser = await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
           const page = await browser.newPage({viewport:{width:1440,height:900}});
+          const captureElement = async (selector,path) => {
+            const box = await page.locator(selector).boundingBox();
+            const viewport = page.viewportSize();
+            if (!box) throw new Error('Screenshot target missing: '+selector);
+            const x = Math.max(0,Math.floor(box.x)), y = Math.max(0,Math.floor(box.y));
+            const width = Math.max(1,Math.min(Math.ceil(box.width),viewport.width-x));
+            const height = Math.max(1,Math.min(Math.ceil(box.height),viewport.height-y));
+            await page.screenshot({path,clip:{x,y,width,height},timeout:60000,animations:'disabled'});
+          };
           const errors = [], consoleMessages = [], crowdRequests = [];
           page.on('request', request => { if (/Accra_Crowd_.*\\.glb/i.test(request.url())) crowdRequests.push(request.url()); });
           page.on('pageerror', e => errors.push(e.message));
@@ -100,12 +109,12 @@ jobs:
             });
             const showcase = await page.evaluate(() => ({canvas:!!document.querySelector('#avatar-stage canvas'),ready:window.__ACCRA_DEBUG__.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__.showcaseVertexCount,bones:window.__ACCRA_DEBUG__.playerBoneCount,asset:window.__ACCRA_DEBUG__.playerAsset}));
             if(!showcase.canvas || !showcase.ready || showcase.skinnedMeshes < 1 || showcase.vertices < 15000 || showcase.bones < 60) throw new Error('3D avatar selection showcase failed: '+JSON.stringify(showcase));
-            await page.locator('#avatar-stage').screenshot({path:'/tmp/accra-avatar-'+label.toLowerCase()+'.png',timeout:60000,animations:'disabled'});
+            await captureElement('#avatar-stage','/tmp/accra-avatar-'+label.toLowerCase()+'.png');
           }
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.loadedAvatarCount === 4, null, {timeout:120000});
           await page.locator('#avatar-picks [data-avatar="1"]').evaluate(el=>el.click());
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Campus', null, {timeout:30000});
-          await page.locator('#avatar-stage').screenshot({path:'/tmp/accra-avatar-select.png',timeout:60000,animations:'disabled'});
+          await captureElement('#avatar-stage','/tmp/accra-avatar-select.png');
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
           const hair = await page.evaluate(() => window.__ACCRA_DEBUG__.hairState());
@@ -454,7 +463,7 @@ jobs:
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Ara custom avatar', null, {timeout:120000});
           const custom = await page.evaluate(() => ({bones:window.__ACCRA_DEBUG__.playerBoneCount,clips:window.__ACCRA_DEBUG__.playerAnimationClips,asset:window.__ACCRA_DEBUG__.playerAsset}));
           if(custom.bones < 60 || !['Idle','Walk','Run'].every(name => custom.clips?.includes(name))) throw new Error('Custom avatar rig failed: '+JSON.stringify(custom));
-          await page.locator('#avatar-stage').screenshot({path:'/tmp/accra-avatar-custom.png',timeout:60000,animations:'disabled'});
+          await captureElement('#avatar-stage','/tmp/accra-avatar-custom.png');
           await page.locator('#enter').click();
           await page.waitForTimeout(700);
           await page.screenshot({path:'/tmp/accra-player-custom.png',clip:{x:0,y:0,width:640,height:400},timeout:60000,animations:'disabled'});
