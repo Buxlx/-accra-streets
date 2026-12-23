@@ -25,6 +25,17 @@ The implementation uses broad seasonal tendencies rather than pretending that ev
 | [Global Environmental System](https://github.com/delebash/UE_GlobalEnvironmentalSystem) | Integrates weather, wind, foliage, water and wet materials, but the documented setup requires Ultra Dynamic Sky. | Not selected: its required dependency conflicts with the project's free-first constraint. |
 | Browser-native Three.js weather | No provider account, external runtime or paid API; can share one wind/weather state across rain, foliage, dust and water. | Selected for the browser preview. Low-cost procedural visuals are preferable to downloading a large weather framework for a static web build. |
 
+## Environment art and ambience providers
+
+| Provider | What it offers | Licence / trade-off | Project decision |
+|---|---|---|---|
+| [Poly Haven](https://polyhaven.com/) | HDRIs, scanned PBR textures and 3D models suitable for lighting, materials and environmental dressing. | CC0; no attribution required, commercial use and redistribution are permitted. | Preferred source for selected high-value environment assets. Use 1K–2K textures/HDRIs for the browser and reserve larger assets for UE. |
+| [ambientCG](https://ambientcg.com/) | PBR surface materials, HDRIs and models. | CC0; raw assets may be included in games and commercial projects. | Preferred for road, concrete, plaster, paving and weathered surface maps when procedural materials are not enough. |
+| [Sonniss GDC 2026 Game Audio Bundle](https://gdc.sonniss.com/) | 7.47GB+ of sound effects from professional libraries; includes a broad range of environmental sound material. | Royalty-free for commercial projects under its 2026 licence; no attribution required. Raw sound effects may not be redistributed as a standalone sound library. | Strong source for selected rain, wind, coastal, market, traffic and interior ambience. Do not bundle the full archive; select, edit and compress only sounds actually used in the game. |
+| [Kenney assets](https://kenney.nl/assets) | Broad game-ready 2D/3D props and UI packs. | Most packs are CC0; check each pack's licence page. | Useful for placeholder props and UI, not the target high-fidelity hero environment. |
+
+No asset pack or audio archive has been downloaded into the repository as part of this pass. The weather implementation is self-contained; asset adoption should be selective and measured so the web build does not balloon.
+
 ## Browser implementation shipped
 
 The browser preview's weather/environment layer now includes:
