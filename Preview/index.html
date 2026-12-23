@@ -1317,7 +1317,23 @@ function updateCrowdStreaming(dt){
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdActorMixers.length,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-skinned-plus-instanced-fallback'});
+ // This startup marker can run after the asynchronous crowd stream has begun.
+ // Never overwrite live crowd telemetry with stale zero-valued counters.
+ let residentCount=0,skinnedMeshCount=0;
+ for(const p of pedestrians){
+  if(!p.crowdActorRoot)continue;
+  residentCount++;
+  p.crowdActor?.traverse?.(o=>{if(o.isSkinnedMesh)skinnedMeshCount++;});
+ }
+ const archetypeCount=crowdCache.filter(Boolean).length;
+ Object.assign(window.__ACCRA_DEBUG__,{
+  crowdAssetCount:Math.max(crowdLoadedActors,residentCount),
+  crowdActiveActors,
+  crowdArchetypes:archetypeCount,
+  crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,skinnedMeshCount),
+  crowdLoadingDisabled:false,
+  crowdRenderMode:'nearby-streamed-authored-skinned-only'
+ });
 }
 async function preloadAvatarAssets(){
   // A complete, compact skinned avatar is the first visible player. Load it
