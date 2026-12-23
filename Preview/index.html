@@ -1274,17 +1274,23 @@ async function attachDetailedResident(p){
  finally{p.crowdLoading=false;}
 }
 function updateCrowdStreaming(dt){
- // Pre-stream the authored resident GLBs behind the title screen so the player never sees primitive proxy people on entry.
+ // Always warm the nearest authored residents, even when the player's spawn is
+ // temporarily more than the visible-detail radius from the pedestrian lanes.
+ // Rendering remains distance-gated; this only removes the dead zone where no
+ // GLB was ever requested because every resident started outside 48 metres.
  crowdStreamClock+=dt;
+ let nearest=[];
  if(crowdStreamClock>=.45){
   crowdStreamClock=0;
-  const nearest=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
+  nearest=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
   const active=nearest.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,CROWD_DETAIL_BUDGET);
   const activeIds=new Set(active.map(v=>v.p.id));
   for(const p of pedestrians){
    if(p.crowdActorRoot){const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);p.crowdActorRoot.visible=activeIds.has(p.id)&&d<CROWD_HIDE_RADIUS;}
   }
-  for(const item of active)if(!item.p.crowdActorRoot&&!item.p.crowdLoading)attachDetailedResident(item.p);
+  // Preload the nearest 12 rigged residents regardless of current distance.
+  // Four shared archetypes are reused; no extra character copies are created.
+  for(const item of nearest.slice(0,CROWD_DETAIL_BUDGET))if(!item.p.crowdActorRoot&&!item.p.crowdLoading)attachDetailedResident(item.p);
  }
  crowdActiveActors=0;
  for(const p of pedestrians){
@@ -1307,7 +1313,7 @@ function updateCrowdStreaming(dt){
  }
  updateInstancedCrowd();
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdSkinnedMeshesTotal,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:crowdLoadedActors,crowdActiveActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdSkinnedMeshes:crowdSkinnedMeshesTotal,crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
