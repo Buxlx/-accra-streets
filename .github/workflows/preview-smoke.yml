@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: preview-smoke-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser-smoke:
