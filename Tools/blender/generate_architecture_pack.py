@@ -16,12 +16,35 @@ for obj in list(bpy.data.objects):
 
 def material(name, color, rough=.78, metal=0.0, noise_scale=7.0, bump=.07):
     m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
-    n=m.node_tree.nodes; l=m.node_tree.links; p=n.get("Principled BSDF")
-    p.inputs["Base Color"].default_value=(*color,1); p.inputs["Roughness"].default_value=rough; p.inputs["Metallic"].default_value=metal
-    tex=n.new("ShaderNodeTexNoise"); tex.inputs["Scale"].default_value=noise_scale; tex.inputs["Detail"].default_value=5; tex.inputs["Roughness"].default_value=.72
-    coord=n.new("ShaderNodeTexCoord"); l.new(coord.outputs["Generated"],tex.inputs["Vector"])
-    ramp=n.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.18; ramp.color_ramp.elements[0].color=(*(v*.72 for v in color),1); ramp.color_ramp.elements[1].position=.82; ramp.color_ramp.elements[1].color=(*(min(1,v*1.13) for v in color),1); l.new(tex.outputs["Fac"],ramp.inputs["Fac"]); l.new(ramp.outputs["Color"],p.inputs["Base Color"])
-    b=n.new("ShaderNodeBump"); b.inputs["Strength"].default_value=bump; b.inputs["Distance"].default_value=.018; l.new(tex.outputs["Fac"],b.inputs["Height"]); l.new(b.outputs["Normal"],p.inputs["Normal"])
+    nodes=m.node_tree.nodes; links=m.node_tree.links; p=nodes.get("Principled BSDF")
+    p.inputs["Metallic"].default_value=metal
+    size=256; rng=random.Random(sum((i+1)*ord(ch) for i,ch in enumerate(name)))
+    albedo_pixels=[]; rough_pixels=[]; height_pixels=[]
+    for y in range(size):
+        for x in range(size):
+            broad=(math.sin(x*.021+len(name)*.7)*math.cos(y*.017+len(name)*.31)+1)*.5
+            mid=(math.sin(x*.093+y*.071+len(name))*math.cos(y*.11-x*.037)+1)*.5
+            grain=rng.random(); streak=max(0,math.sin((x*.035+y*.012+len(name))*2.1))**16
+            tone=max(.52,min(1.18,.76+broad*.22+mid*.12+grain*.06-streak*.12))
+            albedo_pixels.extend((min(1,color[0]*tone),min(1,color[1]*tone),min(1,color[2]*tone),1))
+            rv=max(.25,min(1,rough+(broad-.5)*.22+(grain-.5)*.10))
+            rough_pixels.extend((rv,rv,rv,1))
+            hv=max(0,min(1,.35+broad*.25+mid*.24+grain*.16-streak*.12))
+            height_pixels.extend((hv,hv,hv,1))
+    def image_map(suffix,pixels,space):
+        img=bpy.data.images.new(name+"_"+suffix,width=size,height=size,alpha=False)
+        img.pixels.foreach_set(pixels);img.colorspace_settings.name=space;img.pack()
+        node=nodes.new("ShaderNodeTexImage");node.name=name+"_"+suffix+"_Texture";node.image=img
+        texcoord=nodes.new("ShaderNodeTexCoord");links.new(texcoord.outputs["UV"],node.inputs["Vector"])
+        node.interpolation="Linear";node.extension="REPEAT"
+        return node
+    albedo=image_map("Albedo",albedo_pixels,"sRGB")
+    roughness=image_map("Roughness",rough_pixels,"Non-Color")
+    height=image_map("MicroHeight",height_pixels,"Non-Color")
+    links.new(albedo.outputs["Color"],p.inputs["Base Color"])
+    links.new(roughness.outputs["Color"],p.inputs["Roughness"])
+    bump_node=nodes.new("ShaderNodeBump");bump_node.inputs["Strength"].default_value=bump;bump_node.inputs["Distance"].default_value=.018
+    links.new(height.outputs["Color"],bump_node.inputs["Height"]);links.new(bump_node.outputs["Normal"],p.inputs["Normal"])
     return m
 
 PLASTER=material("PBR_Sunwashed_Plaster",(0.69,.55,.40),.9)
