@@ -28,8 +28,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+      - name: Restore Playwright Chromium cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-1.57.0
@@ -37,6 +37,12 @@ jobs:
         run: |
           npm install --no-save playwright@1.57.0
           npx playwright install chromium
+      - name: Save Playwright Chromium cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-1.57.0
       - name: Check module syntax
         run: |
           python3 - <<'PY'
