@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.23-free-motion-blend-physics-7">
+<meta name="build-version" content="2026.12.23-free-motion-retarget-mixer-8">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}
@@ -1034,7 +1034,7 @@ const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let ara3dModulePromise=null,freeMotionLibraryPromise=null,freeMotionLibrary=null,freeMotionInstalledFor=null;
-let playerMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
+let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
  const module=await ara3dModulePromise;return module.createCharacter;
@@ -1061,6 +1061,7 @@ async function installFreeMotionLibrary(hero){
   const matched=targetBones.filter(b=>sourceByName.has(normalizeBone(b.name))).length;
   if(matched<20)throw new Error('Player rig is not Mixamo-compatible ('+matched+' matching bones); keeping its authored animation set');
   const mapBone=bone=>sourceByName.get(normalizeBone(bone.name))||null;
+  playerRetargetMixer=new THREE.AnimationMixer(targetMesh);
   const names=['Jump','Walk Backward','Sneak','Wave','Talk','Punch','Kick','Block','Hit Reaction','Pick Up','Dance'];
   const installed=[];
   for(const clipName of names){
@@ -1068,7 +1069,7 @@ async function installFreeMotionLibrary(hero){
    if(!clip)continue;
    const retargeted=retargetAnimationClip(targetMesh,library.mesh,clip,{hip:'mixamorigHips',getBoneName:mapBone,useFirstFramePosition:false,hipInfluence:new THREE.Vector3(0,1,0),preserveBoneMatrix:true,preserveBonePositions:true});
    const key=clipName==='Walk Backward'?'WalkBackward':clipName.replace(/\s+(.)/g,(_,c)=>c.toUpperCase()).replace(/^(.)/,c=>c.toUpperCase());
-   playerActions[key]=playerMixer.clipAction(retargeted);
+   playerActions[key]=playerRetargetMixer.clipAction(retargeted);
    installed.push(key);
   }
   playerAnimationClips=[...new Set([...(playerAnimationClips||[]),...installed])];
@@ -1989,7 +1990,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     if(walk)walk.timeScale=THREE.MathUtils.clamp(actualSpeed/2.35,.72,1.32);if(run)run.timeScale=THREE.MathUtils.clamp(actualSpeed/4.8,.78,1.2);activePlayerAnim='LocomotionBlend';
    }
   }
-  if(playerMixer)playerMixer.update(dt);
+  if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
  const rigPoseBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones))rigPoseBase[name]=bone.rotation.clone();if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones){const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<0?1:0,lean=onGround?lateral*.07:0,jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1),stride=THREE.MathUtils.clamp(horizontalSpeed/2.8,0,1),gaitPhase=clock.elapsedTime*(sprinting?10.5:7.6),armPump=onGround?Math.sin(gaitPhase)*(sprinting?.32:.19)*stride:0;landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);const pose=(name,x=0,y=0,z=0)=>{const bone=playerRigBones[name],base=rigPoseBase[name];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.075:0),0,lean);pose('Spine1',0,-lateral*.075,-lean*.5);pose('Hips',0,lateral*.08,onGround?Math.sin(gaitPhase*.5)*.018*stride:0);pose('Head',rising*.045+falling*.02,0,-lean*.22);for(const n of ['LeftArm','RightArm'])pose(n,-jumpPose*.08-rising*.07+(n==='LeftArm'?armPump:-armPump),0,(n==='LeftArm'?-1:1)*(jumpPose*.2+lean*.55+rising*.08));pose('LeftUpLeg',-jumpPose*.1-rising*.09-falling*.035-landingImpact*.14);pose('RightUpLeg',-jumpPose*.1-rising*.09-falling*.035-landingImpact*.14);for(const n of ['LeftLeg','RightLeg'])pose(n,landingImpact*.16);}
  if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
