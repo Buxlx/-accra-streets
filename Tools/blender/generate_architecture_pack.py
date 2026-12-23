@@ -205,7 +205,7 @@ for x in (-22,22):
     cylinder("Site_Light_Diffuser",(x,2,4.5),.18,.12,AMBER,16)
 
 # Presentation ground, camera and soft late-afternoon lighting.
-ground=cube("Presentation_Ground",(0,1,-.48),(55,42,.45),STONE,.02)
+ground=cube("Presentation_Ground",(0,1,-.12),(55,42,.24),STONE,.02)
 world=bpy.context.scene.world or bpy.data.worlds.new("Coastal_World");bpy.context.scene.world=world;world.use_nodes=True
 world.node_tree.nodes["Background"].inputs["Color"].default_value=(.30,.39,.43,1)
 world.node_tree.nodes["Background"].inputs["Strength"].default_value=.45
