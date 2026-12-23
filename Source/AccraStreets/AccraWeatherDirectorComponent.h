@@ -42,6 +42,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|Weather")
     TArray<FAccraWeatherProfile> WeatherProfiles;
 
+    // The playable district starts in December by default. One in-game month
+    // advances after this many world-clock days; tune this with the world clock.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|Weather", meta=(ClampMin="1", ClampMax="12"))
+    int32 StartingClimateMonth = 12;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|Weather", meta=(ClampMin="1", ClampMax="90"))
+    int32 GameDaysPerClimateMonth = 30;
+
 protected:
     virtual void BeginPlay() override;
 
@@ -50,6 +58,8 @@ private:
     void ScheduleNextTransition(float DurationSeconds);
     FName ChooseNextWeather();
     float ChooseDuration(const FAccraWeatherProfile& Profile);
+    int32 GetClimateMonth() const;
+    float GetSeasonAdjustedWeight(const FAccraWeatherProfile& Profile) const;
 
     UPROPERTY(Transient)
     TObjectPtr<UAccraWorldClockComponent> WorldClock;
