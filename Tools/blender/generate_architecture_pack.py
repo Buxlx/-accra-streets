@@ -107,7 +107,7 @@ def planter(x,y,plantmat=GREEN):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.35,location=(xx,yy,1.0+random.random()*.35))
         leaf=bpy.context.object;leaf.name="Tropical_Shrub_Canopy";leaf.scale=(.8,.8,1.25);leaf.data.materials.append(plantmat)
 
-COLLIDER_INDEX=0
+COLLIDER_INDEX=-1
 def collider(prefix,x,y,w,d,h):
     # UCX-prefixed convex boxes become Unreal collision hulls. The browser
     # loader hides these helper meshes after registering their world bounds.
