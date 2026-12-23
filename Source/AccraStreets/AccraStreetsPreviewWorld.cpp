@@ -303,8 +303,7 @@ void AAccraStreetsPreviewWorld::BuildLighting()
 void AAccraStreetsPreviewWorld::ToggleDayNight()
 {
     bNight = !bNight;
-    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : bRaining ? 5.2f : 8.0f);
-    if (AmbientLight) AmbientLight->GetLightComponent()->SetIntensity(bNight ? 0.24f : 1.1f);
+    ApplyWeather(ActiveWeatherId);
     for (APointLight* Glow : StreetGlows) if (Glow) Glow->GetLightComponent()->SetIntensity(bNight ? 2800.0f : 0.0f);
     for (TActorIterator<AAccraFolkloreCreature> It(GetWorld()); It; ++It) It->SetNightActive(bNight);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, bNight ? FColor::Cyan : FColor::Yellow, bNight ? TEXT("NIGHT FALLS · Spirits awaken") : TEXT("DAYLIGHT RETURNS"));
