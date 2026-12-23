@@ -1125,7 +1125,7 @@ function playAraMotion(name,loop=false){const action=playerActions[name];if(!act
 function loadCharacterGLB(url){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,undefined,reject));}
 function getCrowdRunTemplate(){
  if(!crowdRunTemplatePromise)crowdRunTemplatePromise=loadCharacterGLB('./assets/Accra_Crowd_Run.glb').then(gltf=>{
-  // Animation-only GLB: its clip targets the same named 69-bone hierarchy as
+  // Animation-only GLB: its clip targets the same 69 named animation bones as
   // the crowd rigs, so no separate skin dependency or source mesh is required.
   const clip=gltf.animations.find(a=>/run/i.test(a.name));
   if(!clip)throw new Error('Compact crowd Run animation clip is missing');
@@ -1282,7 +1282,7 @@ async function attachDetailedResident(p){
    if(!run&&targetSkinnedMesh){
     try{
      const source=await getCrowdRunTemplate();
-     // All four authored crowd/player rigs share the same 69 named bones.
+     // All four crowd/player rigs share the Run source's 69 named bones; Campus adds one bag bone.
      // Bind the compact Run clip directly instead of retargeting a second rig.
      run=source.clip;
      crowdRunClipInstalledCount++;
