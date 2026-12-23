@@ -807,7 +807,28 @@ async function getCrowdTemplate(index){
  if(!crowdLoadPromises[index])crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{crowdCache[index]=g;return g;}).catch(error=>{crowdLoadPromises[index]=null;throw error;});
  return crowdLoadPromises[index];
 }
-async function attachDetailedResident(p){
+async function applyResidentIdentityVariation(actor,residentId){
+ const seed=((residentId+1)*2654435761)>>>0;
+ const hue=((seed>>>8)%360)/360;
+ let outfitMaterials=0;
+ actor.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  const label=((mesh.name||'')+' '+mats.map(m=>m?.name||'').join(' ')).toLowerCase();
+  if(!/(cloth|fabric|shirt|jacket|hood|trouser|pant|dress|skirt|uniform|jersey|coat|sweater|outfit|garment)/.test(label))return;
+  const varied=mats.map(material=>{
+   if(!material)return material;
+   const copy=material.clone();
+   if(copy.color){const hsl={h:0,s:0,l:0};copy.color.getHSL(hsl);copy.color.setHSL((hsl.h+(hue-.5)*.105+1)%1,THREE.MathUtils.clamp(hsl.s*.94+.035,.08,.82),THREE.MathUtils.clamp(hsl.l*(.94+(seed%13)/100),.12,.88));}
+   copy.needsUpdate=true;outfitMaterials++;return copy;
+  });
+  mesh.material=Array.isArray(mesh.material)?varied:varied[0];
+ });
+ const build=1+((((seed>>>3)%9)-4)*.006);
+ actor.scale.x*=build;actor.scale.z*=2-build;
+ return outfitMaterials;
+}
+function attachDetailedResident(p){
  if(p.crowdLoading||p.crowdActorRoot)return;
  p.crowdLoading=true;
  const type=p.id%crowdAssetPaths.length;
@@ -815,6 +836,7 @@ async function attachDetailedResident(p){
   const template=await getCrowdTemplate(type);
   if(!p.crowdActorRoot){
    const actor=cloneSkinned(template.scene);
+   const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
    actor.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
    actor.updateMatrixWorld(true);
    let actorSkinnedMeshes=0;actor.traverse(o=>{if(o.isSkinnedMesh)actorSkinnedMeshes++;});
@@ -824,7 +846,7 @@ async function attachDetailedResident(p){
    const root=new THREE.Group();root.name='StreamedResident_'+String(p.id+1).padStart(2,'0');
    actor.scale.setScalar(scale);actor.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=false;scene.add(root);
-   p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;
+   p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
    const clips=template.animations||[],idle=clips.find(c=>/idle|stand/i.test(c.name)),walk=clips.find(c=>/walk|locomotion/i.test(c.name));
    if(clips.length){p.crowdMixer=new THREE.AnimationMixer(actor);const clip=(p.id%7===0?idle:walk)||idle||clips[0];if(clip)p.crowdMixer.clipAction(clip).play();crowdActorMixers.push(p.crowdMixer);}
    crowdLoadedActors++;crowdSkinnedMeshesTotal+=actorSkinnedMeshes;
