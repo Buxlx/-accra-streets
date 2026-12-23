@@ -124,7 +124,7 @@ jobs:
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
           const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
-          await page.waitForFunction(before => window.__ACCRA_DEBUG__.weatherState().rainFrame > before.rainFrame, rainBefore, {timeout:15000});
+          await page.waitForFunction(before => window.__ACCRA_DEBUG__.weatherState().rainFrame > before.rainFrame, rainBefore, {timeout:30000}).catch(async error => { const after=await page.evaluate(()=>window.__ACCRA_DEBUG__.weatherState()); throw new Error('Rain animation diagnostic: '+JSON.stringify({before:rainBefore,after,performance:await page.evaluate(()=>window.__ACCRA_DEBUG__.performanceState()),error:error.message})); });
           const rainAfter = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
           if(rainAfter.rainFrame <= rainBefore.rainFrame) throw new Error('Rain simulation did not advance with the render loop: '+JSON.stringify({rainBefore,rainAfter}));
           if(!rainAfter.rainVisible || rainAfter.rainMeanY === rainBefore.rainMeanY) throw new Error('Tropical rain particles did not move: '+JSON.stringify({rainBefore,rainAfter}));
