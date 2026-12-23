@@ -65,4 +65,4 @@ The native project already contains an AccraWeatherDirectorComponent and replica
 - The new resident manifest is a provider-neutral export; it does not assert a vendor-specific profile schema.
 - Witness filtering uses the existing 2D collider bounds and a simplified forward cone, not full 3D vision, hearing propagation or occlusion materials.
 - Browser voice and optional Chasm remain device/service dependent. No paid provider or generation credits were used.
-- Unreal integration has not been performed or verified in this update; the repository preview is the implemented target.
+- The UE 5.8 weather director now exposes a climate-state API, but this update has not been compiled in Unreal or wired to live level sky/Niagara/material actors. The third-party weather plugin candidates remain unbundled; the browser preview is the end-to-end implemented target.
