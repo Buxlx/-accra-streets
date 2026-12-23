@@ -1278,36 +1278,35 @@ async function attachDetailedResident(p){
    p.crowdBlinkTimer=2.2+((faceSeed>>>10)%300)/100;
    p.crowdBlinkPulse=0;p.crowdTalkClock=(faceSeed%1000)/1000*6;
    const clips=template.animations||[],idle=clips.find(c=>/idle|stand/i.test(c.name)),walk=clips.find(c=>/walk|locomotion/i.test(c.name));
-   let run=clips.find(c=>/run|jog/i.test(c.name));
-   // Crowd GLBs intentionally omit the heavier run clip. Reuse one compact,
-   // separately stored animation and retarget it to each matching 69-bone rig.
-   if(!run&&targetSkinnedMesh){
-    try{
-     const source=await getCrowdRunTemplate();
-     // All four crowd/player rigs share the Run source's 69 named bones; Campus adds one bag bone.
-     // Bind the compact Run clip directly instead of retargeting a second rig.
-     run=source.clip;
-     crowdRunClipInstalledCount++;
-    }catch(error){console.warn('Crowd run retarget unavailable; keeping authored idle/walk clips.',error);}
+   const authoredRun=clips.find(c=>/run|jog/i.test(c.name));
+   p.crowdMixer=new THREE.AnimationMixer(actor);
+   p.crowdActions={idle:idle?p.crowdMixer.clipAction(idle):null,walk:walk?p.crowdMixer.clipAction(walk):null,run:authoredRun?p.crowdMixer.clipAction(authoredRun):null};
+   p.crowdAnimWeights={idle:1,walk:0,run:0};
+   // Desynchronise residents so a whole street does not breathe or step in unison.
+   const phaseSeed=((p.id+1)*2654435761)>>>0;
+   for(const [key,action] of Object.entries(p.crowdActions))if(action){
+    action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;
+    action.setEffectiveWeight(key==='idle'?1:0);
+    action.play();
+    action.time=((phaseSeed>>>((key==='walk'?5:11)))%1000)/1000*Math.max(.01,action.getClip().duration);
    }
-   if(clips.length||run){
-    p.crowdMixer=new THREE.AnimationMixer(actor);
-    p.crowdActions={idle:idle?p.crowdMixer.clipAction(idle):null,walk:walk?p.crowdMixer.clipAction(walk):null,run:run?p.crowdMixer.clipAction(run):null};
-    p.crowdAnimWeights={idle:1,walk:0,run:0};
-    // Desynchronise residents so a whole street does not breathe or step in unison.
-    const phaseSeed=((p.id+1)*2654435761)>>>0;
-    for(const [key,action] of Object.entries(p.crowdActions))if(action){
-     action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;
-     action.setEffectiveWeight(key==='idle'?1:0);
-     action.play();
-     action.time=((phaseSeed>>>((key==='walk'?5:11)))%1000)/1000*Math.max(.01,action.getClip().duration);
-    }
-    p.crowdIdleRate=.88+((phaseSeed>>>16)%25)/100;
-    p.crowdWalkRate=.94+((phaseSeed>>>8)%19)/100;
-    if(!idle&&!walk&&!run){const fallback=p.crowdMixer.clipAction(clips[0]);fallback.play();fallback.time=((phaseSeed>>>9)%1000)/1000*Math.max(.01,fallback.getClip().duration);p.crowdActions={fallback};}
-    crowdActorMixers.push(p.crowdMixer);
-   }
+   p.crowdIdleRate=.88+((phaseSeed>>>16)%25)/100;
+   p.crowdWalkRate=.94+((phaseSeed>>>8)%19)/100;
+   if(!idle&&!walk&&!authoredRun){const fallback=p.crowdMixer.clipAction(clips[0]);fallback.play();fallback.time=((phaseSeed>>>9)%1000)/1000*Math.max(.01,fallback.getClip().duration);p.crowdActions={fallback};}
+   crowdActorMixers.push(p.crowdMixer);
    crowdLoadedActors++;crowdSkinnedMeshesTotal+=actorSkinnedMeshes;
+   // Run is optional: attach and show the real resident immediately with its
+   // authored Idle/Walk clips, then add the shared player Run clip asynchronously.
+   if(!authoredRun&&targetSkinnedMesh){
+    getCrowdRunTemplate().then(source=>{
+     if(p.crowdActor!==actor||!p.crowdMixer)return;
+     const action=p.crowdMixer.clipAction(source.clip);
+     action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(0);action.play();
+     action.time=((phaseSeed>>>11)%1000)/1000*Math.max(.01,action.getClip().duration);
+     p.crowdActions.run=action;
+     crowdRunClipInstalledCount++;
+    }).catch(error=>{crowdRunLoadError=String(error?.message||error);console.warn('Optional crowd Run animation unavailable; authored Idle/Walk remain active.',error);});
+   }
   }
  }catch(error){const detail={resident:p.id,asset:crowdAssetPaths[type],message:String(error?.message||error)};crowdLoadErrors.push(detail);if(crowdLoadErrors.length>20)crowdLoadErrors.shift();window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.crowdLoadErrors=crowdLoadErrors.slice();console.warn('Resident detail stream deferred',detail,error);}
  finally{p.crowdLoading=false;}
