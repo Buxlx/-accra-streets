@@ -94,3 +94,16 @@ Official references:
 - **Mint CC0** is useful for fast static supplementary assets, but its listed realistic humans are generally ~20k triangles and unrigged; it is not a hero-character upgrade.
 
 Decision: retain Ara3D for the scalable browser crowd and existing playable pipeline; prototype a MetaHuman hero in UE 5.8 and a small curated scanned-character set for close-up NPC/story roles. Compare actual exports in-game before adopting. Do not claim a provider is better based on marketing screenshots alone.
+
+
+### Additional Three.js-ready character source
+
+- Paprika3D character catalogue: https://paprika3d.com/docs/models/characters
+- Paprika3D rigged characters: https://paprika3d.com/docs/models/rigged-characters
+- Paprika3D animated characters: https://paprika3d.com/docs/models/animated-characters
+
+Paprika3D documents a large GLB catalogue with meshopt compression, explicit triangle/file-size/author/licence metadata and a curated subset of animated/rigged characters. The catalogue is predominantly CC BY 4.0, so keep a per-asset attribution manifest and do not bulk-import without checking each model's author and licence. It is a practical source for a small number of distinctive close-up residents and special characters, not an automatic wholesale replacement for Ara's shared crowd rigs.
+
+### Locomotion API finding
+
+Ara's `locomotion()` blends idle, walk and run based on metres per second. Its documented default blend thresholds are approximately 1.5 m/s for walk and 3.7 m/s for run, with speed changes smoothed over about 0.25 seconds. The library also exposes dedicated jump-start, in-air jump, jump-land, fall, dodge and stumble clips. The game should use the locomotion controller for grounded travel and explicit one-shot/looping clips for airborne/landing states; avoid simply increasing run playback rate indefinitely. Reference: https://ara3dgen.com/docs/library/ and https://ara3dgen.com/docs/animations/.
