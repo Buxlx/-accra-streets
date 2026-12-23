@@ -1769,7 +1769,7 @@ function optimizeStaticEnvironment(){
   if(value.object?.isObject3D)dynamicRoots.add(value.object);
   if(value.target?.isObject3D)dynamicRoots.add(value.target);
  };
- [player,playerContactShadow,rain,tidalWater].forEach(addRoot);
+ [player,playerContactShadow,rain,tidalWater,wetRoad,humidityHaze,scrubBatch,...puddleMeshes].forEach(addRoot);
  for(const list of [pedestrians,traffic,folkloreCreatures,windFoliage,fireflySwarm,combatParticles,conqueredCompanions,tidalRipples,doorMeshes,interactables])if(Array.isArray(list))for(const item of list){addRoot(item);addRoot(item?.mesh);addRoot(item?.crowdActorRoot);addRoot(item?.target);addRoot(item?.object);}
  const isDynamic=object=>{
   let node=object;
@@ -2073,6 +2073,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
  const look=target.clone().add(forward.clone().multiplyScalar(5.8));look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}renderer.render(scene,camera);staticBatchState.drawCallsAfter=renderer.info.render.calls}
+window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:raining?'rain':'clear',wetness:+wetness.toFixed(2),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,hazeParticles:hazeCount,windFoliage:windFoliage.length});
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
