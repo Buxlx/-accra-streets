@@ -25,6 +25,36 @@ struct FAccraWeatherProfile
     float MaximumDurationSeconds = 720.0f;
 };
 
+USTRUCT(BlueprintType)
+struct FAccraClimateState
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate")
+    FName SeasonId = TEXT("CoastalDryLull");
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate")
+    int32 ClimateMonth = 12;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float RelativeHumidity = 0.67f;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate", meta=(ClampMin="0.0"))
+    float WindIntensity = 0.68f;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float CloudCoverage = 0.2f;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate", meta=(ClampMin="0.0"))
+    float FogDensity = 0.0058f;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float PrecipitationIntensity = 0.0f;
+
+    UPROPERTY(BlueprintReadOnly, Category="Climate")
+    FName WeatherId = TEXT("Clear");
+};
+
 UCLASS(ClassGroup=(AccraStreets), meta=(BlueprintSpawnableComponent))
 class ACCRASTREETS_API UAccraWeatherDirectorComponent : public UActorComponent
 {
@@ -38,6 +68,10 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Accra Streets|Weather")
     void PauseWeatherChanges(bool bPause);
+
+    // Query from a Blueprint weather/sky controller after the replicated world-clock weather changes.
+    UFUNCTION(BlueprintPure, Category="Accra Streets|Weather")
+    FAccraClimateState GetClimateState() const;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|Weather")
     TArray<FAccraWeatherProfile> WeatherProfiles;
