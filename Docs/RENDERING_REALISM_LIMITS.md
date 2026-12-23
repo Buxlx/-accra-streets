@@ -12,6 +12,7 @@ WebGPU is the next renderer path worth evaluating. Three.js documents its WebGPU
 - The main directional shadow map is now higher resolution and follows the player in a texel-snapped 72 m region. This spends shadow texels near the playable action instead of distributing them over the entire district.
 - A soft radial contact shadow helps keep the player visually grounded when dynamic shadow quality is reduced.
 - Window and shop glass use a MeshPhysicalMaterial with restrained transmission and clearcoat; this is intentionally subtle to avoid making every pane look like a mirror.
+- A separate six-archetype residential kit is generated from Blender: colonial veranda, tropical modernist, Mediterranean villa, brutalist loft, Japanese-influenced and minimalist courtyard. It carries packed albedo, roughness and micro-height textures plus UCX collision hulls; the browser loader hides the collision meshes and registers their bounds with player movement.
 - Surface DataTextures use anisotropic filtering within the actual GPU limit.
 - The player can switch between Auto, Cinematic, High, Balanced and Performance rendering modes. Auto uses frame-time feedback to adjust render scale; manual modes lock the chosen quality budget.
 - Rendering diagnostics expose WebGL2 support, texture limit, anisotropy, render scale, shadow map size, draw calls, triangles, geometry and texture counts.
@@ -36,6 +37,7 @@ For high-end Windows hardware, the intended route is:
 - Virtual Shadow Maps for Nanite-compatible high-resolution dynamic shadows.
 - TSR for quality upsampling from a lower internal resolution.
 - World Partition with streaming cells and HLODs for a district-scale open world; HLODs are generated from the actual level and cannot be enabled by a config file alone.
+- The native setup script imports the generated residential FBX into `/Game/Accra/Architecture` and places it in the UE preview with blocking collision. The Blender FBX is authored in metric units and includes UCX hulls.
 - GPU/CPU profiling before increasing view distance, foliage density, shadow cost or NPC counts.
 
 For mobile, use the Android profile and a separate simplified lighting/geometry budget. Lumen and Nanite are not a realistic universal mobile baseline. The browser build and Unreal native build are different renderers with different feature sets; matching their art direction is possible, but identical frame output is not.
