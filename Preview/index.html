@@ -227,11 +227,11 @@ for(const [x,z] of [[-55,5.9],[-5,-5.8],[44,5.8]]){
 const colliders=[];const doorMeshes=[];const interactables=[];
 const staticBatchMeshes=[];let staticShadowBudgetTimer=0;
 const staticBatchState={status:'scheduled',passes:0,mergedMeshes:0,batches:0,drawCallsBefore:0,drawCallsAfter:0,shadowCasters:0,elapsedMs:0};
-const residentialArchitecturePack={status:'loading',buildings:0,collisionHulls:0,position:{x:65,z:42}};
+const residentialArchitecturePack={status:'loading',buildings:0,collisionHulls:0,position:{x:80,z:-46}};
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
 const residentialArchitectureLoader=new GLTFLoader();residentialArchitectureLoader.setMeshoptDecoder(MeshoptDecoder);
 residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb',gltf=>{
- const pack=gltf.scene;pack.position.set(residentialArchitecturePack.position.x,0,residentialArchitecturePack.position.z);pack.scale.setScalar(.82);pack.updateMatrixWorld(true);
+ const pack=gltf.scene;pack.position.set(residentialArchitecturePack.position.x,0,residentialArchitecturePack.position.z);pack.scale.setScalar(.72);pack.updateMatrixWorld(true);
  pack.traverse(object=>{
   if(object.name.startsWith('UCX_')){
    const bounds=new THREE.Box3().setFromObject(object),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -242,11 +242,11 @@ residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb'
  scene.add(pack);
  if(!window.__ACCRA_HOUSE_ARCH__)window.__ACCRA_HOUSE_ARCH__=[];
  window.__ACCRA_HOUSE_ARCH__.push(
-  {id:'res-colonial-veranda',style:'Colonial veranda',x:residentialArchitecturePack.position.x-18*.82,z:residentialArchitecturePack.position.z-3*.82,features:['pitched terracotta roof','deep veranda','columns','louvre windows'],enterable:false},
-  {id:'res-tropical-modernist',style:'Tropical modernist',x:residentialArchitecturePack.position.x-9*.82,z:residentialArchitecturePack.position.z-3*.82,features:['brise-soleil','breeze-block screen','deep canopy'],enterable:false},
-  {id:'res-mediterranean-villa',style:'Mediterranean villa',x:residentialArchitecturePack.position.x,z:residentialArchitecturePack.position.z-3*.82,features:['terracotta roof tiles','columned loggia','shaded courtyard'],enterable:false},
-  {id:'res-brutalist-loft',style:'Brutalist loft',x:residentialArchitecturePack.position.x+9*.82,z:residentialArchitecturePack.position.z-3*.82,features:['exposed concrete mass','cantilevered slabs','recessed glazing and steel mullions'],enterable:false},
-  {id:'res-japanese-influenced',style:'Japanese-influenced',x:residentialArchitecturePack.position.x+18*.82,z:residentialArchitecturePack.position.z-3*.82,features:['timber screens','broad eaves','minimal entry court'],enterable:false},
+  {id:'res-colonial-veranda',style:'Colonial veranda',x:residentialArchitecturePack.position.x-18*.72,z:residentialArchitecturePack.position.z-3*.72,features:['pitched terracotta roof','deep veranda','columns','louvre windows'],enterable:false},
+  {id:'res-tropical-modernist',style:'Tropical modernist',x:residentialArchitecturePack.position.x-9*.72,z:residentialArchitecturePack.position.z-3*.72,features:['brise-soleil','breeze-block screen','deep canopy'],enterable:false},
+  {id:'res-mediterranean-villa',style:'Mediterranean villa',x:residentialArchitecturePack.position.x,z:residentialArchitecturePack.position.z-3*.72,features:['terracotta roof tiles','columned loggia','shaded courtyard'],enterable:false},
+  {id:'res-brutalist-loft',style:'Brutalist loft',x:residentialArchitecturePack.position.x+9*.72,z:residentialArchitecturePack.position.z-3*.72,features:['exposed concrete mass','cantilevered slabs','recessed glazing and steel mullions'],enterable:false},
+  {id:'res-japanese-influenced',style:'Japanese-influenced',x:residentialArchitecturePack.position.x+18*.72,z:residentialArchitecturePack.position.z-3*.72,features:['timber screens','broad eaves','minimal entry court'],enterable:false},
   {id:'res-minimalist-courtyard',style:'Minimalist courtyard',x:residentialArchitecturePack.position.x,z:residentialArchitecturePack.position.z+8.5*.82,features:['private courtyard','reflecting pool','timber screen'],enterable:false}
  );
  residentialArchitecturePack.status='loaded';residentialArchitecturePack.buildings=window.__ACCRA_HOUSE_ARCH__.length;setTimeout(optimizeStaticEnvironment,450);
