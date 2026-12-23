@@ -1,0 +1,65 @@
+# Accra Streets — Environmental and Weather Realism
+
+Research and implementation record — 23 December 2026.
+
+## Design target
+
+The environment should read as a warm, coastal West African city rather than a generic temperate open-world map. Weather needs to change the lighting, sky, air, surfaces, vegetation and movement cues together. The browser build must stay light enough for desktop and Android-class devices; the Unreal build can use a higher-quality renderer when a real UE project is available.
+
+## Accra climate references
+
+- Ghana Meteorological Agency's *State of the Climate in Ghana 2023* describes the southern sector's bimodal rainfall pattern, the main rainy season, the minor season and the dry Harmattan period. The national report is the primary climate reference: https://www.meteo.gov.gh/documents/4835/State_of_the_climate_Ghana_2023.pdf
+- Ghana EPA's Greater Accra Air Quality Management Plan describes the Harmattan's dry north-easterly winds and dust transport into Greater Accra: https://www.epa.gov/system/files/documents/2026-03/greater-accra-region-air-quality-management-plan-25-sept-2018.pdf
+- An Accra/GAMA environmental study describes the coastal setting, humidity, warm temperatures and dusty Harmattan winds: https://bmjopen.bmj.com/content/10/8/e035798
+- Accra flood-risk research notes the two rainfall maxima, the August lull, low annual rainfall relative to much of Ghana, and how urbanisation increases runoff where drainage is poor: https://www.mdpi.com/2624-795x/5/3/38
+
+The implementation uses broad seasonal tendencies rather than pretending that every day follows a fixed calendar. The current UTC month selects a climate baseline; the player's R control still triggers a manual shower.
+
+## Provider and technology review
+
+| Option | Evidence and strengths | Decision |
+|---|---|---|
+| [Sky & Weather for UE 5.8](https://deritu.itch.io/sky-and-weather-unreal) | Name-your-own-price; MIT source; C++ plugin, editor tools and automation tests. Its documented system includes deterministic day/night, clear/cloudy/rain/storm/fog states, precipitation, lightning/thunder, wind, water ripples and per-hardware effect budgets. | Best UE 5.8 candidate to evaluate first, subject to downloading the source, checking the exact package and building it in the actual project. Not silently bundled. |
+| [Weather Environment System](https://github.com/James-Joslin/WeatherEnvironmentSystem) | Open GitHub source with a world clock, weather grid/fronts, local wind, precipitation, volumetric-cloud controls and foliage material data. Its README identifies UE 5.7. | Useful architecture/reference; do not assume UE 5.8 compatibility without compiling and testing. Review its licence before shipping. |
+| [UE-WeatherFX](https://github.com/voidreamer/ue-weatherfx) | MIT procedural HLSL/material examples for rain ripples, wet surfaces, streaks and snow effects. | Good source for individual material functions, not a complete weather simulation. Adapt selectively after a visual/performance test. |
+| [Global Environmental System](https://github.com/delebash/UE_GlobalEnvironmentalSystem) | Integrates weather, wind, foliage, water and wet materials, but the documented setup requires Ultra Dynamic Sky. | Not selected: its required dependency conflicts with the project's free-first constraint. |
+| Browser-native Three.js weather | No provider account, external runtime or paid API; can share one wind/weather state across rain, foliage, dust and water. | Selected for the browser preview. Low-cost procedural visuals are preferable to downloading a large weather framework for a static web build. |
+
+## Browser implementation shipped
+
+The browser preview's weather/environment layer now includes:
+
+1. **Season-aware Accra atmosphere.** The current UTC month selects Harmattan (December–February), major-rain tendency (March–July), minor-rain tendency (September–November), or the coastal dry-lull baseline (August). These are climate cues, not a claim of live meteorological forecasting.
+2. **Harmattan air.** Dry-season haze receives a warmer dust tint and higher density, with a slightly longer atmospheric visibility falloff. Rain suppresses the dust/humidity particle layer.
+3. **Moving cloud banks.** Seven low-cost, shared-geometry cloud clusters drift with the same wind vector used by foliage and rain. A shared transparent material keeps the cost bounded.
+4. **Wind-driven showers.** Existing pooled rain particles now drift laterally with the wind as they fall, rather than falling perfectly vertically. They are recycled around the player to avoid an expanding particle field.
+5. **Wet-road response.** The existing wet-road overlay and puddle set still blend in gradually and dry after rain; the base road material remains present underneath.
+6. **Storm flashes.** Rain can produce brief, infrequent ambient lightning pulses. This is intentionally a lightweight visual approximation; no thunder audio is claimed.
+7. **Unified wind telemetry.** Wind continues to affect foliage, hair and water; the debug state now reports the seasonal profile, rain, wetness, puddles, haze, cloud opacity, gust strength, wind vector and lightning.
+8. **No external dependency.** No live weather API, paid provider, paid asset pack or generated-media credit is required. Existing rain toggle remains available on keyboard and touch controls.
+
+## Performance approach
+
+- Rain uses the existing fixed particle pool (220 mobile / 520 desktop); positions are updated in-place.
+- Cloud puffs share one geometry and one material; no per-frame geometry allocation.
+- Weather transitions use damping, not abrupt material/lighting changes.
+- Weather effects are additive overlays; the road's base material remains intact.
+- No per-particle physics, runtime fluid simulation, volumetric cloud raymarching or remote weather request is introduced.
+- Existing adaptive render-quality controls remain the primary mobile performance guard.
+
+## Known limits and next integration gates
+
+- The browser cloud bank is stylised geometry, not volumetric cloud rendering. The rain and lightning are visual approximations, not a meteorological simulation.
+- The browser build does not yet have layered rain/wind/market/coastal ambience audio, roof-aware precipitation, splash decals, drain flow, street flooding, traffic response to slick roads, or NPC shelter-seeking. Those should be added as separate, testable systems rather than hidden inside the weather toggle.
+- Seasonal baseline is selected from the UTC month. It is not connected to live GMet forecasts and should not be presented as today's real weather.
+- The UE 5.8 plugin has not been installed or compiled. Repository search did not surface a .uproject in the currently indexed branch files, so there is no verified native project target to modify yet. Do not claim native integration until the actual UE 5.8 project and its module/plugin structure are inspected.
+- Before using Sky & Weather in a packaged game, verify the downloaded source, its MIT licence text, plugin build, platform support and interaction with the project's world clock, water and existing lighting. Keep one authoritative weather state for multiplayer later.
+
+## Verification checklist
+
+- [x] Source-level implementation added to Preview/index.html.
+- [x] Climate profile and provider rationale documented.
+- [ ] JavaScript parse and browser smoke test for the new cloud/weather path.
+- [ ] Desktop and Android performance check while raining.
+- [ ] Visual check at dawn, midday, dusk and night.
+- [ ] Unreal 5.8 compile/package test after the native project is available.
