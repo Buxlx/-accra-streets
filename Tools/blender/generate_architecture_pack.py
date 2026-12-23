@@ -235,7 +235,7 @@ world.node_tree.nodes["Background"].inputs["Strength"].default_value=.45
 bpy.ops.object.light_add(type="AREA",location=(-15,-18,24));key=bpy.context.object;key.name="Warm_Coastal_Sun";key.data.energy=5200;key.data.shape="DISK";key.data.size=11;key.rotation_euler=(math.radians(28),0,math.radians(-28))
 bpy.ops.object.light_add(type="AREA",location=(18,9,13));fill=bpy.context.object;fill.name="Cool_Sky_Fill";fill.data.energy=2100;fill.data.color=(.55,.72,1);fill.data.size=15;fill.rotation_euler=(math.radians(22),0,math.radians(145))
 bpy.ops.object.camera_add(location=(34,-48,29));cam=bpy.context.object;cam.name="Architecture_Review_Camera";target=Vector((0,0,2.0));direction=target-cam.location;cam.rotation_euler=direction.to_track_quat("-Z","Y").to_euler();cam.data.lens=44;bpy.context.scene.camera=cam
-scene=bpy.context.scene;scene.render.engine="BLENDER_EEVEE_NEXT";scene.eevee.taa_render_samples=64
+scene=bpy.context.scene;scene.render.engine="BLENDER_EEVEE";scene.eevee.taa_render_samples=32
 scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
 scene.render.image_settings.file_format="PNG";scene.render.filepath=os.path.join(OUT,"Accra_Residential_Architecture_Preview.png")
