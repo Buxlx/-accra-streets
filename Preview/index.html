@@ -1562,12 +1562,12 @@ function optimizeStaticEnvironment(){
   return false;
  };
  const materialSignature=material=>{
-  if(!material||material.transparent||material.opacity<.999||material.alphaTest>0||material.transmission>0)return null;
+  if(!material||material.transparent||material.opacity<.999||material.alphaTest>0)return null;
   const maps=['map','normalMap','bumpMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','envMap','displacementMap'];
   const textures=maps.map(key=>material[key]?.uuid||'').join(',');
   const color=material.color?.getHexString()||'';
   const emissive=material.emissive?.getHexString()||'';
-  return [material.type,color,material.roughness??'',material.metalness??'',material.opacity??1,material.side,material.depthWrite,material.vertexColors,material.flatShading,material.wireframe,material.bumpScale??'',material.emissiveIntensity??'',material.envMapIntensity??'',material.normalScale?.x??'',material.normalScale?.y??'',textures].join('|');
+  return [material.type,color,material.roughness??'',material.metalness??'',material.opacity??1,material.side,material.depthWrite,material.vertexColors,material.flatShading,material.wireframe,material.bumpScale??'',material.emissiveIntensity??'',material.envMapIntensity??'',material.transmission??'',material.clearcoat??'',material.clearcoatRoughness??'',material.ior??'',material.thickness??'',material.normalScale?.x??'',material.normalScale?.y??'',textures].join('|');
  };
  const materialCache=new Map(),batches=new Map(),removed=[],oldGeometryRefs=new Set(),worldPosition=new THREE.Vector3();
  const cellSize=42;let candidates=0;
