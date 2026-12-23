@@ -120,7 +120,8 @@ jobs:
           await captureElement('#avatar-stage','/tmp/accra-avatar-select.png');
           await page.locator('#enter').click();
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
-          await page.evaluate(() => window.__ACCRA_DEBUG__.setPlayerPosition(-60,10.1));
+          const walkLane=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,a=d.locomotionState().cameraYaw,fx=-Math.sin(a),fz=-Math.cos(a);for(let z=-20;z<=24;z+=2)for(let x=-34;x<=34;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x+fx*.9,z+fz*.9)&&!d.blockedAt(x+fx*1.8,z+fz*1.8))return {x,z};throw new Error('No clear forward movement lane');});
+          await page.evaluate(p=>window.__ACCRA_DEBUG__.setPlayerPosition(p.x,p.z),walkLane);
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',true));
           await page.waitForTimeout(950);
           const walkMotion = await page.evaluate(() => window.__ACCRA_DEBUG__.locomotionState());
@@ -144,6 +145,13 @@ jobs:
           if(!hair.rigged || !Number.isFinite(hair.angle)) throw new Error('Wind-responsive hair secondary motion is not attached to the player rig: '+JSON.stringify(hair));
           const radar = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
           if(!radar.minimap) throw new Error('Live local radar canvas was not mounted');
+          if(!radar.climate||!Number.isFinite(radar.windGust)||radar.clouds<1)throw new Error('Climate-driven weather profile is missing: '+JSON.stringify(radar));
+          const residents=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcProviderManifest());
+          const residentKeys=residents.residents.map(r=>r.key);
+          if(residents.residents.length!==54||new Set(residentKeys).size!==54||residents.residents.some(r=>!r.persona?.temperament||!r.persona?.voiceStyle||!r.memoryPolicy||r.allowedWorldActions.length))throw new Error('Resident provider manifest validation failed: '+JSON.stringify({count:residents.residents.length,unique:new Set(residentKeys).size,first:residents.residents[0]}));
+          const witness=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,c=d.witnessBlockerSample();return {clear:d.witnessLineOfSight(-110,110,-100,110),blocked:c?d.witnessLineOfSight(c.x-c.hx-3,c.z,c.x+c.hx+3,c.z):null,blocker:c};});
+          if(!witness.clear||witness.blocked!==false)throw new Error('NPC witness occlusion validation failed: '+JSON.stringify(witness));
+          console.log('PASS: 54 unique resident provider profiles, private-memory policy, climate state and wall-occluded witness checks');
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
           const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
