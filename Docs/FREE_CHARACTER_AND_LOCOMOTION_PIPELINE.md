@@ -165,3 +165,12 @@ The authored locomotion state now blends Idle, Walk and Run by speed instead of 
 - Vinish.Dev character animation source: https://vinish.dev/free-3d-models/character-animations
 
 The currently integrated browser motion source requires this credit in the game's credits/about screen: **"Mannequin Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.** The mannequin is used as a motion source only; it is not presented as the final player character.
+
+
+### UE 5.8-specific MetaHuman notes
+
+MetaHuman Creator is now native to Unreal Engine 5.6+, so the old browser Creator is not the route to start with; Epic retired the web app on 5 November 2026. For this project, use the MetaHuman Creator plugin and Core Data inside the existing Unreal Engine 5.8 installation. UE 5.8 also has MetaHuman 5.8 improvements and the MetaHuman Crowds workflow, but the latter should be profiled carefully before using it on lower-end hardware. MetaHuman Creator has substantial hardware requirements, so author the hero on the strongest available machine and ship lower-cost LODs/materials for the game.
+
+- UE 5.8 MetaHuman Creator prerequisites: https://dev.epicgames.com/documentation/metahuman/getting-started-with-metahuman-creator
+- MetaHuman 5.8 release: https://www.metahuman.com/news/metahuman-5-8-is-now-available
+- MetaHuman Creator web retirement notice: https://dev.epicgames.com/documentation/ar-ar/metahuman/metahuman-creator-overview?application_version=5.0-5.5
