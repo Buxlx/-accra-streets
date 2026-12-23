@@ -1580,7 +1580,7 @@ function optimizeStaticEnvironment(){
   const material=object.material;
   let shared=materialCache.get(signature);
   if(!shared){shared=material;materialCache.set(signature,shared);}else object.material=shared;
-  const attrs=Object.entries(object.geometry.attributes).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,attr])=>name+':'+attr.itemSize+':'+attr.normalized+':'+attr.array.constructor.name).join(',');
+  const attrs='index:'+!!object.geometry.index+'|'+Object.entries(object.geometry.attributes).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,attr])=>name+':'+attr.itemSize+':'+attr.normalized+':'+attr.array.constructor.name).join(',');
   const key=[shared.uuid,attrs,object.castShadow?1:0,object.receiveShadow?1:0,object.renderOrder,object.layers.mask].join('~');
   if(!batches.has(key))batches.set(key,{material:shared,attributes:attrs,castShadow:object.castShadow,receiveShadow:object.receiveShadow,renderOrder:object.renderOrder,layers:object.layers.mask,originals:[]});
   batches.get(key).originals.push(object);candidates++;
