@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: preview-fast-check-${{ github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   browser-quick-check:
