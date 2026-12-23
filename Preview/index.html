@@ -1274,7 +1274,7 @@ async function attachDetailedResident(p){
  finally{p.crowdLoading=false;}
 }
 function updateCrowdStreaming(dt){
- if(document.getElementById('start')?.style.display!=='none'){updateInstancedCrowd();return;}
+ // Pre-stream the authored resident GLBs behind the title screen so the player never sees primitive proxy people on entry.
  crowdStreamClock+=dt;
  if(crowdStreamClock>=.45){
   crowdStreamClock=0;
