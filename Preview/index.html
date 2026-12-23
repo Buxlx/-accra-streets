@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Accra Streets — playable block preview</title>
-<meta name="build-version" content="2026.12.23-house-entry-fix-1">
+<meta name="build-version" content="2026.12.23-house-life-interactions-1">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b32}canvas{display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000b}\n#perf-hud{font-variant-numeric:tabular-nums}
@@ -295,6 +295,36 @@ box(bedX,.32,bedZ,1.55,.42,2.15,bedWood);box(bedX,.57,bedZ,1.48,.16,2.05,bedFabr
 box(bedX,.72,bedZ-.72,.98,.20,.48,cream);box(bedX,.77,bedZ-.88,1.5,.12,.16,bedWood);
 for(const side of [-1,1])box(bedX+side*.69,.44,bedZ, .09,.62,2.25,bedWood);
 interactables.push({x:bedX,z:bedZ,label:'Bed: sleep until morning and recover.'});
+// Domestic life layer: practical fixtures and personal objects, each with its own action.
+const roomLight=new THREE.PointLight(0xffd39a,.85,8);roomLight.position.set(x+w*.34,2.55,z-d*.30);scene.add(roomLight);
+box(x+w*.34,2.25,z+d/2-.32,.18,.22,.08,metal,false);
+interactables.push({x:x+w*.34,z:z+d/2-.65,label:'Light switch',houseAction:'light',houseId:i,target:roomLight});
+const radio=box(x-w*.34,.94,z-d*.30,.48,.28,.24,mat(0x292e2b));box(x-w*.34,.94,z-d*.30+.13,.32,.12,.025,mat(0x9b7650),false);
+interactables.push({x:x-w*.34,z:z-d*.30,label:'Radio',houseAction:'radio',houseId:i,target:radio});
+const fan=box(x,2.72,z,.95,.055,.95,metal,false);for(let blade=0;blade<4;blade++){const a=blade*Math.PI/2;box(x+Math.cos(a)*.38,2.72,z+Math.sin(a)*.38,.72,.045,.12,metal,false).rotation.y=-a;}
+interactables.push({x,z:z+.25,label:'Ceiling fan',houseAction:'fan',houseId:i,target:fan});
+const photoFrame=box(x-w*.34,1.72,z+d/2-.22,.52,.62,.07,warmWood);box(x-w*.34,1.72,z+d/2-.175,.40,.49,.025,[mat(0x6d8276),mat(0x9a785e),mat(0x596b83)][i%3],false);
+interactables.push({x:x-w*.34,z:z+d/2-.9,label:'Family photograph',houseAction:'photo',houseId:i,story:['A faded family photograph. The handwritten date on the back reads “December, 2008”.','A graduation portrait. A note says the family is proud of the person who moved abroad.','A birthday picture. Someone has written “we always make room for one more”.','An old seaside photograph, kept carefully beside the family calendar.'][i%4]});
+const wardrobe=box(x+w*.34,.98,z-d*.05,.86,1.9,.42,warmWood);box(x+w*.34,.98,z-d*.05+.23,.045,1.65,.025,metal,false);
+interactables.push({x:x+w*.34,z:z-d*.05,label:'Wardrobe',houseAction:'wardrobe',houseId:i});
+const windowPanel=box(x+w*.30,1.95,z-d/2+.22,1.05,1.0,.08,glass,false);
+interactables.push({x:x+w*.30,z:z-d/2+.75,label:'Louvre window',houseAction:'window',houseId:i,target:windowPanel});
+if(i%3===0){
+ const drawer=box(x-w*.34,.72,z+.12,.72,.46,.48,warmWood);box(x-w*.34,.78,z+.37,.48,.08,.035,metal,false);
+ interactables.push({x:x-w*.34,z:z+.55,label:'Side-table drawer',houseAction:'drawer',houseId:i});
+ const mirror=box(x+w*.34,1.72,z+d/2-.20,.58,.82,.07,glass,false);
+ interactables.push({x:x+w*.34,z:z+d/2-.8,label:'Wall mirror',houseAction:'mirror',houseId:i});
+}else if(i%3===1){
+ const stove=box(x-2.25,.55,z+1.2,1.15,.85,.85,metal);cyl(x-2.25,1.02,z+1.2,.31,.31,.12,dark,16);
+ interactables.push({x:x-2.25,z:z+1.2,label:'Cooking stove and pot',houseAction:'stove',houseId:i,target:stove});
+ const basin=box(x+2.35,.72,z+1.45,.85,.18,.62,glass,false);
+ interactables.push({x:x+2.35,z:z+1.45,label:'Kitchen tap and basin',houseAction:'water',houseId:i,target:basin});
+}else{
+ const toolBox=box(x+2.55,.55,z-.95,.75,.55,.62,mat(0x4b514e));
+ interactables.push({x:x+2.55,z:z-.95,label:'Tool storage box',houseAction:'drawer',houseId:i,target:toolBox});
+ const notebook=box(x-.45,1.16,z-1.65,.32,.035,.24,cream,false);
+ interactables.push({x:x-.45,z:z-1.65,label:'Mechanic notebook',houseAction:'book',houseId:i,story:'A grease-stained work notebook: tyre sizes, customer names, unpaid balances and tomorrow’s repair list.'});
+}
 addCollider(bedX,bedZ,1.0,1.25,'furniture');
 // Visible concrete-and-timber stair run; the landing is furnished as an upstairs room.
 const stairX=x+w*.31,stairStart=z-d*.28;
@@ -1207,6 +1237,24 @@ function recolorHero(index){
 
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,landingImpact=0,nightMode=false;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
+const houseObjectMemory=new Map();
+function handleHouseObject(item){
+ const key=item.houseId+':'+item.houseAction,used=houseObjectMemory.get(key)||0;houseObjectMemory.set(key,used+1);
+ switch(item.houseAction){
+  case 'light': item.target.intensity=item.target.intensity>.2?.08:1.25;say(item.target.intensity>.2?'Room light switched on.':'Room light switched off.');break;
+  case 'radio': item.target.rotation.y+=.12;say(used%2===0?'The radio crackles into a lively highlife broadcast.':'You turn the radio off; the room falls quiet.');break;
+  case 'fan': item.target.rotation.y+=Math.PI/2;say('You adjust the ceiling fan. A soft mechanical hum fills the room.');break;
+  case 'photo': say(item.story);break;
+  case 'wardrobe': say(used%2===0?'You open the wardrobe: folded clothes, hangers and a carefully kept outfit.':'You close the wardrobe. Its owner keeps their belongings neatly arranged.');break;
+  case 'window': item.target.rotation.y+=Math.PI/12;say('You open the louvre window. Fresh air and the sounds of the neighbourhood drift inside.');break;
+  case 'stove': say(used%2===0?'The cooking pot is warm. Someone has recently prepared a meal.':'You check the cooker and turn the burner off.');break;
+  case 'water': say('You turn the tap. Water runs briefly into the basin.');break;
+  case 'drawer': say(used%2===0?'Inside: spare keys, old receipts and a small handwritten shopping list.':'You slide the drawer shut.');break;
+  case 'book': say(item.story);break;
+  case 'mirror': say('Your reflection catches the warm room light. You straighten your clothes.');break;
+  default:say(item.label);
+ }
+}
 document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
 document.getElementById('enter').disabled=true;document.getElementById('enter').textContent='LOADING CHARACTER…';
 document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};
@@ -1229,7 +1277,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&conversationPanel.
  if(!inCoastalShrine)say('The altar is beyond the sealed coastal arch.');
  else if(neighbourhoodSocial.coastalShrineBlessing){if(neighbourhoodSocial.spiritEssence>=3&&conqueredCompanions.length){const ally=[...conqueredCompanions].sort((a,b)=>companionBond(a).xp-companionBond(b).xp)[0];neighbourhoodSocial.spiritEssence-=3;const bond=awardCompanionBond(ally);say('SHRINE BOND RITUAL · 3 spirit essence offered · '+ally.creature.kind+' bond XP '+bond.xp+' · Rank '+bond.level+'.');saveSocial();}else say(conqueredCompanions.length?'The ward is already bound. Bring 3 spirit essence to deepen an ally bond.':'The ward is already bound. Conquer a spirit first, then bring 3 essence to the altar.');}
  else{neighbourhoodSocial.coastalShrineBlessing=true;playerCombat.maxHealth+=15;playerCombat.health=playerCombat.maxHealth;playerCombat.damageReduction=.2;playerCombat.xp+=50;rememberNpc(7,'received_coastal_spirit_ward',2,2);saveSocial();say('COASTAL WARD AWAKENED · +15 maximum health · +50 XP. The fisher will remember this.');savePlayerProgress();}
-}else if(coastalCacheQuest.status==='active'&&Math.hypot(player.position.x-62,player.position.z-27)<3.25)finishCoastalCacheQuest();else if(courierQuest.status==='carrying'&&atTrotroStop)finishCourierQuest();else if(npcIndex>=0)talkToPedestrian(npcIndex);else if(item&&item.label.includes('Shop counter')){const waterPrice=Math.max(3,5-Math.floor(Math.max(0,neighbourhoodSocial.reputation)/3));if(playerCombat.cash>=waterPrice){playerCombat.cash-=waterPrice;playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+10);playerCombat.stamina=Math.min(100,playerCombat.stamina+30);rememberNpc(6,'bought_water');say('The shopkeeper recognises you · cold water -₵'+waterPrice+' · +10 health · +30 stamina. Cash: ₵'+playerCombat.cash);savePlayerProgress();}else say('The shopkeeper shakes their head — you need ₵'+waterPrice+' for a bottle of water. Build trust around the neighbourhood for better prices.');}else if(item&&item.label.startsWith('Bed:')){playerCombat.stamina=100;playerCombat.health=playerCombat.maxHealth;nightMode=false;clock.elapsedTime+=8*60;neighbourhoodSocial.events++;saveSocial();say('You sleep safely until morning · health and stamina restored.');savePlayerProgress();}else if(item&&item.label.startsWith('Staircase:')){say('You climb the stair run to the furnished upper landing. The upstairs landing is ready for the next vertical-interior pass.');}else if(item&&item.label.includes('Sit down')){playerCombat.stamina=Math.min(100,playerCombat.stamina+35);playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+8);say('You take a breather · +35 stamina · +8 health.');savePlayerProgress();}else if(item&&item.label.includes('Workshop bench'))say('The mechanic shows you a set of spanners, a worn tyre gauge and a half-finished repair.');else if(item)say(item.label);else if(atTrotroStop)say(courierQuest.status==='complete'?'Trotro stop · You have earned a reputation as a reliable courier.':'Trotro stop · Routes run through the market, coast and residential blocks.');else if(busDist<8)say('Trotro stop · Move closer to the gold marker to interact.');else say('No door or usable object nearby.');}
+}else if(coastalCacheQuest.status==='active'&&Math.hypot(player.position.x-62,player.position.z-27)<3.25)finishCoastalCacheQuest();else if(courierQuest.status==='carrying'&&atTrotroStop)finishCourierQuest();else if(npcIndex>=0)talkToPedestrian(npcIndex);else if(item&&item.label.includes('Shop counter')){const waterPrice=Math.max(3,5-Math.floor(Math.max(0,neighbourhoodSocial.reputation)/3));if(playerCombat.cash>=waterPrice){playerCombat.cash-=waterPrice;playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+10);playerCombat.stamina=Math.min(100,playerCombat.stamina+30);rememberNpc(6,'bought_water');say('The shopkeeper recognises you · cold water -₵'+waterPrice+' · +10 health · +30 stamina. Cash: ₵'+playerCombat.cash);savePlayerProgress();}else say('The shopkeeper shakes their head — you need ₵'+waterPrice+' for a bottle of water. Build trust around the neighbourhood for better prices.');}else if(item&&item.label.startsWith('Bed:')){playerCombat.stamina=100;playerCombat.health=playerCombat.maxHealth;nightMode=false;clock.elapsedTime+=8*60;neighbourhoodSocial.events++;saveSocial();say('You sleep safely until morning · health and stamina restored.');savePlayerProgress();}else if(item&&item.label.startsWith('Staircase:')){say('You climb the stair run to the furnished upper landing. The upstairs landing is ready for the next vertical-interior pass.');}else if(item&&item.label.includes('Sit down')){playerCombat.stamina=Math.min(100,playerCombat.stamina+35);playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+8);say('You take a breather · +35 stamina · +8 health.');savePlayerProgress();}else if(item&&item.label.includes('Workshop bench'))say('The mechanic shows you a set of spanners, a worn tyre gauge and a half-finished repair.');else if(item&&item.houseAction)handleHouseObject(item);else if(item)say(item.label);else if(atTrotroStop)say(courierQuest.status==='complete'?'Trotro stop · You have earned a reputation as a reliable courier.':'Trotro stop · Routes run through the market, coast and residential blocks.');else if(busDist<8)say('Trotro stop · Move closer to the gold marker to interact.');else say('No door or usable object nearby.');}
  }});
 
 document.addEventListener('keydown',e=>{
