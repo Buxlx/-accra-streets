@@ -37,6 +37,11 @@ jobs:
           blender --background --python-exit-code 1 --python Tools/blender/generate_vendor_character.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_architecture_pack.py
 
+      - name: Compress residential GLB for browser delivery
+        run: |
+          npx --yes @gltf-transform/cli meshopt Exports/Accra_Residential_Architecture.glb Exports/Accra_Residential_Architecture.meshopt.glb --level medium
+          mv Exports/Accra_Residential_Architecture.meshopt.glb Exports/Accra_Residential_Architecture.glb
+
       - name: Publish vendor model for browser preview
         run: |
           mkdir -p Preview/assets Content/Architecture
