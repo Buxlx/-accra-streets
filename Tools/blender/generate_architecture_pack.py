@@ -59,12 +59,12 @@ STONE=material("PBR_Courtyard_Stone",(.44,.43,.37),.92)
 GREEN=material("PBR_Tropical_Foliage",(.045,.18,.075),.88)
 WATER=material("PBR_Still_Courtyard_Water",(.025,.12,.15),.12,.22,bump=.01)
 RUST=material("PBR_Aged_Copper",(.26,.12,.065),.54,.42)
+AMBER=material("PBR_Warm_Light",(1.0,.45,.12),.32,.08)
 
 def bevel(o, amount=.025):
     if amount:
         mod=o.modifiers.new("Small construction edge bevel","BEVEL"); mod.width=amount; mod.segments=2
-        o.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL")
-    return o
+        return o
 
 def cube(name, loc, dims, mat, edge=.025, rot=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o=bpy.context.object; o.name=name
