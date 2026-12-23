@@ -1,0 +1,72 @@
+# Accra Streets — Free Character & Locomotion Pipeline Research
+
+Research date: 2026-12-23
+Target: Unreal Engine 5.8 + Three.js browser preview; PC and Android-class mobile hardware.
+Budget constraint: free tools and assets first; verify the licence of every downloaded asset.
+
+## Recommended production stack
+
+| Need | Preferred source/tool | Why | Important limitation |
+|---|---|---|---|
+| Hero / named story characters | Epic MetaHuman | High-end skin, face, hair and body rig; integrated UE workflow | Best native UE path; browser needs a separately optimised export/LOD workflow. Verify current export compatibility and licence before pipeline automation. |
+| Procedural NPC base meshes | MakeHuman + MPFB for Blender | Free/open-source authoring; core graphical assets are CC0, including closed-source game use | Base appearance needs art direction, clothing, hair, texturing and optimisation to avoid generic mannequin results. |
+| Auto-rigging | Reallusion AccuRIG | Free humanoid auto-rigging for suitable A/T-pose meshes | Validate skeleton mapping, finger bones, skin weights and export on each source mesh. |
+| First-pass motion library | Adobe Mixamo | Free humanoid auto-rig and royalty-free animation use in commercial games per Adobe FAQ | Humanoid only; retargeting and animation cleanup still needed. Save downloaded assets locally. |
+| Extra locomotion coverage | Blender Moveset Free extension | 55 procedural humanoid actions including walk/run/sprint, backward, sidestep, jumps, landings and dodge; exports baked actions | Check add-on and per-output terms/version; quality is a starting point, not a substitute for authored motion polish. |
+| Community scans / special NPCs | Sketchfab downloadable models | Large library; useful for distinctive scanned people, creatures and props | Check each asset's exact licence. Prefer CC0; CC BY needs attribution; avoid NC/ND for editable commercial game assets. |
+| Supplementary static assets | Mint CC0 library | GLB with embedded PBR textures and CC0 rights | Many humans are static meshes around 20k triangles; they need rigging and are not automatically game-ready. Generated custom models require paid credits. |
+
+## Source links and licence references
+
+- MetaHuman licence: https://www.metahuman.com/license
+- Epic digital-human workflow: https://www.unrealengine.com/explainers/digital-humans/how-do-you-create-a-digital-human
+- MakeHuman asset licence: https://static.makehumancommunity.org/about/license.html
+- MPFB free/CC0 FAQ: https://static.makehumancommunity.org/mpfb/faq/is_it_really_free.html
+- AccuRIG: https://actorcore.reallusion.com/static-page/auto-rig/pre_page/accurig/accurig.html
+- AccuRIG free vs advanced comparison: https://www.reallusion.com/auto-rig/accurig/default.html
+- Adobe Mixamo FAQ/licence: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
+- Blender Moveset Free: https://extensions.blender.org/add-ons/moveset/
+- Sketchfab licence filter guide: https://www.sketchfab.com/blogs/community/refine-downloadable-model-searches-with-new-license-filters/
+- Sketchfab Download API licensing: https://sketchfab.com/developers/download-api/guidelines
+- Mint CC0 realistic humans: https://mint.gg/free-3d-realistic-human-models
+
+## Locomotion design requirements
+
+1. Drive animation selection/blending from actual velocity, acceleration, direction and grounded state, not only a binary walk/run switch.
+2. Separate acceleration, braking, reversal and air-control tuning. The character should build speed, carry momentum, plant on stops and turn without skating.
+3. Use distinct idle, start, walk, jog, sprint, backward, left/right strafe, pivot, jump take-off, rise, fall, soft/hard landing and dodge clips.
+4. Use animation cross-fades and stride-rate matching; avoid changing playback rate so far that foot cadence becomes visibly unnatural.
+5. Keep jump physics and animation coordinated: coyote time, jump buffering, variable jump height, gravity, apex pose, falling pose and landing recovery.
+6. Add foot placement/IK and pelvis compensation on uneven terrain in the native Unreal pipeline. In the browser, use a light-weight foot-grounding approximation only if it does not destabilise the current physics.
+7. Camera feedback should be restrained: spring follow, small acceleration/landing response, collision-aware boom and no excessive shake.
+8. Preserve a deterministic collision/movement authority. Root motion should be reserved for authored special actions unless it can be reconciled with collision and network prediction.
+
+## Unreal implementation direction
+
+- Use a locomotion Blend Space driven by speed and movement direction; use an Animation Blueprint state machine for grounded/airborne transitions.
+- Use Stride Warping / Pose Warping where supported by the selected UE 5.8 setup to reduce foot sliding across variable speeds.
+- Use root motion selectively for attacks, dodges and authored traversal; keep ordinary locomotion driven by Character Movement for predictable collision and future multiplayer.
+- Add foot IK, turn-in-place and start/stop animations after the core locomotion graph is stable.
+
+Epic documentation:
+- Locomotion and blending: https://dev.epicgames.com/documentation/unreal-engine/locomotion-based-blending-in-unreal-engine
+- Pose Warping / stride warping: https://dev.epicgames.com/documentation/unreal-engine/pose-warping-in-unreal-engine
+- Character Movement Component: https://dev.epicgames.com/documentation/en-us/unreal-engine/movement-components
+- Root Motion: https://dev.epicgames.com/documentation/en-us/unreal-engine/root-motion-in-unreal-engine
+
+## Browser/mobile performance rules
+
+- Keep one high-quality hero rig; use reduced skeletons and texture sizes for distant NPCs.
+- Use LODs, texture atlases/material consolidation, compressed GLB assets and animation clip reuse.
+- Avoid loading many unique 4K character textures or many independent high-bone-count rigs on mobile.
+- Validate on a real mid-range Android phone, not only desktop emulation.
+- Keep the Three.js preview's GLB pipeline separate from MetaHuman's native UE assets; do not assume every MetaHuman export can be used directly in the browser.
+
+## Current implementation note
+
+The browser preview now has a first HUD/locomotion refinement pass:
+- More legible interaction panel and clearer touch-control surfaces.
+- Movement state/speed and sprint-energy readout.
+- Higher walk/sprint target speeds, smoother ground acceleration/braking, slightly stronger jump arc and refined camera follow.
+
+This is a first tuning pass only. It is not proof that every animation clip, foot plant, jump landing or Android performance case has passed QA. Further work must use the browser smoke tests and device checks before claiming completion.
