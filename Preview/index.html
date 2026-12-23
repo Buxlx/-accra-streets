@@ -331,6 +331,50 @@ const interiorLight=new THREE.PointLight(0xffc987,1.35,13);interiorLight.positio
 box(doorX+.48,1.08,frontZ+.075,.045,.20,.035,metal);
 box(doorX,2.62,frontZ+.32,.48,.13,.28,dark);
 const doorLamp=new THREE.PointLight(0xffc078,1.1,7);doorLamp.position.set(doorX,2.75,frontZ+.72);scene.add(doorLamp);
+// Architectural silhouettes are driven by each house's profile, not only its paint colour.
+if(arch.name==='colonial-veranda'){
+ const porch=box(x,3.35,frontZ+.82,w*.82,.16,1.75,archRoof);porch.castShadow=true;
+ for(const side of [-1,1])box(x+side*w*.36,1.72,frontZ+1.45,.16,3.35,.16,archTrim);
+ for(let side of [-1,1]){const roof=box(x+side*w*.24,h+.48,z,w*.54,.18,d+.55,archRoof);roof.rotation.z=side*.24;}
+}else if(arch.name==='tropical-modernist'){
+ for(const level of [2.35,2.95,3.55,4.15])box(x,level,frontZ+.24,w*.92,.095,.72,archTrim,false);
+ for(const side of [-1,1])box(x+side*w*.39,2.8,frontZ+.2,.14,3.35,.42,archRoof,false);
+ box(x,h+.35,z,w+.9,.18,d+.8,archTrim);
+}else if(arch.name==='mediterranean-villa'){
+ for(const side of [-1,1]){const roof=box(x+side*w*.23,h+.42,z,w*.55,.2,d+.65,archRoof);roof.rotation.z=side*.28;}
+ const archRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.09,8,24,Math.PI),archTrim);archRing.position.set(doorX,2.28,frontZ+.18);scene.add(archRing);
+ for(const side of [-1,1])box(doorX+side*.78,1.52,frontZ+.18,.16,1.52,.18,archTrim);
+ for(let q=-3;q<=3;q++)box(x+q*.47,1.0,frontZ+.82,.055,.8,.055,metal,false);
+}else if(arch.name==='glass-contemporary'){
+ box(x+w*.16,2.75,frontZ+.19,w*.48,3.85,.055,glass,false);
+ for(let q=-2;q<=2;q++)box(x+w*.16+q*.48,2.75,frontZ+.24,.035,3.85,.045,metal,false);
+ box(x+w*.16,4.72,frontZ+.25,w*.5,.08,.12,archTrim,false);
+}else if(arch.name==='brutalist-concrete'){
+ for(const level of [2.15,4.25])box(x,level,frontZ+.62,w+1.0,.24,1.2,concrete);
+ for(const side of [-1,1])box(x+side*w*.42,2.8,frontZ+.3,.22,4.7,.68,archRoof);
+ box(x,5.0,z,w+1.15,.2,d+.65,concrete);
+}else if(arch.name==='urban-townhouse'){
+ box(x,3.2,frontZ+.65,w*.74,.16,1.25,archTrim);
+ box(x,3.75,frontZ+.9,w*.74,.08,.08,metal,false);
+ for(let q=-4;q<=4;q++)box(x+q*.34,3.45,frontZ+1.0,.045,.5,.045,metal,false);
+ for(const side of [-1,1])box(x+side*w*.43,2.7,frontZ+.1,.18,4.7,.22,archTrim);
+}else if(arch.name==='modern-courtyard'){
+ box(x+w*.42,1.25,z+d*.22,.18,2.5,d*.42,archTrim);
+ box(x+w*.18,.18,z+d*.28,w*.28,.22,d*.28,mat(0x657a58),false);
+ box(x,5.05,z,w+.55,.18,d+.5,archRoof);
+}else if(arch.name==='japanese-influenced'){
+ box(x,4.95,frontZ+.42,w+1.0,.14,1.25,archRoof);
+ for(let q=-7;q<=7;q++)box(x+q*.28,2.65,frontZ+.34,.065,3.9,.16,mat(0x654a34),false);
+ box(x,1.0,frontZ+.9,w*.8,.12,1.2,archTrim,false);
+}else if(arch.name==='industrial-loft'){
+ box(x,4.15,frontZ+.55,w*.92,.18,1.05,metal);
+ for(const side of [-1,1])box(x+side*w*.42,2.7,frontZ+.3,.13,4.7,.45,metal);
+ for(let q=-4;q<=4;q++)box(x+q*.38,2.65,frontZ+.28,.045,3.4,.06,metal,false);
+}else if(arch.name==='minimalist-villa'){
+ for(const side of [-1,1])box(x+side*w*.43,2.55,frontZ+.35,.18,5.0,.28,archTrim);
+ box(x,5.05,frontZ+.35,w+.45,.2,.3,archTrim);
+ box(x+w*.18,2.7,frontZ+.18,w*.48,3.8,.045,glass,false);
+}
 // Interior fit-out: alternating shop, family room and workshop layouts.
 const insideFloor=z+d/2-wallT-2.1;
 const warmWood=mat([0x76513a,0x493d32,0x8a5a3d,0x4b5554][i%4]),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c),mat(0x6e647f)][i%4],tile=mat([0xb8a78a,0x9b9a8e,0xc7b69a,0x777c79,0xaaa89f,0xbcae9a,0x9d927e,0xb7b2a5,0x77736b,0xd1cec3][i%10],.82);
