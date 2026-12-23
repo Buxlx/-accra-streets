@@ -828,7 +828,7 @@ async function applyResidentIdentityVariation(actor,residentId){
  actor.scale.x*=build;actor.scale.z*=2-build;
  return outfitMaterials;
 }
-function attachDetailedResident(p){
+async function attachDetailedResident(p){
  if(p.crowdLoading||p.crowdActorRoot)return;
  p.crowdLoading=true;
  const type=p.id%crowdAssetPaths.length;
@@ -836,7 +836,6 @@ function attachDetailedResident(p){
   const template=await getCrowdTemplate(type);
   if(!p.crowdActorRoot){
    const actor=cloneSkinned(template.scene);
-   const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
    actor.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
    actor.updateMatrixWorld(true);
    let actorSkinnedMeshes=0;actor.traverse(o=>{if(o.isSkinnedMesh)actorSkinnedMeshes++;});
@@ -845,6 +844,7 @@ function attachDetailedResident(p){
    const scale=1.72/Math.max(.1,size.y);
    const root=new THREE.Group();root.name='StreamedResident_'+String(p.id+1).padStart(2,'0');
    actor.scale.setScalar(scale);actor.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=false;scene.add(root);
    p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
    const clips=template.animations||[],idle=clips.find(c=>/idle|stand/i.test(c.name)),walk=clips.find(c=>/walk|locomotion/i.test(c.name));
