@@ -1,4 +1,6 @@
 #include "AccraStreetsPreviewWorld.h"
+#include "AccraStreetsGameState.h"
+#include "AccraWorldClockComponent.h"
 #include "AccraFolkloreCreature.h"
 #include "AccraSpiritEssence.h"
 #include "AccraStreetNpcCharacter.h"
@@ -50,6 +52,16 @@ void AAccraStreetsPreviewWorld::BeginPlay()
     BuildStreet();
     BuildLighting();
     BuildRain();
+
+    if (AAccraStreetsGameState* AccraState = Cast<AAccraStreetsGameState>(GetWorld()->GetGameState()))
+    {
+        WorldClock = AccraState->WorldClock;
+        if (WorldClock)
+        {
+            WorldClock->OnWorldWeatherChanged.AddDynamic(this, &AAccraStreetsPreviewWorld::HandleWeatherChanged);
+            ApplyWeather(WorldClock->GetWeatherId());
+        }
+    }
 }
 
 UStaticMeshComponent* AAccraStreetsPreviewWorld::AddBlock(const FVector& Location, const FVector& Scale, const FLinearColor& Color, bool bCollision)
@@ -199,7 +211,8 @@ void AAccraStreetsPreviewWorld::BuildStreet()
 {
     // Expanded ground footprint accommodates the imported residential architecture district.
     AddBlock(FVector(0.0f, 0.0f, -65.0f), FVector(11000.0f, 7000.0f, 55.0f), FLinearColor(0.20f, 0.19f, 0.17f));
-    AddBlock(FVector(0.0f, 0.0f, -5.0f), FVector(7200.0f, 950.0f, 7.0f), FLinearColor(0.055f, 0.06f, 0.058f));
+    RoadSurface = AddBlock(FVector(0.0f, 0.0f, -5.0f), FVector(7200.0f, 950.0f, 7.0f), FLinearColor(0.055f, 0.06f, 0.058f));
+    RoadMaterial = RoadSurface ? Cast<UMaterialInstanceDynamic>(RoadSurface->GetMaterial(0)) : nullptr;
     AddBlock(FVector(0.0f, -1120.0f, 8.0f), FVector(7200.0f, 150.0f, 18.0f), FLinearColor(0.43f, 0.40f, 0.34f));
     AddBlock(FVector(0.0f, 1120.0f, 8.0f), FVector(7200.0f, 150.0f, 18.0f), FLinearColor(0.43f, 0.40f, 0.34f));
 
@@ -307,12 +320,12 @@ void AAccraStreetsPreviewWorld::BuildRain()
     RainInstances->SetCastShadow(false);
     RainInstances->SetReceivesDecals(false);
     RainInstances->RegisterComponent();
-    UMaterialInstanceDynamic* RainMat = BaseMaterial ? UMaterialInstanceDynamic::Create(BaseMaterial, this) : nullptr;
-    if (RainMat)
+    RainMaterial = BaseMaterial ? UMaterialInstanceDynamic::Create(BaseMaterial, this) : nullptr;
+    if (RainMaterial)
     {
-        RainMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.30f, 0.48f, 0.58f));
-        RainMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.30f, 0.48f, 0.58f));
-        RainInstances->SetMaterial(0, RainMat);
+        RainMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.30f, 0.48f, 0.58f));
+        RainMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.30f, 0.48f, 0.58f));
+        RainInstances->SetMaterial(0, RainMaterial);
     }
     RainDropLocations.Reserve(220);
     for (int32 Index = 0; Index < 220; ++Index)
@@ -322,34 +335,130 @@ void AAccraStreetsPreviewWorld::BuildRain()
         RainInstances->AddInstance(FTransform(FRotator(8.0f, 0.0f, 0.0f), Location, FVector(0.018f, 0.018f, 0.42f)), true);
     }
     RainInstances->SetVisibility(false);
+
+    PuddleInstances = NewObject<UInstancedStaticMeshComponent>(this, TEXT("RoadPuddleInstances"));
+    PuddleInstances->SetupAttachment(SceneRoot);
+    PuddleInstances->SetStaticMesh(SphereMesh);
+    PuddleInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    PuddleInstances->SetCastShadow(false);
+    PuddleInstances->RegisterComponent();
+    UMaterialInstanceDynamic* PuddleMaterial = BaseMaterial ? UMaterialInstanceDynamic::Create(BaseMaterial, this) : nullptr;
+    if (PuddleMaterial)
+    {
+        PuddleMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.055f, 0.105f, 0.12f));
+        PuddleMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.055f, 0.105f, 0.12f));
+        PuddleInstances->SetMaterial(0, PuddleMaterial);
+    }
+    for (int32 Index = 0; Index < 12; ++Index)
+    {
+        const FVector Location(-5400.0f + Index * 980.0f, (Index % 2 == 0 ? -360.0f : 360.0f), 12.0f);
+        PuddleLocations.Add(Location);
+        PuddleInstances->AddInstance(FTransform(FRotator::ZeroRotator, Location, FVector(0.8f, 0.42f, 0.008f)), true);
+    }
+    PuddleInstances->SetVisibility(false);
+}
+
+void AAccraStreetsPreviewWorld::ApplyWeather(FName WeatherId)
+{
+    ActiveWeatherId = WeatherId.IsNone() ? FName(TEXT("Clear")) : WeatherId;
+    const bool bDust = ActiveWeatherId == TEXT("DustHaze");
+    const bool bMist = ActiveWeatherId == TEXT("CoastalMist");
+    const bool bStorm = ActiveWeatherId == TEXT("Thunderstorm");
+    bRaining = ActiveWeatherId == TEXT("Rain") || bStorm;
+    TargetWetness = bRaining ? 1.0f : 0.0f;
+
+    if (bDust)
+    {
+        WeatherWindDirection = FVector2D(-0.72f, -0.48f);
+        WeatherWindStrength = 175.0f;
+    }
+    else
+    {
+        // Moist maritime flow is the dominant coastal baseline; storm gusts are stronger.
+        WeatherWindDirection = FVector2D(0.78f, 0.28f);
+        WeatherWindStrength = bStorm ? 260.0f : bRaining ? 185.0f : 105.0f;
+    }
+
+    if (RainInstances) RainInstances->SetVisibility(bRaining);
+    if (WeatherFog)
+    {
+        UExponentialHeightFogComponent* Fog = WeatherFog->GetComponent();
+        Fog->SetFogDensity(bStorm ? 0.019f : bRaining ? 0.012f : bMist ? 0.013f : bDust ? 0.009f : 0.0058f);
+        Fog->SetFogInscatteringColor(bDust ? FLinearColor(0.58f, 0.46f, 0.32f) :
+            bMist ? FLinearColor(0.52f, 0.62f, 0.66f) :
+            bRaining ? FLinearColor(0.38f, 0.48f, 0.54f) : FLinearColor(0.55f, 0.48f, 0.40f));
+    }
+    if (SunLight)
+    {
+        SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f :
+            bStorm ? 3.2f : bRaining ? 5.2f : (bDust || bMist) ? 6.4f : 8.0f);
+        SunLight->GetLightComponent()->SetLightColor(bDust ? FLinearColor(1.0f, 0.72f, 0.48f) :
+            bMist || bRaining ? FLinearColor(0.76f, 0.84f, 0.88f) : FLinearColor(1.0f, 0.82f, 0.66f));
+    }
+    if (AmbientLight)
+    {
+        AmbientLight->GetLightComponent()->SetIntensity(bNight ? 0.24f : bStorm ? 0.55f : bMist ? 0.92f : 1.1f);
+        AmbientLight->GetLightComponent()->SetLightColor(bDust ? FLinearColor(0.76f, 0.62f, 0.45f) :
+            bMist || bRaining ? FLinearColor(0.58f, 0.69f, 0.75f) : FLinearColor(0.64f, 0.72f, 0.78f));
+    }
+}
+
+void AAccraStreetsPreviewWorld::HandleWeatherChanged(FName WeatherId)
+{
+    ApplyWeather(WeatherId);
 }
 
 void AAccraStreetsPreviewWorld::ToggleRain()
 {
-    bRaining = !bRaining;
-    if (RainInstances) RainInstances->SetVisibility(bRaining);
-    if (WeatherFog) WeatherFog->GetComponent()->SetFogDensity(bRaining ? 0.012f : 0.006f);
-    if (SunLight) SunLight->GetLightComponent()->SetIntensity(bNight ? 0.22f : bRaining ? 5.2f : 8.0f);
-    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan, bRaining ? TEXT("TROPICAL SHOWER · Rain moves with you") : TEXT("RAIN CLEARED"));
+    const FName NextWeather = bRaining ? FName(TEXT("Clear")) : FName(TEXT("Rain"));
+    if (WorldClock) WorldClock->SetWeather(NextWeather);
+    ApplyWeather(NextWeather);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan,
+        bRaining ? TEXT("TROPICAL SHOWER · Wind-driven rain") : TEXT("RAIN CLEARED"));
 }
 
 void AAccraStreetsPreviewWorld::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+
+    CurrentWetness = FMath::FInterpTo(CurrentWetness, TargetWetness, DeltaSeconds, bRaining ? 1.25f : 0.11f);
+    if (RoadMaterial)
+    {
+        const FLinearColor DryRoad(0.055f, 0.06f, 0.058f);
+        const FLinearColor WetRoad(0.026f, 0.043f, 0.05f);
+        const FLinearColor RoadColor = FMath::Lerp(DryRoad, WetRoad, CurrentWetness);
+        RoadMaterial->SetVectorParameterValue(TEXT("Color"), RoadColor);
+        RoadMaterial->SetVectorParameterValue(TEXT("BaseColor"), RoadColor);
+    }
+    if (PuddleInstances)
+    {
+        PuddleInstances->SetVisibility(CurrentWetness > 0.035f);
+        for (int32 Index = 0; Index < PuddleLocations.Num(); ++Index)
+        {
+            const float Ripple = 1.0f + (bRaining ? 0.06f * FMath::Sin(GetWorld()->GetTimeSeconds() * 3.0f + Index) : 0.0f);
+            const FVector Scale(0.8f * Ripple, 0.42f * Ripple, FMath::Max(0.001f, 0.012f * CurrentWetness));
+            PuddleInstances->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, PuddleLocations[Index], Scale), true, false, true);
+        }
+        PuddleInstances->MarkRenderStateDirty();
+    }
+
     if (!bRaining || !RainInstances) return;
     const ACharacter* Player = UGameplayStatics::GetPlayerCharacter(this, 0);
     const FVector Center = Player ? Player->GetActorLocation() : FVector::ZeroVector;
     for (int32 Index = 0; Index < RainDropLocations.Num(); ++Index)
     {
         FVector& Drop = RainDropLocations[Index];
+        Drop.X += WeatherWindDirection.X * WeatherWindStrength * DeltaSeconds;
+        Drop.Y += WeatherWindDirection.Y * WeatherWindStrength * DeltaSeconds;
         Drop.Z -= 2600.0f * DeltaSeconds;
-        if (Drop.Z < Center.Z - 80.0f)
+        if (Drop.Z < Center.Z - 80.0f || FMath::Abs(Drop.X) > 2100.0f || FMath::Abs(Drop.Y) > 2100.0f)
         {
             Drop.X = FMath::FRandRange(-1800.0f, 1800.0f);
             Drop.Y = FMath::FRandRange(-1800.0f, 1800.0f);
-            Drop.Z = Center.Z + FMath::FRandRange(900.0f, 1600.0f);
+            Drop.Z = FMath::FRandRange(900.0f, 1600.0f);
         }
-        RainInstances->UpdateInstanceTransform(Index, FTransform(FRotator(8.0f, 0.0f, 0.0f), Center + Drop, FVector(0.018f, 0.018f, 0.42f)), true, false, true);
+        const FRotator RainTilt(-WeatherWindDirection.X * 6.0f, 0.0f, WeatherWindDirection.Y * 6.0f);
+        RainInstances->UpdateInstanceTransform(Index, FTransform(RainTilt, Center + Drop, FVector(0.018f, 0.018f, 0.42f)), true, false, true);
     }
     RainInstances->MarkRenderStateDirty();
 }
