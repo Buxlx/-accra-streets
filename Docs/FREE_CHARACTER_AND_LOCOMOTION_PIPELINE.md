@@ -228,3 +228,15 @@ These are a first procedural atmosphere pass, not a final photoreal asset import
 - Compare AUTO/BALANCED/PERFORMANCE on desktop and a real mid-range Android device; monitor draw calls, triangles, texture memory, frame time and loading time.
 - Test the same environment assets in the browser and Unreal 5.8; do not assume identical material response across engines.
 - Keep the debug report and screenshots with the commit; no QA pass is complete until the live preview has actually loaded and these checks have been run.
+
+
+### First curated material and lighting candidates
+
+- [Asphalt 01 — Poly Haven](https://polyhaven.com/a/asphalt_01): worn, dirty coarse road aggregate; use 1K/2K diffuse, normal (GL) and roughness maps first. CC0.
+- [Concrete Wall 008 — Poly Haven](https://polyhaven.com/a/concrete_wall_008): chipped, stained bare plaster/cement; good candidate for compound walls and service alleys. CC0.
+- [Worn Asphalt — Poly Haven](https://polyhaven.com/a/worn_asphalt): coarse outdoor asphalt with leaf litter and fine road debris; useful for verge/parking patches, not necessarily the main carriageway. CC0.
+- [Urban Street 01 — Poly Haven](https://polyhaven.com/a/urban_street_01): use as a soft-overcast lighting/reference HDRI only. It depicts London, so do not copy its buildings, cars or street identity into Accra Streets. CC0.
+- [Ultimate Stylized Nature Pack — Quaternius](https://quaternius.com/packs/ultimatestylizednature.html): 60+ free CC0 nature assets with texture/normal maps; suitable for distant silhouettes and prototype variation, but visibly stylised.
+- [Stylized Nature MegaKit — Quaternius](https://quaternius.com/packs/stylizednaturemegakit.html): 116 listed models, but only a portion is completely free; never assume the whole MegaKit download is free.
+
+These are researched candidates, not files already committed to the game. A later import must include the selected resolution, map set, source licence and measured file size in the asset manifest.
