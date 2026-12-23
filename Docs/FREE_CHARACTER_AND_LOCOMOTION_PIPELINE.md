@@ -305,3 +305,40 @@ The target design is not a global chat transcript shared by every resident. Ever
 4. Test memory isolation: resident A must not recall resident B's private conversation; witness radius and line-of-sight must gate observations; save/load must restore the right memories.
 5. Add an action validator before enabling generated actions. No model-proposed inventory, quest, combat or movement action should execute until the deterministic game layer validates it.
 6. For Unreal 5.8, prototype GladeCore versus a project-owned local runtime; test packaged Windows and target hardware, model RAM/VRAM, response latency, STT language support and licence requirements before choosing.
+
+
+## Animation realism research and implementation — 2026-12-23
+
+### Research conclusions
+
+- Three.js AnimationMixer supports concurrent actions, effective weights, time scaling and cross-fades. Its animation system is appropriate for a browser locomotion state machine, provided the game drives weights from measured movement rather than arbitrary button states.
+  - https://threejs.org/manual/en/animation-system.html
+  - https://threejs.org/docs/pages/AnimationMixer.html
+- Unreal Engine 5.8 IK Retargeter transfers animation across different skeletons and proportions. Pelvis Motion, pose alignment and IK goals are important for preserving stride and foot/hand contacts.
+  - https://dev.epicgames.com/documentation/unreal-engine/retargeting-operation-stack-in-unreal-engine-5-8
+  - https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-ik-rig
+- A larger clip library alone does not guarantee natural animation. The runtime must blend idle/walk/run by actual speed, scale cycle rate to travel speed, and layer restrained body response for turning, acceleration, braking and airborne motion.
+
+### Implications for Accra Streets
+
+1. Player locomotion should be driven by measured velocity and grounded state. Idle/walk/run transitions need smooth weights; backward movement and jump/fall/land actions remain distinct.
+2. The animation layer must tolerate different GLB skeleton naming conventions. Bone-name normalization is necessary for procedural secondary motion to work on Mixamo-prefixed rigs as well as unprefixed rigs.
+3. NPCs must not all walk in place. Their idle/walk/run blend must follow each resident's actual velocity, with near residents receiving detailed skinned animation and distant residents retaining the inexpensive instanced representation.
+4. Keep the detailed animation budget limited to the existing nearby crowd cap. Do not create one high-cost full-body simulation for every resident.
+5. The same animation source assets can be evaluated for Unreal 5.8, but browser retargeting and Unreal IK Retargeter assets are separate pipelines; do not claim that a browser GLB is already configured as a UE retargeted animation set.
+
+### Implemented in Preview/index.html
+
+- Nearby streamed NPCs now prepare idle, walk and run actions together and blend their effective weights using each resident's live velocity. Stationary residents settle into idle; walkers and runners transition without the previous one-clip-for-everyone behaviour.
+- NPC walk/run playback rate is adjusted against movement speed.
+- Player gait phase now scales continuously with horizontal speed rather than using only a binary sprint flag.
+- Player procedural pose lookup now normalizes Mixamo-style bone prefixes, so the existing shoulder, spine, hips and head response can work with more common GLB naming variants.
+- Player upper-body response now includes smoothed turn lean and braking anticipation, layered over the authored animation pose.
+- No new paid asset generation or paid animation downloads were used.
+
+### Verification still required
+
+- Confirm the actual four player GLBs contain the expected idle/walk/run/jump clips and that the free motion retargeter maps enough bones on each preset. A matching bone count is not proof of correct joint orientation.
+- Run the browser smoke suite for idle → walk → sprint → stop, backward movement, jump → fall → land, and NPC idle/walk/run transitions.
+- Inspect feet for sliding, foot penetration, floating, knee popping and root-motion double translation on desktop and Android.
+- Validate representative rigs in Unreal Engine 5.8 with IK Rig/IK Retargeter, pelvis motion and foot IK. No UE project asset has been created or verified by this browser-only pass.
