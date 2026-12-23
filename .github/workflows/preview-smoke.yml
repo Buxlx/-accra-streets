@@ -243,7 +243,7 @@ jobs:
           await page.waitForTimeout(900);
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',false));
           const drivenVehicle = await page.evaluate(() => window.__ACCRA_DEBUG__.vehicleState());
-          if(!drivenVehicle.active||Math.hypot(drivenVehicle.x-enteredVehicle.x,drivenVehicle.z-enteredVehicle.z)<.5) throw new Error('Player vehicle throttle did not move the vehicle: '+JSON.stringify({enteredVehicle,drivenVehicle}));
+          if(!drivenVehicle.active||Math.hypot(drivenVehicle.x-enteredVehicle.x,drivenVehicle.z-enteredVehicle.z)<.5) throw new Error('Player vehicle throttle did not move the vehicle: '+JSON.stringify({enteredVehicle,drivenVehicle,input:await page.evaluate(()=>window.__ACCRA_DEBUG__.vehicleInputState())}));
           await page.keyboard.press('e');
           const exitedVehicle = await page.evaluate(() => window.__ACCRA_DEBUG__.vehicleState());
           if(exitedVehicle.active) throw new Error('E did not exit the player vehicle');
