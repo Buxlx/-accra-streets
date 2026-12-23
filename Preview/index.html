@@ -1384,6 +1384,8 @@ const climateMonth=new Date().getUTCMonth()+1;
 const harmattanSeason=climateMonth===12||climateMonth<=2;
 const majorRainSeason=climateMonth>=3&&climateMonth<=7;
 const minorRainSeason=climateMonth>=9&&climateMonth<=11;
+weatherMode=harmattanSeason?'harmattan':majorRainSeason?'major-rain-season':minorRainSeason?'minor-rain-season':'coastal-dry-lull';
+scene.fog.density=harmattanSeason?.0082:.0058;
 const hazeMaterial=new THREE.PointsMaterial({color:0xd5c7a7,size:.055,transparent:true,opacity:.12,depthWrite:false,sizeAttenuation:true});
 const humidityHaze=new THREE.Points(hazeGeo,hazeMaterial);humidityHaze.frustumCulled=false;scene.add(humidityHaze);
 // Soft, low-cost cloud banks give the coastal sky depth without a full volumetric pass.
