@@ -36,9 +36,10 @@ unreal.log("[Accra Streets] Native map saved: " + MAP_PATH)
 # Import player presets after the map is safely saved. The C++ character has
 # a procedural fallback body, so an FBX import problem is a warning, not a
 # reason to leave the user with no playable level.
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CHARACTER_DIR = "/Game/Accra/Characters"
 unreal.EditorAssetLibrary.make_directory(CHARACTER_DIR)
-source_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "Content", "Characters"))
+source_dir = os.path.join(ROOT, "Content", "Characters")
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 shared_skeleton = None
 existing_streetwear = unreal.load_asset(CHARACTER_DIR + "/Accra_Player_Streetwear_High")
