@@ -26,7 +26,7 @@ struct FAccraWeatherProfile
 };
 
 USTRUCT(BlueprintType)
-struct FAccraClimateState
+struct ACCRASTREETS_API FAccraClimateState
 {
     GENERATED_BODY()
 
