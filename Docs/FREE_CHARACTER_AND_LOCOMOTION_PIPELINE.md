@@ -151,3 +151,17 @@ The authored locomotion state now blends Idle, Walk and Run by speed instead of 
 - Native UE: MetaHuman for the hero; MPFB2/MakeHuman and curated licensed assets for the NPC roster; Rokoko/Quaternius/KinemIQ motion retargeted with UE IK Retargeter.
 - Browser: optimized GLB exports with baked PBR textures, reduced bone counts, mesh LODs and shared skeletons; use the free motion sources above and keep the crowd budget low.
 - Keep Ara3D only as a fallback while the new character pipeline is built and validated. Do not call it the quality target.
+
+
+### Research references and required credits
+
+- MetaHuman license: https://www.metahuman.com/license
+- MPFB2 project and feature overview: https://static.makehumancommunity.org/mpfb/about.html
+- KinemIQ 35-clip CC0 repository and license: https://github.com/Kinemiq/free-game-animations
+- KinemIQ full 460-clip library and per-source license breakdown: https://kinemiq.itch.io/free-game-animations
+- Quaternius Universal Animation Library: https://quaternius.com/packs/universalanimationlibrary.html
+- Rokoko 263 free mocap pack: https://www.rokoko.com/resources/download-263-rokoko-motion-capture-assets
+- Rokoko 16 free walk/run cycles: https://www.rokoko.com/resources/rokoko-mocap-16-free-walk-and-run-cycle-animations
+- Vinish.Dev character animation source: https://vinish.dev/free-3d-models/character-animations
+
+The currently integrated browser motion source requires this credit in the game's credits/about screen: **"Mannequin Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.** The mannequin is used as a motion source only; it is not presented as the final player character.
