@@ -169,6 +169,7 @@ def mediterranean_villa(cx,cy):
         window(p,cx+dx,cy-3.25,2.55,1.35,1.5)
     door(p,cx,cy-3.28,mat=TIMBER)
     cube(p+"_Loggia_Beam",(cx,cy-4.0,3.22),(6.4,.28,.22),WHITE,.025)
+    curve(p+"_Loggia_Entry_Arch",[(cx-2.7,cy-4.08,1.1),(cx-2.7,cy-4.08,2.45),(cx-1.9,cy-4.08,3.12),(cx,cy-4.08,3.38),(cx+1.9,cy-4.08,3.12),(cx+2.7,cy-4.08,2.45),(cx+2.7,cy-4.08,1.1)],.095,WHITE)
     cube(p+"_Courtyard_Wall",(cx+5.0,cy-2.0,1.05),(.22,4.6,2.1),CREAM,.025)
     planter(cx+3.8,cy-3.8)
     collider(p,cx,cy,w,d,h)
