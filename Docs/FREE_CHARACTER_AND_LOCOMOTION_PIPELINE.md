@@ -342,3 +342,12 @@ The target design is not a global chat transcript shared by every resident. Ever
 - Run the browser smoke suite for idle → walk → sprint → stop, backward movement, jump → fall → land, and NPC idle/walk/run transitions.
 - Inspect feet for sliding, foot penetration, floating, knee popping and root-motion double translation on desktop and Android.
 - Validate representative rigs in Unreal Engine 5.8 with IK Rig/IK Retargeter, pelvis motion and foot IK. No UE project asset has been created or verified by this browser-only pass.
+
+
+### Additional free motion-capture asset research
+
+- **KinemIQ / Universal Animation Library export:** the 35-clip CC0 pack includes a 66-bone, 30 FPS humanoid rig and GLB + FBX archives. It is the preferred next browser/native shared baseline because it covers locomotion, jump phases, dodge/roll and basic combat on one skeleton. Sources: https://github.com/Kinemiq/free-game-animations and https://huggingface.co/datasets/Kinemiq/free-game-animations
+- **Rokoko free mocap:** 16 walk/run cycles, 10 everyday idles, 13 fight clips and other free packs are available as 30 FPS FBX with Mixamo skeleton variants. These are strong quality candidates for more varied walk styles and combat, but every downloaded file must retain its source/credit and commercial-use terms. Sources: https://www.rokoko.com/resources/rokoko-mocap-16-free-walk-and-run-cycle-animations and https://www.rokoko.com/resources/rokoko-mocap-10-free-everyday-idle-animations
+- **Adobe Mixamo:** Adobe's FAQ states the service and its character/animation use are free for personal, commercial and non-profit projects; its library is humanoid-only. Source: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
+
+The KinemIQ archive was identified and its CC0 licence and advertised file contents were checked, but the archive bytes could not be retrieved into the repository in this execution environment. Therefore it has **not** been imported into the game and no runtime dependency or placeholder asset path was added. The controller changes above use existing bundled clips and the current free motion fallback. The KinemIQ GLB archive (2.22 MB) is a concrete candidate for the next actual asset import; after retrieval, inspect its archive manifest and per-clip names before mapping it to player actions. For Unreal 5.8, prefer its FBX archive and build IK Rig/IK Retargeter assets against the chosen hero skeleton.
