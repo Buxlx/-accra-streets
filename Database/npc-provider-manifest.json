@@ -45,7 +45,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_02",
@@ -80,7 +84,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_03",
@@ -115,7 +123,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_04",
@@ -150,7 +162,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_05",
@@ -185,7 +201,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_06",
@@ -220,7 +240,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_07",
@@ -255,7 +279,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_08",
@@ -290,7 +318,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_09",
@@ -325,7 +357,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     },
     {
       "key": "accra_resident_10",
@@ -360,7 +396,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_11",
@@ -395,7 +435,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_12",
@@ -430,7 +474,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_13",
@@ -465,7 +513,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_14",
@@ -500,7 +552,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_15",
@@ -535,7 +591,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_16",
@@ -570,7 +630,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_17",
@@ -605,7 +669,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_18",
@@ -640,7 +708,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     },
     {
       "key": "accra_resident_19",
@@ -675,7 +747,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_20",
@@ -710,7 +786,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_21",
@@ -745,7 +825,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_22",
@@ -780,7 +864,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_23",
@@ -815,7 +903,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_24",
@@ -850,7 +942,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_25",
@@ -885,7 +981,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_26",
@@ -920,7 +1020,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_27",
@@ -955,7 +1059,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     },
     {
       "key": "accra_resident_28",
@@ -990,7 +1098,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_29",
@@ -1025,7 +1137,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_30",
@@ -1060,7 +1176,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_31",
@@ -1095,7 +1215,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_32",
@@ -1130,7 +1254,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_33",
@@ -1165,7 +1293,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_34",
@@ -1200,7 +1332,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_35",
@@ -1235,7 +1371,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_36",
@@ -1270,7 +1410,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     },
     {
       "key": "accra_resident_37",
@@ -1305,7 +1449,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_38",
@@ -1340,7 +1488,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_39",
@@ -1375,7 +1527,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_40",
@@ -1410,7 +1566,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_41",
@@ -1445,7 +1605,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_42",
@@ -1480,7 +1644,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_43",
@@ -1515,7 +1683,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_44",
@@ -1550,7 +1722,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_45",
@@ -1585,7 +1761,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     },
     {
       "key": "accra_resident_46",
@@ -1620,7 +1800,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The market is busy today. Keep your eyes open around the stalls.",
+        "Fresh produce came in this morning."
+      ]
     },
     {
       "key": "accra_resident_47",
@@ -1655,7 +1839,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "This engine has been knocking since dawn.",
+        "One day I will open my own workshop."
+      ]
     },
     {
       "key": "accra_resident_48",
@@ -1690,7 +1878,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am trying to get across town before the lecture starts.",
+        "The heat makes this walk feel twice as long."
+      ]
     },
     {
       "key": "accra_resident_49",
@@ -1725,7 +1917,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The trotro is taking its time today.",
+        "You can usually find a ride from the stop down the road."
+      ]
     },
     {
       "key": "accra_resident_50",
@@ -1760,7 +1956,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The charcoal is nearly finished. I need to restock before evening.",
+        "A good day starts with a hot meal."
+      ]
     },
     {
       "key": "accra_resident_51",
@@ -1795,7 +1995,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I have one last parcel to get across the neighbourhood.",
+        "These roads are easier when you know the shortcuts."
+      ]
     },
     {
       "key": "accra_resident_52",
@@ -1830,7 +2034,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The shop is open, even when the shutters are half down.",
+        "Ask before picking up anything on the counter."
+      ]
     },
     {
       "key": "accra_resident_53",
@@ -1865,7 +2073,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "The sea breeze is good today.",
+        "The coast is never quiet for long."
+      ]
     },
     {
       "key": "accra_resident_54",
@@ -1900,7 +2112,11 @@
         "maxEpisodes": 40,
         "consolidation": "compress repetitive low-importance events; preserve salient experiences"
       },
-      "worldActions": []
+      "worldActions": [],
+      "openingLines": [
+        "I am finishing an order before the afternoon rush.",
+        "The stitching takes patience."
+      ]
     }
   ]
 }
