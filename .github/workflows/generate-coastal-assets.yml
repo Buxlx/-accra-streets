@@ -35,6 +35,7 @@ jobs:
           blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_vendor_character.py
+          blender --background --python-exit-code 1 --python Tools/blender/generate_sasabonsam.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_architecture_pack.py
 
       - name: Set up Node for glTF compression
@@ -45,17 +46,22 @@ jobs:
       - name: Compress residential GLB for browser delivery
         run: |
           npx --yes @gltf-transform/cli meshopt Exports/Accra_Residential_Architecture.glb Exports/Accra_Residential_Architecture.meshopt.glb --level medium
+          npx --yes @gltf-transform/cli meshopt Exports/Accra_Sasabonsam.glb Exports/Accra_Sasabonsam.meshopt.glb --level medium
           mv Exports/Accra_Residential_Architecture.meshopt.glb Exports/Accra_Residential_Architecture.glb
+          mv Exports/Accra_Sasabonsam.meshopt.glb Exports/Accra_Sasabonsam.glb
 
       - name: Publish vendor model for browser preview
         run: |
-          mkdir -p Preview/assets Content/Architecture
+          mkdir -p Preview/assets Content/Architecture Content/Creatures
           cp Exports/Accra_Vendor_Amani.glb Preview/assets/Accra_Vendor_Amani.glb
+          cp Exports/Accra_Sasabonsam.glb Preview/assets/Accra_Sasabonsam.glb
+          cp Exports/Accra_Sasabonsam.fbx Content/Creatures/Accra_Sasabonsam.fbx
+          cp Exports/Accra_Sasabonsam_Preview.png Content/Creatures/Accra_Sasabonsam_Preview.png
           cp Exports/Accra_Residential_Architecture.glb Preview/assets/Accra_Residential_Architecture.glb
           cp Exports/Accra_Residential_Architecture.fbx Content/Architecture/Accra_Residential_Architecture.fbx
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Preview/assets/Accra_Vendor_Amani.glb Preview/assets/Accra_Residential_Architecture.glb Content/Architecture/Accra_Residential_Architecture.fbx
+          git add Preview/assets/Accra_Vendor_Amani.glb Preview/assets/Accra_Sasabonsam.glb Content/Creatures/Accra_Sasabonsam.fbx Content/Creatures/Accra_Sasabonsam_Preview.png Preview/assets/Accra_Residential_Architecture.glb Content/Architecture/Accra_Residential_Architecture.fbx
           if ! git diff --cached --quiet; then
             git commit -m "Publish generated vendor character to browser preview"
             git switch -C generated-character HEAD
@@ -78,7 +84,7 @@ jobs:
           python3 - <<'PY'
           import os, struct, json
           root = "Exports"
-          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png", "Accra_Gameplay_Street_Preview.png", "Accra_Residential_Architecture.glb", "Accra_Residential_Architecture.fbx", "Accra_Residential_Architecture_Preview.png"]
+          files = ["Accra_Coastal_Block.glb", "Accra_Coastal_Block.fbx", "Accra_Coastal_Block_Preview.png", "Accra_Trotro_Hero.glb", "Accra_Trotro_Hero.fbx", "Accra_Trotro_Preview.png", "Accra_Street_Dressing.glb", "Accra_Street_Dressing.fbx", "Accra_Street_Dressing_Preview.png", "Accra_Gameplay_Street_Preview.png", "Accra_Residential_Architecture.glb", "Accra_Residential_Architecture.fbx", "Accra_Residential_Architecture_Preview.png", "Accra_Sasabonsam.fbx", "Accra_Sasabonsam_Preview.png"]
           for name in files:
               path = os.path.join(root, name)
               if not os.path.isfile(path):
@@ -163,6 +169,10 @@ jobs:
             Exports/Accra_Vendor_Amani.glb
             Exports/Accra_Vendor_Amani.fbx
             Exports/Accra_Vendor_Amani_Preview.png
+            Exports/Accra_Sasabonsam.glb
+            Exports/Accra_Sasabonsam.fbx
+            Exports/Accra_Sasabonsam_Preview.png
+            Exports/Accra_Sasabonsam_Source.blend
             Exports/Vendor_Character_Source.blend
             Exports/Accra_Residential_Architecture.glb
             Exports/Accra_Residential_Architecture.fbx

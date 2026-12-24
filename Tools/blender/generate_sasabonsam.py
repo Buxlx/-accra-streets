@@ -72,6 +72,7 @@ def root_curve(name,points,radius,mat,bone):
     for bp,p in zip(s.bezier_points,points):
         bp.co=p; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
     o=bpy.data.objects.new(name,c); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.convert(target="MESH")
     o=bpy.context.object
     for p in o.data.polygons:p.use_smooth=True
@@ -178,6 +179,8 @@ bpy.ops.object.select_all(action="DESELECT")
 for o in parts:o.select_set(True)
 body=parts[0]; bpy.context.view_layer.objects.active=body; bpy.ops.object.join()
 body.name="SK_Sasabonsam_Body"; body.data.name="SK_Sasabonsam_Geometry"
+bpy.context.view_layer.objects.active=body
+bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(island_margin=.018); bpy.ops.object.mode_set(mode="OBJECT")
 body.parent=rig
