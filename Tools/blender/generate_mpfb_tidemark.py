@@ -173,7 +173,7 @@ centerline_xz = [
     (lo.x + width * 0.685, lo.z + height * 0.515),
 ]
 centerline = [(x, z, front_surface_y(x, z)) for x, z in centerline_xz]
-half_widths = [width * 0.020, width * 0.022, width * 0.023, width * 0.022, width * 0.019]
+half_widths = [width * 0.012, width * 0.013, width * 0.014, width * 0.013, width * 0.011]
 webbing = pbr("TIDEMARK_RustRed_Repair_Webbing", (0.105, 0.025, 0.018), 0.88, 0.0, 88, 0.18)
 sling_verts = []
 for index, (cx, cz, cy) in enumerate(centerline):
@@ -294,17 +294,17 @@ bind_accessory(clasp, fallback_bone=spine02)
 
 # A compact pouch sits on the waist at the harness endpoint, not out in space.
 hip_x, hip_z, _hip_y = centerline[-1]
-pouch_x = min(hi.x - width * 0.08, hip_x + width * 0.045)
-pouch_z = hip_z - height * 0.005
-pouch_y = front_surface_y(pouch_x, pouch_z) - 0.018
+pouch_x = hip_x - width * 0.020
+pouch_z = hip_z - height * 0.010
+pouch_y = front_surface_y(pouch_x, pouch_z) - 0.009
 bpy.ops.mesh.primitive_cube_add(size=1, location=(pouch_x, pouch_y, pouch_z))
 pouch = bpy.context.object
 pouch.name = "TIDEMARK_Repaired_Salvage_Pouch"
-pouch.dimensions = (width * 0.105, depth * 0.15, height * 0.070)
+pouch.dimensions = (width * 0.075, depth * 0.105, height * 0.052)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 pouch.data.materials.append(cloth)
 pouch_bevel = pouch.modifiers.new("Rounded battered pouch seams", "BEVEL")
-pouch_bevel.width = 0.008
+pouch_bevel.width = 0.014
 pouch_bevel.segments = 3
 bind_accessory(pouch, fallback_bone=pelvis)
 
@@ -321,13 +321,79 @@ buckle_bevel.width = 0.002
 buckle_bevel.segments = 2
 bind_accessory(buckle, fallback_bone=pelvis)
 
+# Paired coastal-repair boots: fitted to the actual foot bones, with a separate
+# protective outsole and a salt-worn upper. The boot pieces follow foot motion.
+boot_upper = pbr("TIDEMARK_StormCharcoal_Boot_Leather", (0.022, 0.031, 0.035), 0.82, 0.02, 110, 0.12)
+boot_sole = pbr("TIDEMARK_Rubber_SaltSole", (0.008, 0.012, 0.013), 0.94, 0.0, 58, 0.16)
+boots = []
+for side in ("l", "r"):
+    foot_bone = rig.data.bones.get("foot_" + side)
+    if foot_bone is None:
+        raise RuntimeError("Missing MPFB foot bone for boot: " + side)
+    head = rig.matrix_world @ foot_bone.head_local
+    tail = rig.matrix_world @ foot_bone.tail_local
+    foot_axis = tail - head
+    foot_length = max(0.075, foot_axis.length)
+    orientation = Vector((0.0, 1.0, 0.0)).rotation_difference(foot_axis.normalized())
+    boot_center = head.lerp(tail, 0.53)
+    boot_center.z = min(head.z, tail.z) + height * 0.020
+
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=boot_center)
+    upper = bpy.context.object
+    upper.name = "TIDEMARK_CoastalRepair_Boot_" + side.upper()
+    upper.rotation_mode = "QUATERNION"
+    upper.rotation_quaternion = orientation
+    upper.scale = (width * 0.072, foot_length * 0.78, height * 0.030)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    upper.data.materials.append(boot_upper)
+    for polygon in upper.data.polygons:
+        polygon.use_smooth = True
+    bind_accessory(upper, fallback_bone="foot_" + side)
+    boots.append(upper)
+
+    sole_center = boot_center.copy()
+    sole_center.z -= height * 0.020
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=sole_center)
+    sole = bpy.context.object
+    sole.name = "TIDEMARK_SaltSole_" + side.upper()
+    sole.rotation_mode = "QUATERNION"
+    sole.rotation_quaternion = orientation
+    sole.scale = (width * 0.078, foot_length * 0.80, height * 0.010)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    sole.data.materials.append(boot_sole)
+    for polygon in sole.data.polygons:
+        polygon.use_smooth = True
+    bind_accessory(sole, fallback_bone="foot_" + side)
+    boots.append(sole)
+
+    # Three small reclaimed-copper eyelets on the outside of each boot.
+    lateral = 1.0 if side == "l" else -1.0
+    for eyelet_index in range(3):
+        eyelet_pos = boot_center + Vector((
+            lateral * width * 0.060,
+            -foot_length * 0.14 + eyelet_index * foot_length * 0.12,
+            height * 0.012
+        ))
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=12, ring_count=8, radius=max(0.004, width * 0.006),
+            location=eyelet_pos
+        )
+        eyelet = bpy.context.object
+        eyelet.name = "TIDEMARK_Boot_CopperEyelet_" + side.upper() + "_" + str(eyelet_index + 1)
+        eyelet.scale = (1.0, 0.65, 0.65)
+        eyelet.data.materials.append(rust)
+        for polygon in eyelet.data.polygons:
+            polygon.use_smooth = True
+        bind_accessory(eyelet, fallback_bone="foot_" + side)
+        boots.append(eyelet)
+
 # Validate the actual hierarchy before any export is accepted.
 bpy.context.view_layer.update()
 if not any(modifier.type == "ARMATURE" and modifier.object == rig for modifier in human.modifiers):
     raise RuntimeError("The MPFB human mesh is not attached to the game rig")
 if len(rig.data.bones) < 50:
     raise RuntimeError("The MPFB game rig is unexpectedly small for the required humanoid export")
-for required in [garment, hair, sling, stitch, clasp, pouch, buckle]:
+for required in [garment, hair, sling, stitch, clasp, pouch, buckle, *boots]:
     if required.parent != rig and not any(
         modifier.type == "ARMATURE" and modifier.object == rig for modifier in required.modifiers
     ):
