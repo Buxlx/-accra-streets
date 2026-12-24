@@ -270,6 +270,22 @@ stitch = bpy.context.object
 stitch.name = "TIDEMARK_SaltStitch_Seams"
 bind_accessory(stitch, fallback_bone=spine02)
 
+# Reclaimed sea-glass clasp sits directly on the chest strap.
+midpoint = centerline[2]
+bpy.ops.mesh.primitive_uv_sphere_add(
+    segments=24,
+    ring_count=12,
+    radius=max(0.012, width * 0.013),
+    location=(midpoint[0], midpoint[2] - 0.014, midpoint[1])
+)
+clasp = bpy.context.object
+clasp.name = "TIDEMARK_Reclaimed_SeaGlass_Fastener"
+clasp.scale = (1.15, 0.48, 0.82)
+clasp.data.materials.append(sea_glass)
+for polygon in clasp.data.polygons:
+    polygon.use_smooth = True
+bind_accessory(clasp, fallback_bone=spine02)
+
 # A compact pouch sits on the waist at the harness endpoint, not out in space.
 hip_x, hip_z, _hip_y = centerline[-1]
 pouch_x = min(hi.x - width * 0.08, hip_x + width * 0.045)
