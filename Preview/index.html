@@ -1115,7 +1115,7 @@ function talkToPedestrian(index){
 const meshoptWorkers=[],meshoptDecodeQueue=[];
 let meshoptJobId=0,meshoptWorkerDisabled=false;
 function syncMeshoptJob(job){
- try{const output=new ArrayBuffer(job.count*job.stride);MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output),job.count,job.stride,new Uint8Array(job.source),job.mode,job.filter);job.resolve(output);}
+ try{const output=new ArrayBuffer(job.count*job.stride);MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output),job.count,job.stride,new Uint8Array(job.source),job.mode,job.filter);job.resolve(new Uint8Array(output));}
  catch(error){job.reject(error);}
 }
 function pumpMeshoptDecodeQueue(){
