@@ -633,6 +633,10 @@ def build_pose_action(name, keyed_frames):
         for bone_name, rotation in pose_values.items():
             pose_bone = rig.pose.bones.get(bone_name)
             if pose_bone is None:
+                # Hand bones are optional across humanoid rig variants; keep
+                # wrist articulation where the exported rig provides them.
+                if bone_name in ("hand_l", "hand_r"):
+                    continue
                 raise RuntimeError("Required game-rig bone missing for animation: " + bone_name)
             pose_bone.rotation_mode = "XYZ"
             pose_bone.rotation_euler = rotation
@@ -680,6 +684,9 @@ def relaxed_idle_pose(shift=0.0, breath=0.0):
         "upperarm_r": (0.018, 0.0, 0.095),
         "lowerarm_l": (-0.12, 0.0, -0.018),
         "lowerarm_r": (-0.085, 0.0, 0.012),
+        # Gentle, alternating wrist relaxation; hands remain loose, not limp.
+        "hand_l": (0.012 + breath * 0.35, 0.0, -0.018 - shift * 0.012),
+        "hand_r": (0.008 - breath * 0.25, 0.0, 0.016 + shift * 0.010),
         "spine_02": (breath * 0.55, 0.0, -shift * 0.025),
         "spine_03": (breath, 0.0, shift * 0.018),
         "neck_01": (-breath * 0.18, 0.0, -shift * 0.012),
