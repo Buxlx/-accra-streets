@@ -1109,11 +1109,14 @@ function talkToPedestrian(index){
   {label:'Say goodbye',action:()=>say('Take care. I will remember that we spoke.') }
  ]);
 }
-const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(MeshoptDecoder);
+// Use Meshopt's synchronous decoder path for character GLBs. Some headless/mobile
+// browsers leave the worker-backed async decoder unresolved for these skinned
+// morph-target assets; synchronous decode keeps the authored rig load deterministic.
+const characterMeshoptDecoder={supported:MeshoptDecoder.supported,ready:MeshoptDecoder.ready,decodeGltfBuffer:MeshoptDecoder.decodeGltfBuffer.bind(MeshoptDecoder)};
+const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(characterMeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
-// Reuse the four verified authored player rigs as nearby NPC templates until the lower-LOD crowd exports are repaired.
-const crowdAssetPaths=avatarAssetPaths;
+const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunLoadError=null;
@@ -1253,12 +1256,11 @@ async function getCrowdTemplate(index){
   // GLTFLoader shares its Meshopt decoder across assets. Queue the four
   // compressed archetypes so mobile/headless browsers do not launch four
   // decoder worker pools at once and leave every resident in "loading".
-  const task=crowdTemplateLoadQueue.then(async()=>{
+  const task=crowdTemplateLoadQueue.then(()=>{
    crowdTemplateStatus[index]='loading';
-   crowdTemplateProgress[index]={stage:'verified-player-template',loaded:0,total:0,ratio:null};
-   const g=await getAvatarTemplate(index);
+   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
+  }).then(g=>{
    crowdCache[index]=g;
-   crowdTemplateProgress[index]={stage:'loaded-player-template',loaded:1,total:1,ratio:1};
    crowdTemplateStatus[index]='loaded';
    return g;
   }).catch(error=>{
