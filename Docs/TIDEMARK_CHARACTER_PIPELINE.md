@@ -12,7 +12,7 @@ The workflow installs MPFB as a Blender extension using its manifest and Blender
 
 ### Core character assets: MakeHuman system pack
 
-The build downloads the official MakeHuman system asset pack and installs it into MPFB's user data directory. It supplies CC0 skin, eye, eyebrow, eyelash, teeth, hair and clothing assets. The pilot uses an African male skin preset, afro hair mesh, facial assets and a worksuit garment as a rigged clothing foundation.
+The build downloads the official MakeHuman system asset pack and installs it into MPFB's user data directory. It supplies CC0 skin, eye, eyebrow, eyelash, teeth, hair and clothing assets. The pilot uses an African male skin preset, afro hair mesh, facial assets and a worksuit garment as a rigged clothing foundation. A second official CC0 Shirts 01 pack supplies the fisherman sweater outer layer; both archives are validated and installed at build time rather than copied into the game repository.
 
 The asset pack is downloaded at build time rather than copied into the game repository. The workflow verifies the archive and required skin/hair assets before generation.
 
@@ -26,11 +26,11 @@ TIDEMARK art direction is not delegated to MPFB presets. Blender authors:
 
 The material textures are actual generated image assets connected to Principled BSDF Base Color, packed into the .blend and embedded in the GLB. Procedural Noise/Bump nodes alone are not considered exportable material maps. The automated gate requires packed images and verifies material-specific base-colour texture links.
 
-The worksuit is still the imported foundation garment. This character is not yet wearing final bespoke multi-panel TIDEMARK tailoring; that needs a dedicated garment sculpt/retopo stage and visual fitting review.
+The worksuit remains the under-layer and the CC0 fisherman sweater is the outer layer. The imported garments are real fitted clothing geometry, but they are not final bespoke multi-panel TIDEMARK tailoring; that still needs a dedicated garment sculpt/retopo stage and visual fitting review.
 
 ### Animation
 
-The prototype exports three separate in-place actions:
+The prototype exports six separate in-place actions:
 - TIDEMARK_Idle — subtle breathing and posture shift.
 - TIDEMARK_Walk — alternating leg and arm cycle.
 - TIDEMARK_Run — stronger alternating stride and forward lean.
@@ -56,9 +56,10 @@ The workflow:
 6. Adds the rig-weighted TIDEMARK accessories, boots and packed material maps.
 7. Saves the .blend source, exports a browser .glb and Unreal interchange .fbx, and renders a .png inspection image.
 8. Validates the GLB header, 50+ joint rig, skinned nodes, named accessories, weighted mesh primitives, packed images, material-specific base-colour textures and all six separate animation clips. It validates the binary FBX and the three named animation takes.
-9. Uploads generated files even when validation fails, so a failed pipeline can be diagnosed without promoting its artifact.
+9. Re-imports the FBX into a clean Blender scene and checks the retained source deform-bone names, weighted meshes, all six animation actions, packed TIDEMARK maps and connected textured materials. Blender control/leaf bones may be omitted by the interchange exporter; source deform-bone retention is the acceptance rule.
+10. Uploads generated files even when validation fails, so a failed pipeline can be diagnosed without promoting its artifact.
 
-A previous geometry/animation build passed with 53 joints, 23 meshes, 23 weighted primitives and Idle/Walk/Run takes. The first toe-box boot revision also generated successfully and its geometry/rig checks passed; validation exposed that custom TIDEMARK materials did not yet carry exportable base-colour maps. The source now creates packed UV-based albedo images and the material checks remain strict. That texture-corrected build still needs its own complete green run before the new files are accepted.
+The texture-corrected prototype has generated with a 53-bone source rig, 19,158 body vertices, 24 character objects and 14 embedded GLB images. Its first FBX round-trip correctly exposed that Blender control/leaf bones are not all preserved as deform bones; the validator now compares the imported skeleton against the exact source deform-bone set instead of demanding every source control bone. The clean FBX re-import gate must still pass before the export is accepted.
 
 ## Acceptance gates before replacing shipped characters
 
