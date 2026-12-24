@@ -1112,7 +1112,8 @@ function talkToPedestrian(index){
 const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
-const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
+// Reuse the four verified authored player rigs as nearby NPC templates until the lower-LOD crowd exports are repaired.
+const crowdAssetPaths=avatarAssetPaths;
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunLoadError=null;
@@ -1252,11 +1253,14 @@ async function getCrowdTemplate(index){
   // GLTFLoader shares its Meshopt decoder across assets. Queue the four
   // compressed archetypes so mobile/headless browsers do not launch four
   // decoder worker pools at once and leave every resident in "loading".
-  const task=crowdTemplateLoadQueue.then(()=>{
+  const task=crowdTemplateLoadQueue.then(async()=>{
    crowdTemplateStatus[index]='loading';
-   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
-  }).then(g=>{
-   crowdCache[index]=g;crowdTemplateStatus[index]='loaded';return g;
+   crowdTemplateProgress[index]={stage:'verified-player-template',loaded:0,total:0,ratio:null};
+   const g=await getAvatarTemplate(index);
+   crowdCache[index]=g;
+   crowdTemplateProgress[index]={stage:'loaded-player-template',loaded:1,total:1,ratio:1};
+   crowdTemplateStatus[index]='loaded';
+   return g;
   }).catch(error=>{
    crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;
   });
@@ -1315,6 +1319,7 @@ async function attachDetailedResident(p){
    const authoredRun=clips.find(c=>/run|jog/i.test(c.name));
    p.crowdMixer=new THREE.AnimationMixer(actor);
    p.crowdActions={idle:idle?p.crowdMixer.clipAction(idle):null,walk:walk?p.crowdMixer.clipAction(walk):null,run:authoredRun?p.crowdMixer.clipAction(authoredRun):null};
+   if(authoredRun)crowdRunClipInstalledCount++;
    p.crowdAnimWeights={idle:1,walk:0,run:0};
    // Desynchronise residents so a whole street does not breathe or step in unison.
    const phaseSeed=((p.id+1)*2654435761)>>>0;
