@@ -224,7 +224,13 @@ def bind_accessory(obj, weights_by_row=None, fallback_bone=None):
         group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
     modifier = obj.modifiers.new("Follow TIDEMARK game rig", "ARMATURE")
     modifier.object = rig
+    # Accessories are authored in world-space body coordinates. Preserve that
+    # placement when parenting, otherwise Blender interprets their vertices as
+    # rig-local and the harness can explode into a large diagonal panel.
+    world_matrix = obj.matrix_world.copy()
     obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+    obj.matrix_world = world_matrix
 
 spine03 = next((b.name for b in rig.data.bones if b.name.lower() == "spine_03"), bone_name)
 spine02 = next((b.name for b in rig.data.bones if b.name.lower() == "spine_02"), bone_name)
