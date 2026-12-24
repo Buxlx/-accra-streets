@@ -537,9 +537,11 @@ if len(exportable_tidemark_images) < 8:
         + str(len(exportable_tidemark_images))
     )
 for image in exportable_tidemark_images:
-    image.filepath_raw = os.path.join(source_texture_directory, image.name + ".png")
+    image.filepath_raw = os.path.abspath(os.path.join(source_texture_directory, image.name + ".png"))
     image.file_format = "PNG"
     image.save()
+    if not os.path.isfile(image.filepath_raw) or os.path.getsize(image.filepath_raw) < 256:
+        raise RuntimeError("TIDEMARK source albedo was not saved: " + image.filepath_raw)
     image.pack()
 
 for mesh_object in bpy.context.scene.objects:
@@ -842,8 +844,9 @@ import shutil
 fbm_directory = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbm")
 os.makedirs(fbm_directory, exist_ok=True)
 for image in exportable_tidemark_images:
+    source_image_path = os.path.abspath(os.path.join(source_texture_directory, image.name + ".png"))
     destination = os.path.join(fbm_directory, image.name + ".png")
-    shutil.copy2(image.filepath_raw, destination)
+    shutil.copy2(source_image_path, destination)
     if not os.path.isfile(destination) or os.path.getsize(destination) < 256:
         raise RuntimeError("FBX companion texture was not written: " + destination)
 print("TIDEMARK_FBX_COMPANION_TEXTURES", {
