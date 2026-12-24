@@ -77,7 +77,9 @@ jobs:
           fbx_bytes = fbx.read_bytes()
           assert fbx_bytes.startswith(b"Kaydara FBX Binary"), "Invalid binary FBX header"
           assert b"TIDEMARK" in fbx_bytes, "FBX does not contain the TIDEMARK character objects"
-          print(f"PASS Unreal interchange FBX: {fbx.stat().st_size / 1048576:.2f} MB")
+          for clip in (b"TIDEMARK_Idle", b"TIDEMARK_Walk", b"TIDEMARK_Run"):
+              assert clip in fbx_bytes, f"FBX animation take missing: {clip.decode()}"
+          print(f"PASS Unreal interchange FBX with Idle/Walk/Run takes: {fbx.stat().st_size / 1048576:.2f} MB")
           p = Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
           raw = p.read_bytes()
           magic, version, total = struct.unpack_from("<4sII", raw, 0)
@@ -100,6 +102,10 @@ jobs:
               if "JOINTS_0" in primitive.get("attributes", {}) and "WEIGHTS_0" in primitive.get("attributes", {})
           ]
           assert len(skinned_primitives) >= 4, f"Expected multiple deforming character pieces, found {len(skinned_primitives)}"
+          animation_names = [animation.get("name", "") for animation in doc.get("animations", [])]
+          for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run"):
+              assert any(clip in name for name in animation_names), f"GLB animation clip missing: {clip}; found {animation_names}"
+          print("PASS GLB animation clips:", animation_names)
           materials = [material.get("name", "") for material in doc.get("materials", [])]
           assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
           assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
