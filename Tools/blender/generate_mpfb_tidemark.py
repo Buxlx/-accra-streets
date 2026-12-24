@@ -367,6 +367,75 @@ preview_path = os.path.join(OUT, "TIDEMARK_MPFb_Prototype_preview.png")
 scene.render.filepath = preview_path
 bpy.ops.render.render(write_still=True)
 
+# In-place skeletal clips: subtle breathing plus alternating locomotion cycles.
+# The player controller owns world translation; these clips only pose the rig.
+rig.animation_data_create()
+for existing_track in list(rig.animation_data.nla_tracks):
+    rig.animation_data.nla_tracks.remove(existing_track)
+
+def build_pose_action(name, keyed_frames):
+    action = bpy.data.actions.new(name=name)
+    rig.animation_data.action = action
+    for frame, pose_values in keyed_frames:
+        scene.frame_set(frame)
+        for bone_name, rotation in pose_values.items():
+            pose_bone = rig.pose.bones.get(bone_name)
+            if pose_bone is None:
+                raise RuntimeError("Required game-rig bone missing for animation: " + bone_name)
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = rotation
+            pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+    rig.animation_data.action = None
+    track = rig.animation_data.nla_tracks.new()
+    track.name = name
+    strip = track.strips.new(name, int(action.frame_range[0]), action)
+    strip.blend_type = "REPLACE"
+    strip.extrapolation = "NOTHING"
+    return action
+
+def locomotion_pose(left_leg, right_leg, left_knee, right_knee, left_arm, right_arm, left_elbow, right_elbow, lean):
+    return {
+        "thigh_l": (left_leg, 0.0, 0.0),
+        "thigh_r": (right_leg, 0.0, 0.0),
+        "calf_l": (left_knee, 0.0, 0.0),
+        "calf_r": (right_knee, 0.0, 0.0),
+        "foot_l": (-left_knee * 0.32, 0.0, 0.0),
+        "foot_r": (-right_knee * 0.32, 0.0, 0.0),
+        "upperarm_l": (left_arm, 0.0, 0.0),
+        "upperarm_r": (right_arm, 0.0, 0.0),
+        "lowerarm_l": (left_elbow, 0.0, 0.0),
+        "lowerarm_r": (right_elbow, 0.0, 0.0),
+        "spine_02": (lean, 0.0, 0.0),
+        "spine_03": (lean * 0.35, 0.0, 0.0),
+        "head": (-lean * 0.2, 0.0, 0.0),
+    }
+
+build_pose_action("TIDEMARK_Idle", [
+    (1, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
+    (13, {"spine_03": (0.018, 0.0, 0.0), "neck_01": (-0.006, 0.0, 0.0)}),
+    (25, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
+    (37, {"spine_03": (-0.018, 0.0, 0.0), "neck_01": (0.006, 0.0, 0.0)}),
+    (49, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
+])
+
+build_pose_action("TIDEMARK_Walk", [
+    (1, locomotion_pose(0.30, -0.30, 0.10, 0.40, -0.24, 0.24, 0.08, 0.14, 0.035)),
+    (7, locomotion_pose(0.02, -0.02, 0.12, 0.12, -0.02, 0.02, 0.06, 0.06, 0.018)),
+    (13, locomotion_pose(-0.30, 0.30, 0.40, 0.10, 0.24, -0.24, 0.14, 0.08, 0.035)),
+    (19, locomotion_pose(-0.02, 0.02, 0.12, 0.12, 0.02, -0.02, 0.06, 0.06, 0.018)),
+    (25, locomotion_pose(0.30, -0.30, 0.10, 0.40, -0.24, 0.24, 0.08, 0.14, 0.035)),
+])
+
+build_pose_action("TIDEMARK_Run", [
+    (1, locomotion_pose(0.56, -0.56, 0.18, 0.78, -0.48, 0.48, 0.22, 0.28, 0.085)),
+    (6, locomotion_pose(0.08, -0.08, 0.22, 0.30, -0.08, 0.08, 0.20, 0.20, 0.060)),
+    (11, locomotion_pose(-0.56, 0.56, 0.78, 0.18, 0.48, -0.48, 0.28, 0.22, 0.085)),
+    (16, locomotion_pose(-0.08, 0.08, 0.30, 0.22, 0.08, -0.08, 0.20, 0.20, 0.060)),
+    (21, locomotion_pose(0.56, -0.56, 0.18, 0.78, -0.48, 0.48, 0.22, 0.28, 0.085)),
+])
+
+scene.frame_set(1)
+
 blend_path = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 
@@ -379,7 +448,9 @@ bpy.ops.export_scene.gltf(
     filepath=glb_path,
     export_format="GLB",
     use_selection=True,
-    export_animations=False,
+    export_animations=True,
+    export_animation_mode="ACTIONS",
+    export_nla_strips=True,
     export_skins=True,
     export_materials="EXPORT",
     export_cameras=False,
@@ -402,7 +473,12 @@ bpy.ops.export_scene.fbx(
     object_types={"ARMATURE", "MESH"},
     use_mesh_modifiers=True,
     add_leaf_bones=False,
-    bake_anim=False,
+    bake_anim=True,
+    bake_anim_use_all_bones=True,
+    bake_anim_use_nla_strips=True,
+    bake_anim_use_all_actions=True,
+    bake_anim_force_startend_keying=True,
+    bake_anim_simplify_factor=0.0,
     axis_forward="-Z",
     axis_up="Y",
     path_mode="COPY"
