@@ -17,11 +17,15 @@ jobs:
     steps:
       - name: Check out Accra Streets
         uses: actions/checkout@v4
-      - name: Install Blender
+      - name: Install Blender 4.2 LTS (MPFB minimum supported version)
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender git
+          sudo apt-get install -y git xz-utils
+          curl -fL --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-4.2.23-linux-x64" >> "$GITHUB_PATH"
           blender --version
+          blender --background --python-expr "import bpy; assert bpy.app.version >= (4,2,0), bpy.app.version"
       - name: Fetch official MPFB source
         run: |
           git clone --depth 1 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
