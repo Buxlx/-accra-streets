@@ -8,6 +8,8 @@ ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
 OUT=os.path.join(ROOT,"Exports"); os.makedirs(OUT,exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 parts=[]
+core_parts=[]
+CORE_PREFIXES=("Pelvis","Hip_","Thigh_","Knee_","Root_shin_","Ankle_","Root_foot_","Lower_abdomen","Rib_cage","Sternum","Shoulder_root_","Upper_arm_","Elbow_","Forearm_","Wrist_","Palm_","Neck","Cranium","Jaw","Muzzle","Cheek_")
 
 def tex_image(name, base, seed):
     rng=random.Random(seed); size=512
@@ -47,7 +49,7 @@ def add_obj(o,name,mat,bone):
     o.name=name
     if mat: o.data.materials.append(mat)
     vg=o.vertex_groups.new(name=bone); vg.add(list(range(len(o.data.vertices))),1.0,"REPLACE")
-    parts.append(o); return o
+    (core_parts if name.startswith(CORE_PREFIXES) else parts).append(o); return o
 
 def orb(name,loc,scale,mat,bone,seg=32,rings=20):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,radius=1,location=loc)
@@ -174,17 +176,53 @@ for side,tag in [(-1,"L"),(1,"R")]:
     bone("foot_"+tag,(side*.22,.02,.20),(side*.22,-.30,.08),"calf_"+tag)
 bpy.ops.object.mode_set(mode="OBJECT")
 
+# Fuse anatomical base forms into one continuous shell; keep small details as a second mesh.
 bpy.ops.object.select_all(action="DESELECT")
-for o in parts:o.select_set(True)
-body=parts[0]; bpy.context.view_layer.objects.active=body; bpy.ops.object.join()
-body.name="SK_Sasabonsam_Body"; body.data.name="SK_Sasabonsam_Geometry"
-bpy.context.view_layer.objects.active=body
+for o in core_parts:o.select_set(True)
+body=core_parts[0]; bpy.context.view_layer.objects.active=body; bpy.ops.object.join()
+body.name="SK_Sasabonsam_OrganicBody"; body.data.name="SK_Sasabonsam_OrganicGeometry"
 bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+union=body.modifiers.new("Organic_Voxel_Union","REMESH")
+union.mode="VOXEL"; union.voxel_size=.025
+bpy.ops.object.modifier_apply(modifier=union.name)
+soft=body.modifiers.new("Sculpt_Smoothing","SMOOTH")
+soft.factor=.78; soft.iterations=5
+bpy.ops.object.modifier_apply(modifier=soft.name)
+body.data.materials.clear(); body.data.materials.append(bark)
+for poly in body.data.polygons:
+    poly.material_index=0; poly.use_smooth=True
+# Rebuild smooth skin weights from each vertex's nearest rest-pose bone segments.
+bone_segments=[]
+rig_inverse=rig.matrix_world.inverted_safe()
+for bone_data in rig.data.bones:
+    if bone_data.name!="root":
+        bone_segments.append((bone_data.name,bone_data.head_local.copy(),bone_data.tail_local.copy()))
+weight_groups={name:body.vertex_groups.new(name=name) for name,_,_ in bone_segments}
+for vertex in body.data.vertices:
+    point=rig_inverse @ (body.matrix_world @ vertex.co)
+    ranked=[]
+    for name,a,b in bone_segments:
+        ab=b-a; denom=max(ab.length_squared,1e-8)
+        t=max(0.0,min(1.0,(point-a).dot(ab)/denom))
+        ranked.append(((point-(a+ab*t)).length,name))
+    ranked.sort(key=lambda item:item[0])
+    nearest=ranked[:3]
+    values=[1.0/((distance+.085)**2.4) for distance,name in nearest]
+    total=sum(values) or 1.0
+    for (distance,name),value in zip(nearest,values):
+        weight_groups[name].add([vertex.index],value/total,"REPLACE")
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(island_margin=.018); bpy.ops.object.mode_set(mode="OBJECT")
 body.parent=rig
-mod=body.modifiers.new("Sasabonsam_Skin","ARMATURE"); mod.object=rig
-for p in body.data.polygons:p.use_smooth=True
+mod=body.modifiers.new("Sasabonsam_OrganicSkin","ARMATURE"); mod.object=rig
+# Join eyes, root hair, bark plates, moss, scar, horns, fingers and claws separately.
+bpy.ops.object.select_all(action="DESELECT")
+for o in parts:o.select_set(True)
+detail=parts[0]; bpy.context.view_layer.objects.active=detail; bpy.ops.object.join()
+detail.name="SK_Sasabonsam_Details"; detail.data.name="SK_Sasabonsam_DetailGeometry"
+detail.parent=rig
+detail_mod=detail.modifiers.new("Sasabonsam_DetailSkin","ARMATURE"); detail_mod.object=rig
+for poly in detail.data.polygons: poly.use_smooth=True
 
 def action(name,frames):
     a=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=a
