@@ -1113,6 +1113,7 @@ function talkToPedestrian(index){
 // morph-target rigs never monopolise the render thread. Fall back to the
 // synchronous decoder if module workers are unavailable on a host.
 const meshoptWorkers=[],meshoptDecodeQueue=[];
+const meshoptWorkerLimit=mobileDevice?4:6;
 let meshoptJobId=0,meshoptWorkerDisabled=false,meshoptWorkerFallbackCount=0,meshoptWorkerFallbackReason=null;
 function syncMeshoptJob(job){
  try{const output=new ArrayBuffer(job.count*job.stride);MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output),job.count,job.stride,new Uint8Array(job.source),job.mode,job.filter);job.resolve(new Uint8Array(output));}
@@ -1121,7 +1122,7 @@ function syncMeshoptJob(job){
 function pumpMeshoptDecodeQueue(){
  while(meshoptDecodeQueue.length){
   let worker=meshoptWorkers.find(w=>w.ready&&!w.busy);
-  if(!worker&&!meshoptWorkerDisabled&&meshoptWorkers.length<2){
+  if(!worker&&!meshoptWorkerDisabled&&meshoptWorkers.length<meshoptWorkerLimit){
    try{
     worker=new Worker(new URL('./meshopt-decode-worker.js',import.meta.url),{type:'module'});
     worker.ready=false;worker.busy=false;worker.currentJob=null;worker.startupTimer=null;
