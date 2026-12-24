@@ -1,5 +1,6 @@
 import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 await MeshoptDecoder.ready;
+self.postMessage({ ready: true });
 self.onmessage = ({ data }) => {
   try {
     const output = new ArrayBuffer(data.count * data.stride);
