@@ -525,8 +525,8 @@ for material, family in tidemark_texture_materials:
 # Give FBX's Video nodes a real companion-media path as well as packed image
 # data. Blender otherwise writes only the .fbm directory in FileName for
 # generated/packed images, leaving Unreal and clean FBX re-import without maps.
-fbm_directory = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbm")
-os.makedirs(fbm_directory, exist_ok=True)
+source_texture_directory = os.path.join(OUT, "SourceTextures")
+os.makedirs(source_texture_directory, exist_ok=True)
 exportable_tidemark_images = [
     image for image in bpy.data.images
     if image.name.startswith("TIDEMARK_") and image.name.endswith("_BaseColour")
@@ -537,7 +537,7 @@ if len(exportable_tidemark_images) < 8:
         + str(len(exportable_tidemark_images))
     )
 for image in exportable_tidemark_images:
-    image.filepath_raw = os.path.join(fbm_directory, image.name + ".png")
+    image.filepath_raw = os.path.join(source_texture_directory, image.name + ".png")
     image.file_format = "PNG"
     image.save()
     image.pack()
@@ -835,6 +835,22 @@ bpy.ops.export_scene.fbx(
     path_mode="COPY",
     embed_textures=True
 )
+# Keep the standard FBX companion-media directory populated even if the
+# exporter embeds the same bytes into Video.Content. Unreal can resolve either
+# the embedded payload or these deterministic relative texture paths.
+import shutil
+fbm_directory = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbm")
+os.makedirs(fbm_directory, exist_ok=True)
+for image in exportable_tidemark_images:
+    destination = os.path.join(fbm_directory, image.name + ".png")
+    shutil.copy2(image.filepath_raw, destination)
+    if not os.path.isfile(destination) or os.path.getsize(destination) < 256:
+        raise RuntimeError("FBX companion texture was not written: " + destination)
+print("TIDEMARK_FBX_COMPANION_TEXTURES", {
+    "directory": fbm_directory,
+    "count": len(exportable_tidemark_images),
+    "files": [image.name + ".png" for image in exportable_tidemark_images],
+})
 print("TIDEMARK_MPFB_RESULT", {
     "blend": blend_path,
     "glb": glb_path,
