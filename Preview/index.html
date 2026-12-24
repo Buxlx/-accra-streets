@@ -1355,22 +1355,16 @@ async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
  if(!crowdLoadPromises[index]){
   crowdTemplateStatus[index]='queued';
-  // GLTFLoader shares its Meshopt decoder across assets. Queue the four
-  // compressed archetypes so mobile/headless browsers do not launch four
-  // decoder worker pools at once and leave every resident in "loading".
-  const task=crowdTemplateLoadQueue.then(()=>{
-   crowdTemplateStatus[index]='loading';
-   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
-  }).then(g=>{
-   crowdCache[index]=g;
-   crowdTemplateStatus[index]='loaded';
-   crowdTemplateProgress[index]={stage:'loaded',loaded:1,total:1,ratio:1};
+  const task=(mobileDevice
+   ?getAvatarTemplate(selectedAvatarPreset).then(g=>{crowdTemplateProgress[index]={stage:'reused-mobile-player-rig',loaded:1,total:1,ratio:1};return g;})
+   :crowdTemplateLoadQueue.then(()=>{crowdTemplateStatus[index]='loading';return loadCrowdCharacterGLB(crowdAssetPaths[index],index);})
+  ).then(g=>{
+   crowdCache[index]=g;crowdTemplateStatus[index]='loaded';
+   if(!crowdTemplateProgress[index]?.stage?.startsWith('reused-'))crowdTemplateProgress[index]={stage:'loaded',loaded:1,total:1,ratio:1};
    return g;
-  }).catch(error=>{
-   crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;
-  });
+  }).catch(error=>{crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;});
   crowdLoadPromises[index]=task;
-  crowdTemplateLoadQueue=task.catch(()=>{});
+  if(!mobileDevice)crowdTemplateLoadQueue=task.catch(()=>{});
  }
  return crowdLoadPromises[index];
 }
@@ -1567,7 +1561,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:new Set(crowdCache.filter(Boolean)).size,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
