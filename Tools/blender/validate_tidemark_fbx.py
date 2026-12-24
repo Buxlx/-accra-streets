@@ -87,6 +87,19 @@ if missing_clips:
 
 images = list(bpy.data.images)
 image_names = [image.name for image in images]
+print("FBX_ROUNDTRIP_IMAGE_DIAGNOSTICS", [
+    {"name": image.name, "filepath": image.filepath, "source": image.source,
+     "packed": image.packed_file is not None, "size": list(image.size)}
+    for image in images
+])
+print("FBX_ROUNDTRIP_MATERIAL_DIAGNOSTICS", [
+    {"name": material.name, "images": [
+        {"image": node.image.name, "filepath": node.image.filepath}
+        for node in material.node_tree.nodes
+        if node.type == "TEX_IMAGE" and node.image
+    ]}
+    for material in bpy.data.materials if material.use_nodes and "TIDEMARK_" in material.name
+])
 required_embedded_maps = (
     "TIDEMARK_RustRed_Repair_Webbing_BaseColour",
     "TIDEMARK_Oxidised_Copper_Stitch_BaseColour",
