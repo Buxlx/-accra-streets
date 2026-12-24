@@ -387,6 +387,90 @@ for side in ("l", "r"):
         bind_accessory(eyelet, fallback_bone="foot_" + side)
         boots.append(eyelet)
 
+# Explicit UVs and packed tileable microtextures make TIDEMARK materials
+# survive GLB/FBX export; procedural Blender-only nodes do not.
+import math
+import random
+
+def ensure_uvs(obj):
+    if obj.type != "MESH" or obj.data.uv_layers:
+        return
+    uv_layer = obj.data.uv_layers.new(name="UVMap")
+    verts = obj.data.vertices
+    min_x = min((v.co.x for v in verts), default=0.0)
+    max_x = max((v.co.x for v in verts), default=1.0)
+    min_y = min((v.co.y for v in verts), default=0.0)
+    max_y = max((v.co.y for v in verts), default=1.0)
+    min_z = min((v.co.z for v in verts), default=0.0)
+    max_z = max((v.co.z for v in verts), default=1.0)
+    dx = max(1e-6, max_x - min_x)
+    dy = max(1e-6, max_y - min_y)
+    dz = max(1e-6, max_z - min_z)
+    for loop in obj.data.loops:
+        vertex = verts[loop.vertex_index].co
+        uv_layer.data[loop.index].uv = (
+            (vertex.x - min_x) / dx,
+            (vertex.z - min_z) / dz if dz > dy else (vertex.y - min_y) / dy
+        )
+
+def add_tileable_texture(material, family, size=256):
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    if bsdf is None:
+        raise RuntimeError("Missing Principled BSDF for " + material.name)
+    base = tuple(bsdf.inputs["Base Color"].default_value[:3])
+    seed = sum(ord(c) for c in material.name) & 0xFFFFFFFF
+    rng = random.Random(seed)
+    pixels = [0.0] * (size * size * 4)
+    for y in range(size):
+        for x in range(size):
+            # Fine, repeating cloth grain, salt flecks and tiny irregular wear.
+            weave_x = 0.5 + 0.5 * math.sin((x % 8) * math.pi * 0.5)
+            weave_y = 0.5 + 0.5 * math.sin((y % 8) * math.pi * 0.5)
+            if family in ("cloth", "webbing"):
+                grain = 0.86 + 0.075 * weave_x + 0.045 * weave_y
+                if (x % 16 == 0) or (y % 16 == 0):
+                    grain *= 0.94
+            elif family in ("leather", "rubber"):
+                grain = 0.91 + 0.035 * weave_x + 0.025 * weave_y
+            elif family == "metal":
+                grain = 0.94 + 0.025 * weave_x + 0.02 * weave_y
+            else:
+                grain = 0.97 + 0.012 * weave_x + 0.012 * weave_y
+            if family in ("cloth", "webbing") and rng.random() < 0.006:
+                grain *= 0.68
+            grain *= 0.985 + rng.random() * 0.03
+            idx = (y * size + x) * 4
+            pixels[idx] = min(1.0, base[0] * grain)
+            pixels[idx + 1] = min(1.0, base[1] * grain)
+            pixels[idx + 2] = min(1.0, base[2] * grain)
+            pixels[idx + 3] = 1.0
+    image = bpy.data.images.new(
+        name=material.name + "_PackedTile",
+        width=size, height=size, alpha=False, float_buffer=False
+    )
+    image.pixels.foreach_set(pixels)
+    image.pack()
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.name = material.name + "_BaseColorTexture"
+    tex.label = "TIDEMARK tileable " + family
+    tex.image = image
+    tex.extension = "REPEAT"
+    tex.interpolation = "Linear"
+    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return image
+
+texture_materials = [
+    (cloth, "cloth"), (webbing, "webbing"), (rust, "metal"),
+    (sea_glass, "glass"), (hair_material, "cloth"),
+    (salt_thread, "cloth"), (boot_upper, "leather"), (boot_sole, "rubber")
+]
+for material, family in texture_materials:
+    add_tileable_texture(material, family)
+for obj in bpy.context.scene.objects:
+    ensure_uvs(obj)
+
 # Validate the actual hierarchy before any export is accepted.
 bpy.context.view_layer.update()
 if not any(modifier.type == "ARMATURE" and modifier.object == rig for modifier in human.modifiers):
@@ -462,6 +546,10 @@ for existing_track in list(rig.animation_data.nla_tracks):
     rig.animation_data.nla_tracks.remove(existing_track)
 
 def build_pose_action(name, keyed_frames):
+    # Existing actions stay muted while the new action is keyed, preventing
+    # previous NLA poses from contaminating the next take's source transforms.
+    for existing_track in rig.animation_data.nla_tracks:
+        existing_track.mute = True
     action = bpy.data.actions.new(name=name)
     rig.animation_data.action = action
     for frame, pose_values in keyed_frames:
@@ -476,6 +564,7 @@ def build_pose_action(name, keyed_frames):
     rig.animation_data.action = None
     track = rig.animation_data.nla_tracks.new()
     track.name = name
+    track.mute = True
     strip = track.strips.new(name, int(action.frame_range[0]), action)
     strip.blend_type = "REPLACE"
     strip.extrapolation = "NOTHING"
@@ -521,6 +610,11 @@ build_pose_action("TIDEMARK_Run", [
     (16, locomotion_pose(-0.08, 0.08, 0.30, 0.22, 0.08, -0.08, 0.20, 0.20, 0.060)),
     (21, locomotion_pose(0.56, -0.56, 0.18, 0.78, -0.48, 0.48, 0.22, 0.28, 0.085)),
 ])
+
+# All takes are now complete. Re-enable NLA tracks for export as separate clips.
+for track in rig.animation_data.nla_tracks:
+    track.mute = False
+rig.animation_data.action = None
 
 scene.frame_set(1)
 
