@@ -189,6 +189,8 @@ for p in body.data.polygons:p.use_smooth=True
 
 def action(name,frames):
     a=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=a
+    for pb in rig.pose.bones:
+        pb.rotation_mode="XYZ"; pb.rotation_euler=(0,0,0)
     for frame,poses in frames:
         bpy.context.scene.frame_set(frame)
         for bn,rot in poses.items():
@@ -196,7 +198,7 @@ def action(name,frames):
             if pb:
                 pb.rotation_mode="XYZ"; pb.rotation_euler=rot
                 pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bn)
-    a.frame_range=(frames[0][0],frames[-1][0]); return a
+    return a
 idle=action("Idle",[(1,{"spine_02":(0,0,0),"neck":(0,0,0),"head":(0,0,0),"upperarm_L":(0,0,-.02),"upperarm_R":(0,0,.02)}),(24,{"spine_02":(.018,0,0),"neck":(-.012,0,.01),"head":(.01,0,-.012),"upperarm_L":(0,0,-.035),"upperarm_R":(0,0,.035)}),(48,{"spine_02":(0,0,0),"neck":(0,0,0),"head":(0,0,0),"upperarm_L":(0,0,-.02),"upperarm_R":(0,0,.02)})])
 walk=action("Walk",[(1,{"thigh_L":(.32,0,0),"thigh_R":(-.32,0,0),"upperarm_L":(-.18,0,0),"upperarm_R":(.18,0,0),"spine_02":(.025,0,0)}),(13,{"thigh_L":(-.32,0,0),"thigh_R":(.32,0,0),"upperarm_L":(.18,0,0),"upperarm_R":(-.18,0,0),"spine_02":(-.025,0,0)}),(25,{"thigh_L":(.32,0,0),"thigh_R":(-.32,0,0),"upperarm_L":(-.18,0,0),"upperarm_R":(.18,0,0),"spine_02":(.025,0,0)})])
 attack=action("Attack",[(1,{"upperarm_R":(0,0,-.18),"lowerarm_R":(0,0,.1)}),(7,{"spine_02":(-.08,0,-.10),"upperarm_R":(-.28,0,-.95),"lowerarm_R":(.12,0,.36),"head":(.04,0,.08)}),(13,{"spine_02":(.06,0,.10),"upperarm_R":(.22,0,.82),"lowerarm_R":(-.12,0,-.28),"head":(-.04,0,-.07)}),(20,{"upperarm_R":(0,0,-.18),"lowerarm_R":(0,0,.1)})])
