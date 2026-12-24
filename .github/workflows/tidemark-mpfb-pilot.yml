@@ -78,7 +78,10 @@ jobs:
           skins = doc.get("skins", [])
           joints = max((len(skin.get("joints", [])) for skin in skins), default=0)
           assert joints >= 20, f"Expected a human game rig, found {joints} joints"
-          assert doc.get("nodes") and any("skin" in node for node in doc["nodes"]), "No skinned scene node"
+          nodes = doc.get("nodes", [])
+          node_names = [node.get("name", "") for node in nodes]
+          assert nodes and any("skin" in node for node in nodes), "No skinned scene node"
+          assert not any("RenderOnly" in name or "Preview_Camera" in name for name in node_names), "Studio preview objects leaked into the runtime GLB"
           assert doc.get("meshes") and len(doc["meshes"]) >= 5, "Expected body plus facial, hair, garment and TIDEMARK meshes"
           skinned_primitives = [
               primitive
@@ -86,10 +89,14 @@ jobs:
               for primitive in mesh.get("primitives", [])
               if "JOINTS_0" in primitive.get("attributes", {}) and "WEIGHTS_0" in primitive.get("attributes", {})
           ]
-          assert skinned_primitives, "No primitive contains both joint indices and skin weights"
-          assert doc.get("materials"), "No exported materials"
+          assert len(skinned_primitives) >= 4, f"Expected multiple deforming character pieces, found {len(skinned_primitives)}"
+          materials = [material.get("name", "") for material in doc.get("materials", [])]
+          assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
+          assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
+          assert any("TIDEMARK_SeaGlass_Clasp" in name for name in materials), "TIDEMARK sea-glass material missing"
+          assert any("TIDEMARK_Charcoal_Hair" in name for name in materials), "TIDEMARK hair material missing"
           print(f"PASS TIDEMARK MPFB: {p.stat().st_size / 1048576:.2f} MB, {joints} joints, {len(doc['meshes'])} meshes, {len(skinned_primitives)} weighted primitives")
-          print("Materials:", [material.get("name") for material in doc["materials"]])
+          print("Materials:", materials)
           PY
 
       - name: Upload isolated TIDEMARK prototype and render
