@@ -768,7 +768,8 @@ bpy.ops.export_scene.fbx(
     bake_anim_simplify_factor=0.0,
     axis_forward="-Z",
     axis_up="Y",
-    path_mode="COPY"
+    path_mode="COPY",
+    embed_textures=True
 )
 print("TIDEMARK_MPFB_RESULT", {
     "blend": blend_path,
