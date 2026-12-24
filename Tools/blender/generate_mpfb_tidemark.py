@@ -663,12 +663,35 @@ def locomotion_pose(left_leg, right_leg, left_knee, right_knee, left_arm, right_
         "head": (-lean * 0.2, 0.0, 0.0),
     }
 
+# Relaxed, alert standing rather than a rigid symmetrical bind pose.
+# The support leg stays long while the free leg softens; the pelvis and ribcage
+# counter-shift slightly to keep the head balanced over the feet. Arms hang with
+# a small elbow bend and unequal shoulder relaxation. The slow cycle is breathing
+# and balance correction, not a looping dance or exaggerated sway.
+def relaxed_idle_pose(shift=0.0, breath=0.0):
+    return {
+        "thigh_l": (0.018 + shift * 0.035, 0.0, 0.012),
+        "thigh_r": (-0.012 - shift * 0.018, 0.0, -0.008),
+        "calf_l": (0.018 + max(0.0, shift) * 0.025, 0.0, 0.0),
+        "calf_r": (0.006, 0.0, 0.0),
+        "foot_l": (-0.008, 0.0, 0.0),
+        "foot_r": (0.0, 0.0, 0.0),
+        "upperarm_l": (0.035, 0.0, -0.075),
+        "upperarm_r": (0.018, 0.0, 0.095),
+        "lowerarm_l": (-0.12, 0.0, -0.018),
+        "lowerarm_r": (-0.085, 0.0, 0.012),
+        "spine_02": (breath * 0.55, 0.0, -shift * 0.025),
+        "spine_03": (breath, 0.0, shift * 0.018),
+        "neck_01": (-breath * 0.18, 0.0, -shift * 0.012),
+        "head": (-breath * 0.12, 0.0, shift * 0.01),
+    }
+
 build_pose_action("TIDEMARK_Idle", [
-    (1, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
-    (13, {"spine_03": (0.018, 0.0, 0.0), "neck_01": (-0.006, 0.0, 0.0)}),
-    (25, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
-    (37, {"spine_03": (-0.018, 0.0, 0.0), "neck_01": (0.006, 0.0, 0.0)}),
-    (49, {"spine_03": (0.0, 0.0, 0.0), "neck_01": (0.0, 0.0, 0.0)}),
+    (1, relaxed_idle_pose(-0.55, 0.000)),
+    (13, relaxed_idle_pose(-0.18, 0.010)),
+    (25, relaxed_idle_pose(0.42, 0.018)),
+    (37, relaxed_idle_pose(0.12, 0.010)),
+    (49, relaxed_idle_pose(-0.55, 0.000)),
 ])
 
 build_pose_action("TIDEMARK_Walk", [
