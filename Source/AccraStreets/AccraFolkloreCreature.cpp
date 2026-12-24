@@ -87,6 +87,8 @@ void AAccraFolkloreCreature::Configure(EAccraSpiritKind Kind)
             SasabonsamMesh->SetRelativeRotation(FRotator::ZeroRotator);
             SasabonsamMesh->SetRelativeScale3D(FVector(1.0f));
             SasabonsamMesh->SetVisibility(true, true);
+            AuraMesh->SetVisibility(false, true);
+            SpiritLight->SetVisibility(false, true);
             CoreMesh->SetVisibility(false, true); HeadMesh->SetVisibility(false, true);
             LeftArmMesh->SetVisibility(false, true); RightArmMesh->SetVisibility(false, true);
             LeftLegMesh->SetVisibility(false, true); RightLegMesh->SetVisibility(false, true);
