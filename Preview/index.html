@@ -196,6 +196,14 @@ function filterAvatarClipForRig(root,clip){
  });
  return {clip:safe,droppedMorphTracks};
 }
+function sanitizeAvatarGltfAnimations(gltf){
+ const root=gltf?.scene;
+ const original=Array.isArray(gltf?.animations)?gltf.animations:[];
+ const results=original.map(clip=>filterAvatarClipForRig(root,clip));
+ const dropped=results.reduce((total,item)=>total+item.droppedMorphTracks,0);
+ gltf.animations=results.map(item=>item.clip).filter(clip=>clip.tracks.length>0);
+ return {clips:gltf.animations,dropped};
+}
 function setAvatarShowcase(source,clips=[]){
  if(showcaseModel)showcasePivot.remove(showcaseModel);
  if(showcaseMixer)showcaseMixer.stopAllAction();showcaseMixer=null;
@@ -1301,6 +1309,11 @@ function activatePlayerClip(name,loop=false){
  return true;
 }
 function installCharacter(gltf,assetName,index=selectedAvatarPreset){
+ const animationSanitization=sanitizeAvatarGltfAnimations(gltf);
+ if(window.__ACCRA_DEBUG__)Object.assign(window.__ACCRA_DEBUG__,{
+  playerDroppedMorphTracks:animationSanitization.dropped,
+  playerSanitizedAnimationTracks:animationSanitization.clips.reduce((sum,clip)=>sum+clip.tracks.length,0)
+ });
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
  if(playerMixer)playerMixer.stopAllAction();if(playerRetargetMixer)playerRetargetMixer.stopAllAction();playerRetargetMixer=null;
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
