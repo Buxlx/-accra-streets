@@ -47,6 +47,16 @@ ok, error, was_fixed, details = AssetService.install_asset_pack_zip(
 )
 if not ok:
     raise RuntimeError("MPFB system asset pack installation failed: " + str(error))
+# The official CC0 Shirts 01 pack includes toigo_fisherman_sweater,
+# which gives the character a distinct coastal-workwear knit outer layer.
+shirts_pack = os.environ.get("MPFB_SHIRTS_PACK")
+if not shirts_pack or not os.path.isfile(shirts_pack):
+    raise RuntimeError("MPFB_SHIRTS_PACK must point to the downloaded CC0 Shirts 01 pack")
+shirts_ok, shirts_error, shirts_fixed, shirts_details = AssetService.install_asset_pack_zip(
+    shirts_pack, LocationService.get_user_data(), "BLOCK"
+)
+if not shirts_ok:
+    raise RuntimeError("MPFB CC0 Shirts 01 pack installation failed: " + str(shirts_error))
 AssetService.update_all_asset_lists()
 
 def require_asset(filename, subdir):
@@ -78,18 +88,19 @@ rig.name = "TIDEMARK_CoastalRepair_GameRig"
 
 # MPFB's own CC0 system assets supply real facial, hair and garment geometry.
 asset_specs = [
-    ("low-poly.mhclo", "eyes", "Eyes"),
-    ("eyebrow001.mhclo", "eyebrows", "Eyebrows"),
-    ("eyelashes01.mhclo", "eyelashes", "Eyelashes"),
-    ("teeth_base.mhclo", "teeth", "Teeth"),
-    ("tongue01.mhclo", "tongue", "Tongue"),
-    ("afro01.mhclo", "hair", "Hair"),
-    ("male_worksuit01.mhclo", "clothes", "Clothes"),
+    ("low-poly.mhclo", "eyes", "Eyes", "Eyes"),
+    ("eyebrow001.mhclo", "eyebrows", "Eyebrows", "Eyebrows"),
+    ("eyelashes01.mhclo", "eyelashes", "Eyelashes", "Eyelashes"),
+    ("teeth_base.mhclo", "teeth", "Teeth", "Teeth"),
+    ("tongue01.mhclo", "tongue", "Tongue", "Tongue"),
+    ("afro01.mhclo", "hair", "Hair", "Hair"),
+    ("male_worksuit01.mhclo", "clothes", "Clothes", "WorkSuit"),
+    ("toigo_fisherman_sweater.mhclo", "clothes", "Clothes", "FishermanKnit"),
 ]
 added_assets = {}
-for filename, subdir, asset_type in asset_specs:
+for filename, subdir, asset_type, asset_key in asset_specs:
     asset_path = require_asset(filename, subdir)
-    added_assets[asset_type] = HumanService.add_mhclo_asset(
+    added_assets[asset_key] = HumanService.add_mhclo_asset(
         asset_path, human, asset_type=asset_type, material_type="GAMEENGINE"
     )
 
@@ -119,7 +130,7 @@ rust = pbr("TIDEMARK_Oxidised_Copper_Stitch", (0.36, 0.105, 0.055), 0.76, 0.24, 
 sea_glass = pbr("TIDEMARK_SeaGlass_Clasp", (0.12, 0.37, 0.31), 0.24, 0.16, 42, 0.055)
 hair_material = pbr("TIDEMARK_Charcoal_Hair", (0.012, 0.009, 0.008), 0.74, 0.0, 105, 0.07)
 
-garment = added_assets["Clothes"]
+garment = added_assets["WorkSuit"]
 if garment is None or garment.type != "MESH":
     raise RuntimeError("The MPFB worksuit asset did not create a garment mesh")
 if len(garment.data.materials) == 0:
@@ -128,6 +139,19 @@ else:
     for slot_index in range(len(garment.data.materials)):
         garment.data.materials[slot_index] = cloth
 for polygon in garment.data.polygons:
+    polygon.material_index = 0
+
+knit = added_assets["FishermanKnit"]
+if knit is None or knit.type != "MESH":
+    raise RuntimeError("The CC0 fisherman sweater did not create a garment mesh")
+knit.name = "TIDEMARK_FishermanKnit_OuterLayer"
+knit_material = pbr("TIDEMARK_FishermanKnit_StormCharcoal", (0.038, 0.062, 0.065), 0.94, 0.0, 120, 0.24)
+if len(knit.data.materials) == 0:
+    knit.data.materials.append(knit_material)
+else:
+    for slot_index in range(len(knit.data.materials)):
+        knit.data.materials[slot_index] = knit_material
+for polygon in knit.data.polygons:
     polygon.material_index = 0
 
 hair = added_assets["Hair"]
@@ -486,6 +510,7 @@ def add_tidemark_albedo(material, family, resolution=256):
 
 tidemark_texture_materials = [
     (cloth, "cloth"),
+    (knit_material, "cloth"),
     (webbing, "webbing"),
     (rust, "metal"),
     (sea_glass, "glass"),
@@ -506,7 +531,7 @@ if not any(modifier.type == "ARMATURE" and modifier.object == rig for modifier i
     raise RuntimeError("The MPFB human mesh is not attached to the game rig")
 if len(rig.data.bones) < 50:
     raise RuntimeError("The MPFB game rig is unexpectedly small for the required humanoid export")
-for required in [garment, hair, sling, stitch, clasp, pouch, buckle, *boots]:
+for required in [garment, knit, hair, sling, stitch, clasp, pouch, buckle, *boots]:
     if required.parent != rig and not any(
         modifier.type == "ARMATURE" and modifier.object == rig for modifier in required.modifiers
     ):
