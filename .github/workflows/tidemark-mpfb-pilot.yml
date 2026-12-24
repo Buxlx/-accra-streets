@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "Tools/blender/generate_mpfb_tidemark.py"
+      - "Tools/blender/validate_tidemark_fbx.py"
       - ".github/workflows/tidemark-mpfb-pilot.yml"
 
 permissions:
