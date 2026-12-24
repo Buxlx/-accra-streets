@@ -1117,6 +1117,7 @@ function typeNpcLine(element,line,onComplete){
   if(!element.isConnected){npcTypingTimer=0;return;}
   if(index>=text.length){npcTypingTimer=0;onComplete?.();return;}
   const ch=text[index++];element.textContent+=ch;
+  if(index>=text.length){npcTypingTimer=0;onComplete?.();return;}
   const delay=/[.!?…]/.test(ch)?125:/[,;:]/.test(ch)?72:24;
   npcTypingTimer=setTimeout(tick,delay);
  };
