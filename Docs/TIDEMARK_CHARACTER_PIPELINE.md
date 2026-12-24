@@ -24,7 +24,7 @@ TIDEMARK art direction is not delegated to MPFB presets. Blender authors:
 - Paired coastal-repair boots with shaped toe boxes, separate rubber outsoles and copper lace eyelets.
 - UVs and packed tileable base-colour textures for indigo cloth, rust webbing, metal, sea-glass, hair, thread, boot leather and rubber.
 
-The material textures are actual generated image assets connected to Principled BSDF Base Color, packed into the .blend and embedded in the GLB. Procedural Noise/Bump nodes alone are not considered exportable material maps. The automated gate requires packed images and verifies material-specific base-colour texture links.
+The material textures are actual generated image assets connected to Principled BSDF Base Color, packed into the .blend and embedded in the GLB. Before FBX export, the generated albedo maps are also written to the matching `TIDEMARK_MPFb_Prototype.fbm/` companion folder so FBX Video nodes have valid relative media paths as well as embedded content. The artifact ships that folder beside the FBX. Procedural Noise/Bump nodes alone are not considered exportable material maps. The automated gate requires material-specific base-colour texture links and confirms the FBX round-trip can resolve the embedded or companion image files.
 
 The worksuit remains the under-layer and the CC0 fisherman sweater is the outer layer. The imported garments are real fitted clothing geometry, but they are not final bespoke multi-panel TIDEMARK tailoring; that still needs a dedicated garment sculpt/retopo stage and visual fitting review.
 
