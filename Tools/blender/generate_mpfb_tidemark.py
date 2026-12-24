@@ -173,8 +173,8 @@ centerline_xz = [
     (lo.x + width * 0.685, lo.z + height * 0.515),
 ]
 centerline = [(x, z, front_surface_y(x, z)) for x, z in centerline_xz]
-half_widths = [width * 0.012, width * 0.013, width * 0.014, width * 0.013, width * 0.011]
-webbing = pbr("TIDEMARK_RustRed_Repair_Webbing", (0.105, 0.025, 0.018), 0.88, 0.0, 88, 0.18)
+half_widths = [width * 0.017, width * 0.018, width * 0.019, width * 0.018, width * 0.016]
+webbing = pbr("TIDEMARK_RustRed_Repair_Webbing", (0.24, 0.060, 0.034), 0.88, 0.0, 88, 0.18)
 sling_verts = []
 for index, (cx, cz, cy) in enumerate(centerline):
     previous = centerline[max(0, index - 1)]
@@ -198,9 +198,9 @@ sling_mesh.update()
 sling = bpy.data.objects.new("TIDEMARK_Asymmetric_RepairHarness", sling_mesh)
 bpy.context.collection.objects.link(sling)
 sling_solid = sling.modifiers.new("Reclaimed textile thickness", "SOLIDIFY")
-sling_solid.thickness = 0.006
+sling_solid.thickness = 0.009
 sling_bevel = sling.modifiers.new("Worn webbing edges", "BEVEL")
-sling_bevel.width = 0.002
+sling_bevel.width = 0.0035
 sling_bevel.segments = 2
 
 bone_name = next(
@@ -296,11 +296,11 @@ bind_accessory(clasp, fallback_bone=spine02)
 hip_x, hip_z, _hip_y = centerline[-1]
 pouch_x = hip_x - width * 0.020
 pouch_z = hip_z - height * 0.010
-pouch_y = front_surface_y(pouch_x, pouch_z) - 0.009
+pouch_y = front_surface_y(pouch_x, pouch_z) + depth * 0.040
 bpy.ops.mesh.primitive_cube_add(size=1, location=(pouch_x, pouch_y, pouch_z))
 pouch = bpy.context.object
 pouch.name = "TIDEMARK_Repaired_Salvage_Pouch"
-pouch.dimensions = (width * 0.075, depth * 0.105, height * 0.052)
+pouch.dimensions = (width * 0.070, depth * 0.090, height * 0.050)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 pouch.data.materials.append(cloth)
 pouch_bevel = pouch.modifiers.new("Rounded battered pouch seams", "BEVEL")
@@ -321,9 +321,9 @@ buckle_bevel.width = 0.002
 buckle_bevel.segments = 2
 bind_accessory(buckle, fallback_bone=pelvis)
 
-# Paired coastal-repair boots: fitted to the actual foot bones, with a separate
-# protective outsole and a salt-worn upper. The boot pieces follow foot motion.
-boot_upper = pbr("TIDEMARK_StormCharcoal_Boot_Leather", (0.022, 0.031, 0.035), 0.82, 0.02, 110, 0.12)
+# Paired coastal-repair boots: shaped toe boxes and protective outsoles,
+# fitted to the actual foot bones rather than oversized spherical slippers.
+boot_upper = pbr("TIDEMARK_StormCharcoal_Boot_Leather", (0.032, 0.043, 0.047), 0.82, 0.02, 110, 0.12)
 boot_sole = pbr("TIDEMARK_Rubber_SaltSole", (0.008, 0.012, 0.013), 0.94, 0.0, 58, 0.16)
 boots = []
 for side in ("l", "r"):
@@ -333,49 +333,53 @@ for side in ("l", "r"):
     head = rig.matrix_world @ foot_bone.head_local
     tail = rig.matrix_world @ foot_bone.tail_local
     foot_axis = tail - head
-    foot_length = max(0.075, foot_axis.length)
+    foot_length = max(0.14, foot_axis.length * 1.18)
     orientation = Vector((0.0, 1.0, 0.0)).rotation_difference(foot_axis.normalized())
-    boot_center = head.lerp(tail, 0.53)
-    boot_center.z = min(head.z, tail.z) + height * 0.020
+    boot_center = head.lerp(tail, 0.56)
+    boot_center.z = lo.z + height * 0.035
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=boot_center)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=boot_center)
     upper = bpy.context.object
     upper.name = "TIDEMARK_CoastalRepair_Boot_" + side.upper()
     upper.rotation_mode = "QUATERNION"
     upper.rotation_quaternion = orientation
-    upper.scale = (width * 0.072, foot_length * 0.78, height * 0.030)
+    upper.dimensions = (width * 0.088, foot_length * 1.28, height * 0.060)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     upper.data.materials.append(boot_upper)
-    for polygon in upper.data.polygons:
-        polygon.use_smooth = True
+    upper_bevel = upper.modifiers.new("Moulded leather toe and ankle", "BEVEL")
+    upper_bevel.width = min(width * 0.018, height * 0.018)
+    upper_bevel.segments = 4
+    upper.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     bind_accessory(upper, fallback_bone="foot_" + side)
     boots.append(upper)
 
     sole_center = boot_center.copy()
-    sole_center.z -= height * 0.020
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=sole_center)
+    sole_center.z = lo.z + height * 0.004
+    bpy.ops.mesh.primitive_cube_add(size=1, location=sole_center)
     sole = bpy.context.object
     sole.name = "TIDEMARK_SaltSole_" + side.upper()
     sole.rotation_mode = "QUATERNION"
     sole.rotation_quaternion = orientation
-    sole.scale = (width * 0.078, foot_length * 0.80, height * 0.010)
+    sole.dimensions = (width * 0.096, foot_length * 1.34, height * 0.014)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     sole.data.materials.append(boot_sole)
-    for polygon in sole.data.polygons:
-        polygon.use_smooth = True
+    sole_bevel = sole.modifiers.new("Continuous rubber outsole edge", "BEVEL")
+    sole_bevel.width = min(width * 0.012, height * 0.006)
+    sole_bevel.segments = 3
+    sole.modifiers.new("Weighted sole normals", "WEIGHTED_NORMAL")
     bind_accessory(sole, fallback_bone="foot_" + side)
     boots.append(sole)
 
-    # Three small reclaimed-copper eyelets on the outside of each boot.
+    # Three small copper lace eyelets run along the ankle-facing side.
     lateral = 1.0 if side == "l" else -1.0
     for eyelet_index in range(3):
         eyelet_pos = boot_center + Vector((
-            lateral * width * 0.060,
-            -foot_length * 0.14 + eyelet_index * foot_length * 0.12,
-            height * 0.012
+            lateral * width * 0.040,
+            -foot_length * 0.22 + eyelet_index * foot_length * 0.13,
+            height * 0.022
         ))
         bpy.ops.mesh.primitive_uv_sphere_add(
-            segments=12, ring_count=8, radius=max(0.004, width * 0.006),
+            segments=12, ring_count=8, radius=max(0.003, width * 0.0045),
             location=eyelet_pos
         )
         eyelet = bpy.context.object
@@ -386,90 +390,6 @@ for side in ("l", "r"):
             polygon.use_smooth = True
         bind_accessory(eyelet, fallback_bone="foot_" + side)
         boots.append(eyelet)
-
-# Explicit UVs and packed tileable microtextures make TIDEMARK materials
-# survive GLB/FBX export; procedural Blender-only nodes do not.
-import math
-import random
-
-def ensure_uvs(obj):
-    if obj.type != "MESH" or obj.data.uv_layers:
-        return
-    uv_layer = obj.data.uv_layers.new(name="UVMap")
-    verts = obj.data.vertices
-    min_x = min((v.co.x for v in verts), default=0.0)
-    max_x = max((v.co.x for v in verts), default=1.0)
-    min_y = min((v.co.y for v in verts), default=0.0)
-    max_y = max((v.co.y for v in verts), default=1.0)
-    min_z = min((v.co.z for v in verts), default=0.0)
-    max_z = max((v.co.z for v in verts), default=1.0)
-    dx = max(1e-6, max_x - min_x)
-    dy = max(1e-6, max_y - min_y)
-    dz = max(1e-6, max_z - min_z)
-    for loop in obj.data.loops:
-        vertex = verts[loop.vertex_index].co
-        uv_layer.data[loop.index].uv = (
-            (vertex.x - min_x) / dx,
-            (vertex.z - min_z) / dz if dz > dy else (vertex.y - min_y) / dy
-        )
-
-def add_tileable_texture(material, family, size=256):
-    nodes = material.node_tree.nodes
-    links = material.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
-    if bsdf is None:
-        raise RuntimeError("Missing Principled BSDF for " + material.name)
-    base = tuple(bsdf.inputs["Base Color"].default_value[:3])
-    seed = sum(ord(c) for c in material.name) & 0xFFFFFFFF
-    rng = random.Random(seed)
-    pixels = [0.0] * (size * size * 4)
-    for y in range(size):
-        for x in range(size):
-            # Fine, repeating cloth grain, salt flecks and tiny irregular wear.
-            weave_x = 0.5 + 0.5 * math.sin((x % 8) * math.pi * 0.5)
-            weave_y = 0.5 + 0.5 * math.sin((y % 8) * math.pi * 0.5)
-            if family in ("cloth", "webbing"):
-                grain = 0.86 + 0.075 * weave_x + 0.045 * weave_y
-                if (x % 16 == 0) or (y % 16 == 0):
-                    grain *= 0.94
-            elif family in ("leather", "rubber"):
-                grain = 0.91 + 0.035 * weave_x + 0.025 * weave_y
-            elif family == "metal":
-                grain = 0.94 + 0.025 * weave_x + 0.02 * weave_y
-            else:
-                grain = 0.97 + 0.012 * weave_x + 0.012 * weave_y
-            if family in ("cloth", "webbing") and rng.random() < 0.006:
-                grain *= 0.68
-            grain *= 0.985 + rng.random() * 0.03
-            idx = (y * size + x) * 4
-            pixels[idx] = min(1.0, base[0] * grain)
-            pixels[idx + 1] = min(1.0, base[1] * grain)
-            pixels[idx + 2] = min(1.0, base[2] * grain)
-            pixels[idx + 3] = 1.0
-    image = bpy.data.images.new(
-        name=material.name + "_PackedTile",
-        width=size, height=size, alpha=False, float_buffer=False
-    )
-    image.pixels.foreach_set(pixels)
-    image.pack()
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.name = material.name + "_BaseColorTexture"
-    tex.label = "TIDEMARK tileable " + family
-    tex.image = image
-    tex.extension = "REPEAT"
-    tex.interpolation = "Linear"
-    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    return image
-
-texture_materials = [
-    (cloth, "cloth"), (webbing, "webbing"), (rust, "metal"),
-    (sea_glass, "glass"), (hair_material, "cloth"),
-    (salt_thread, "cloth"), (boot_upper, "leather"), (boot_sole, "rubber")
-]
-for material, family in texture_materials:
-    add_tileable_texture(material, family)
-for obj in bpy.context.scene.objects:
-    ensure_uvs(obj)
 
 # Validate the actual hierarchy before any export is accepted.
 bpy.context.view_layer.update()
