@@ -9,7 +9,7 @@ on:
       - ".github/workflows/tidemark-mpfb-pilot.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tidemark-mpfb-${{ github.ref_name }}
@@ -182,6 +182,21 @@ jobs:
       - name: Round-trip import Unreal FBX and verify embedded textures and animation takes
         run: |
           blender --background --python-exit-code 1 --python Tools/blender/validate_tidemark_fbx.py -- Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.fbx
+
+      - name: Install validated TIDEMARK character into the live browser preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          install -m 0644 Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb Preview/assets/Accra_Player_Streetwear.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Preview/assets/Accra_Player_Streetwear.glb
+          if git diff --cached --quiet; then
+            echo "TIDEMARK browser character already current"
+          else
+            git commit -m "Install validated TIDEMARK player in browser preview"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Upload isolated TIDEMARK prototype and render
         if: always()
