@@ -266,7 +266,7 @@ scene.render.resolution_percentage=100; scene.view_settings.view_transform="AgX"
 scene.render.filepath=os.path.join(OUT,"Accra_Sasabonsam_Preview.png")
 bpy.ops.render.render(write_still=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"Accra_Sasabonsam_Source.blend"))
-bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); rig.select_set(True)
+bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); detail.select_set(True); rig.select_set(True)
 bpy.context.view_layer.objects.active=rig
 
 gltf=bpy.ops.export_scene.gltf; gp={p.identifier for p in gltf.get_rna_type().properties}
