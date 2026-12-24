@@ -2,6 +2,10 @@ name: Experimental TIDEMARK MPFB Character Pilot
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "Tools/blender/generate_mpfb_tidemark.py"
+      - ".github/workflows/tidemark-mpfb-pilot.yml"
 
 permissions:
   contents: read
