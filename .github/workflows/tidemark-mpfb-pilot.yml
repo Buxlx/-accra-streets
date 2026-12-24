@@ -78,6 +78,18 @@ jobs:
           unzip -Z1 /tmp/makehuman_system_assets_cc0.zip | grep -q "afro01.mhclo"
           echo "MPFB_ASSET_PACK=/tmp/makehuman_system_assets_cc0.zip" >> "$GITHUB_ENV"
 
+      - name: Download official CC0 Shirts 01 fisherman sweater pack
+        run: |
+          url_primary="https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip"
+          url_mirror="https://files2.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip"
+          if ! curl -fL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "$url_primary" -o /tmp/shirts01_cc0.zip; then
+            rm -f /tmp/shirts01_cc0.zip
+            curl -fL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "$url_mirror" -o /tmp/shirts01_cc0.zip
+          fi
+          unzip -tq /tmp/shirts01_cc0.zip
+          unzip -Z1 /tmp/shirts01_cc0.zip | grep -q "toigo_fisherman_sweater.mhclo"
+          echo "MPFB_SHIRTS_PACK=/tmp/shirts01_cc0.zip" >> "$GITHUB_ENV"
+
       - name: Generate TIDEMARK human, rig, clothing and preview
         run: |
           mkdir -p Exports/Experimental/TIDEMARK-MPFB
@@ -98,7 +110,7 @@ jobs:
           assert b"TIDEMARK" in fbx_bytes, "FBX does not contain the TIDEMARK character objects"
           for clip in (b"TIDEMARK_Idle", b"TIDEMARK_Walk", b"TIDEMARK_Run", b"TIDEMARK_JumpStart", b"TIDEMARK_JumpAir", b"TIDEMARK_JumpLand"):
               assert clip in fbx_bytes, f"FBX animation take missing: {clip.decode()}"
-          print(f"PASS Unreal interchange FBX with Idle/Walk/Run takes: {fbx.stat().st_size / 1048576:.2f} MB")
+          print(f"PASS Unreal interchange FBX with six takes and embedded media requested: {fbx.stat().st_size / 1048576:.2f} MB")
           p = Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
           raw = p.read_bytes()
           magic, version, total = struct.unpack_from("<4sII", raw, 0)
@@ -119,6 +131,7 @@ jobs:
               "TIDEMARK_Reclaimed_SeaGlass_Fastener",
               "TIDEMARK_Repaired_Salvage_Pouch",
               "TIDEMARK_Oxidised_Copper_Buckle",
+              "TIDEMARK_FishermanKnit_OuterLayer",
               "TIDEMARK_CoastalRepair_Boot_L",
               "TIDEMARK_CoastalRepair_Boot_R",
               "TIDEMARK_SaltSole_L",
@@ -146,7 +159,7 @@ jobs:
               for material in doc.get("materials", [])
           ], indent=2))
           print("EXPORTED_IMAGE_DIAGNOSTICS", json.dumps(doc.get("images", []), indent=2))
-          for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
+          for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_FishermanKnit_StormCharcoal", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
               material = next((v for k, v in materials_by_name.items() if material_name in k), None)
               assert material and material.get("pbrMetallicRoughness", {}).get("baseColorTexture"), f"Packed color texture missing for {material_name}"
           print(f"PASS packed TIDEMARK base-colour textures: {len(images)} images")
