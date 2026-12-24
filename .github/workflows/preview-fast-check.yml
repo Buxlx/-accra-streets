@@ -89,6 +89,9 @@ jobs:
           if(!clockAfterKey.automatic||clockAfterKey.hour<clockEnd.hour||clockAfterKey.hour-clockEnd.hour>.5)throw new Error('Manual key changed or stalled the autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey}));
           const clockControls=await page.evaluate(()=>({mobileButton:!!document.querySelector('[data-tap="KeyN"]'),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1')}));
           if(clockControls.mobileButton||!clockControls.anchor)throw new Error('World clock still exposes player controls or lacks a persistent anchor: '+JSON.stringify(clockControls));
+          const routine=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcRoutineDescription(0));
+          if(!routine.role||!routine.activity||!routine.period)throw new Error('NPC daily routine context missing: '+JSON.stringify(routine));
+          console.log('PASS gameplay: resident dialogue exposes live role, current scheduled task and autonomous time period: '+JSON.stringify(routine));
           const community=await page.evaluate(()=>{
             const d=window.__ACCRA_DEBUG__,before=d.progressState();
             if(!d.beginCommunityQuest(2))throw new Error('Community quest did not start');
