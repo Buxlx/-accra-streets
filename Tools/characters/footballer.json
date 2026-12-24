@@ -27,13 +27,23 @@
     "jacket": "none",
     "bottom": "cargo_shorts",
     "shoes": "sneakers",
-    "accessories": ["watch"],
+    "accessories": [
+      "watch"
+    ],
     "carry": "none",
     "garmentStyles": {
-      "football_shirt": {"pattern": "stripes", "color": "#174b43", "color2": "#e2b34d", "number": 10},
-      "cargo_shorts": {"pattern": "solid", "color": "#252d31"}
+      "football_shirt": {
+        "pattern": "stripes",
+        "color": "#263b45",
+        "color2": "#a45e49",
+        "number": 10
+      },
+      "cargo_shorts": {
+        "pattern": "solid",
+        "color": "#24292b"
+      }
     },
-    "detail": "medium",
+    "detail": "high",
     "rig": "game",
     "faceBones": true,
     "faceShapes": true,
