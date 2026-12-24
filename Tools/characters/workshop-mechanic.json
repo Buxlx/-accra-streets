@@ -34,14 +34,14 @@
     "garmentStyles": {
       "uniform_camp_shirt": {
         "pattern": "khaki",
-        "color": "#214a45"
+        "color": "#343b35"
       },
       "cargo_pants": {
         "pattern": "khaki",
-        "color": "#a95d31"
+        "color": "#795344"
       }
     },
-    "detail": "medium",
+    "detail": "high",
     "rig": "game",
     "faceBones": true,
     "faceShapes": true,
@@ -49,8 +49,6 @@
     "restPose": "A",
     "animations": true,
     "teeth": "teeth_base",
-    "tongue": true,
-    "attractiveness": 0.76,
-    "breastSize": 0.52
+    "tongue": true
   }
 }
