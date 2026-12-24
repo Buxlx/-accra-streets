@@ -203,8 +203,17 @@ for i, (cx, cz, cy) in enumerate(centerline):
 stitch = bpy.data.objects.new("TIDEMARK_SaltStitch_Seam", stitch_curve)
 bpy.context.collection.objects.link(stitch)
 stitch_curve.materials.append(rust)
+
+# Blender curves cannot own vertex groups. Convert the beveled seam into a
+# real mesh first, then assign deform weights and the armature modifier.
+bpy.ops.object.select_all(action="DESELECT")
+stitch.select_set(True)
+bpy.context.view_layer.objects.active = stitch
+bpy.ops.object.convert(target="MESH")
+stitch = bpy.context.object
+stitch.name = "TIDEMARK_SaltStitch_Seam"
 stitch_group = stitch.vertex_groups.new(name=bone_name)
-stitch_group.add(list(range(len(stitch_spline.points))), 1.0, "REPLACE")
+stitch_group.add(list(range(len(stitch.data.vertices))), 1.0, "REPLACE")
 stitch_armature = stitch.modifiers.new("Follow TIDEMARK game rig", "ARMATURE")
 stitch_armature.object = rig
 stitch.parent = rig
