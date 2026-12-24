@@ -1172,6 +1172,7 @@ function decodeMeshoptBufferAsync(count,stride,source,mode,filter){
  });
 }
 const characterMeshoptDecoder={supported:MeshoptDecoder.supported,ready:MeshoptDecoder.ready,decodeGltfBuffer:MeshoptDecoder.decodeGltfBuffer.bind(MeshoptDecoder),decodeGltfBufferAsync:decodeMeshoptBufferAsync};
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.meshoptDecoderState=()=>({disabled:meshoptWorkerDisabled,fallbacks:meshoptWorkerFallbackCount,fallbackReason:meshoptWorkerFallbackReason,queued:meshoptDecodeQueue.length,workers:meshoptWorkers.map(w=>({ready:w.ready,busy:w.busy,job:w.currentJob?.id||null}))});
 const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(characterMeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
