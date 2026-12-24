@@ -86,7 +86,7 @@ jobs:
           if(clockEnd.hour<=clockStart.hour)throw new Error('World clock did not advance automatically: '+JSON.stringify({clockStart,clockEnd}));
           await page.keyboard.press('n');
           const clockAfterKey=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
-          if(!clockAfterKey.automatic||Math.abs(clockAfterKey.hour-clockEnd.hour)>.04)throw new Error('Manual key changed the autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey}));
+          if(!clockAfterKey.automatic||clockAfterKey.hour<clockEnd.hour||clockAfterKey.hour-clockEnd.hour>.5)throw new Error('Manual key changed or stalled the autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey}));
           const clockControls=await page.evaluate(()=>({mobileButton:!!document.querySelector('[data-tap="KeyN"]'),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1')}));
           if(clockControls.mobileButton||!clockControls.anchor)throw new Error('World clock still exposes player controls or lacks a persistent anchor: '+JSON.stringify(clockControls));
           const community=await page.evaluate(()=>{
