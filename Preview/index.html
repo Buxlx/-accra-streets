@@ -2090,7 +2090,7 @@ function recolorHero(index){
  heroAvatarMesh.scale.set(look.width,look.height,look.width);
 }
 
-let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,landingImpact=0,nightMode=false,worldHour=7,lastWorldClockMinute=-1,sprintRecoveryDelay=0;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
+let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,landingImpact=0,nightMode=false,worldHour=7,nightBlend=0,lastWorldClockMinute=-1,sprintRecoveryDelay=0;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
 function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
 function formatWorldTime(hour){const h=Math.floor(hour)%24,m=Math.floor((hour-Math.floor(hour))*60),period=h>=12?'PM':'AM';return String(h%12||12).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+period;}
 const worldClockHud=document.createElement('div');worldClockHud.id='world-clock-hud';Object.assign(worldClockHud.style,{position:'fixed',top:'18px',right:'22px',zIndex:'35',padding:'8px 12px',border:'1px solid rgba(225,190,135,.35)',borderRadius:'8px',background:'rgba(8,17,20,.76)',color:'#f2e5cf',font:'700 12px/1.2 Arial,sans-serif',letterSpacing:'.12em',pointerEvents:'none',backdropFilter:'blur(8px)'});worldClockHud.textContent='07:00 AM · ACCRA';document.body.appendChild(worldClockHud);
@@ -2420,7 +2420,7 @@ for(const cloud of weatherClouds){cloud.position.x+=windVector.x*.08*cloud.userD
 cloudMaterial.opacity=THREE.MathUtils.damp(cloudMaterial.opacity,cloudOpacity,1.1,dt);
 const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);wetRoadMaterial.opacity=.24*wetness;for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
 worldHour=(7+clock.elapsedTime/60)%24;nightMode=worldHour>=19||worldHour<6;
-const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5),nightBlend=Math.max(duskBlend,dawnBlend);
+const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5);nightBlend=Math.max(duskBlend,dawnBlend);
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=new THREE.Color().lerpColors(daySky,nightSky,nightBlend);
 scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
 const worldMinute=Math.floor(worldHour*60);if(worldMinute!==lastWorldClockMinute){lastWorldClockMinute=worldMinute;worldClockHud.textContent=formatWorldTime(worldHour)+' · ACCRA';}
