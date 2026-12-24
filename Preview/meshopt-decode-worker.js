@@ -1,0 +1,18 @@
+import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
+await MeshoptDecoder.ready;
+self.onmessage = ({ data }) => {
+  try {
+    const output = new ArrayBuffer(data.count * data.stride);
+    MeshoptDecoder.decodeGltfBuffer(
+      new Uint8Array(output),
+      data.count,
+      data.stride,
+      new Uint8Array(data.source),
+      data.mode,
+      data.filter
+    );
+    self.postMessage({ id: data.id, output }, [output]);
+  } catch (error) {
+    self.postMessage({ id: data.id, error: String(error?.message || error) });
+  }
+};
