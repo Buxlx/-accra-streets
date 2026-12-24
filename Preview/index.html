@@ -1114,6 +1114,7 @@ const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_P
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
+let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null,freeMotionLibraryPromise=null,freeMotionLibrary=null,freeMotionInstalledFor=null;
 let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
@@ -1231,10 +1232,20 @@ const crowdTemplateStatus=['idle','idle','idle','idle'];
 async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
  if(!crowdLoadPromises[index]){
-  crowdTemplateStatus[index]='loading';
-  crowdLoadPromises[index]=loadCharacterGLB(crowdAssetPaths[index]).then(g=>{
+  crowdTemplateStatus[index]='queued';
+  // GLTFLoader shares its Meshopt decoder across assets. Queue the four
+  // compressed archetypes so mobile/headless browsers do not launch four
+  // decoder worker pools at once and leave every resident in "loading".
+  const task=crowdTemplateLoadQueue.then(()=>{
+   crowdTemplateStatus[index]='loading';
+   return loadCharacterGLB(crowdAssetPaths[index]);
+  }).then(g=>{
    crowdCache[index]=g;crowdTemplateStatus[index]='loaded';return g;
-  }).catch(error=>{crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;});
+  }).catch(error=>{
+   crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;
+  });
+  crowdLoadPromises[index]=task;
+  crowdTemplateLoadQueue=task.catch(()=>{});
  }
  return crowdLoadPromises[index];
 }
