@@ -27,15 +27,30 @@
     "jacket": "racing_jacket",
     "bottom": "baggy_jeans",
     "shoes": "sneakers",
-    "accessories": ["cuban_chain", "watch", "shoulder_drape"],
+    "accessories": [
+      "watch",
+      "shoulder_drape"
+    ],
     "carry": "backpack",
     "garmentStyles": {
-      "oversized_tee": {"pattern": "ankara", "color": "#c18a2d", "color2": "#173f39"},
-      "shoulder_drape": {"pattern": "kente", "color": "#d4a642", "color2": "#173f39"},
-      "racing_jacket": {"pattern": "solid", "color": "#142a2c"},
-      "baggy_jeans": {"pattern": "denim", "color": "#293d54"}
+      "oversized_tee": {
+        "pattern": "solid",
+        "color": "#e7e1d4"
+      },
+      "shoulder_drape": {
+        "pattern": "solid",
+        "color": "#758c83"
+      },
+      "racing_jacket": {
+        "pattern": "solid",
+        "color": "#252c30"
+      },
+      "baggy_jeans": {
+        "pattern": "denim",
+        "color": "#202b34"
+      }
     },
-    "detail": "medium",
+    "detail": "high",
     "rig": "game",
     "faceBones": true,
     "faceShapes": true,
