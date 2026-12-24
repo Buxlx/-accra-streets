@@ -79,6 +79,23 @@ jobs:
           if(!before.ready||before.rendering.shadowsEnabled!==true||before.population.agents!==54||before.population.mindGraphs!==54||before.population.instanced!==0||before.styles.styledResidents!==54||before.styles.uniqueOutfitStyles<6||before.styles.uniqueHairStyles<4||!Number.isFinite(before.perf.fps)||before.perf.fps<=0)throw new Error('Desktop runtime check failed: '+JSON.stringify(before));
           await page.locator('#enter').evaluate(el=>el.click());
           await page.waitForFunction(()=>document.getElementById('start').style.display==='none',null,{timeout:10000});
+          const clockStart=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
+          if(!clockStart.automatic)throw new Error('World clock is not autonomous: '+JSON.stringify(clockStart));
+          await page.waitForTimeout(1500);
+          const clockEnd=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
+          if(clockEnd.hour<=clockStart.hour)throw new Error('World clock did not advance automatically: '+JSON.stringify({clockStart,clockEnd}));
+          await page.keyboard.press('n');
+          const clockAfterKey=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
+          if(!clockAfterKey.automatic||Math.abs(clockAfterKey.hour-clockEnd.hour)>.04)throw new Error('Manual key changed the autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey}));
+          const community=await page.evaluate(()=>{
+            const d=window.__ACCRA_DEBUG__,before=d.progressState();
+            if(!d.beginCommunityQuest(2))throw new Error('Community quest did not start');
+            [0,1,3].forEach(i=>d.helpResident(i));
+            return {quest:d.communityQuestState(),before,after:d.progressState()};
+          });
+          if(community.quest.status!=='complete'||community.quest.helped.length!==3||community.after.xp-community.before.xp<75||community.after.cash-community.before.cash<25)throw new Error('Community quest did not complete with its rewards: '+JSON.stringify(community));
+          console.log('PASS gameplay: autonomous day-night clock advances and community quest rewards three unique resident interactions');
+
           try{await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__?.populationState?.();return !!s&&s.skinned>0&&s.crowdAssets>0&&s.crowdSkinnedMeshes>0;},null,{timeout:300000});}catch(e){const diagnostic=await page.evaluate(()=>({population:window.__ACCRA_DEBUG__?.populationState?.(),debug:window.__ACCRA_DEBUG__?.crowdLoadErrors,meshopt:window.__ACCRA_DEBUG__?.meshoptDecoderState?.(),nearestResidentDistance:window.__ACCRA_DEBUG__?.nearestResidentDistance,requests:window.__ACCRA_FAILED_REQUESTS__||[]}));diagnostic.crowdRequests=crowdRequests;throw new Error('Resident GLB preload timed out: '+JSON.stringify(diagnostic));}
           const crowdLoaded=await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState());
           if(crowdLoaded.skinned<1||crowdLoaded.crowdAssets<1||crowdLoaded.crowdSkinnedMeshes<1||failedCrowdAssets.length)throw new Error('Authored crowd GLB load failed: '+JSON.stringify({crowdLoaded,failedCrowdAssets}));
