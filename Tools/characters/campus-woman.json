@@ -33,8 +33,9 @@
     "carry": "handbag",
     "garmentStyles": {
       "camp_shirt": {
-        "pattern": "solid",
-        "color": "#304b50"
+        "pattern": "tropical",
+        "color": "#304b50",
+        "color2": "#758c83"
       },
       "baggy_jeans": {
         "pattern": "denim",
