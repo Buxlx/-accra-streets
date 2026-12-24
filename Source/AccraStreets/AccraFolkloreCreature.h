@@ -7,6 +7,7 @@
 class UStaticMeshComponent;
 class USceneComponent;
 class UPointLightComponent;
+class USkeletalMeshComponent;
 class AAccraStreetsCharacter;
 
 UENUM(BlueprintType)
@@ -37,6 +38,7 @@ private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RightArmMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> LeftLegMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RightLegMesh;
+    UPROPERTY(VisibleAnywhere, Category="Creature Visuals") TObjectPtr<USkeletalMeshComponent> SasabonsamMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> SpiritLight;
     EAccraSpiritKind SpiritKind = EAccraSpiritKind::Mmoatia;
     float Health = 55.0f;
