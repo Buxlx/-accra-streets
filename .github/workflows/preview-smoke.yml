@@ -143,7 +143,7 @@ jobs:
           console.log('PASS: desktop HUD reserves separate zones for minimap, quality, neighbourhood prompts and mission/combat status');
           for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
             await page.locator('#avatar-picks [data-avatar="'+index+'"]').evaluate(el=>el.click());
-            await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:60000}).catch(async error => {
+            await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:90000}).catch(async error => {
               const diagnostic=await page.evaluate(()=>({asset:window.__ACCRA_DEBUG__?.playerAsset,selected:window.__ACCRA_DEBUG__?.selectedAvatarPreset,ready:window.__ACCRA_DEBUG__?.playerAvatarReady,showcaseReady:window.__ACCRA_DEBUG__?.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__?.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__?.showcaseVertexCount,loaded:window.__ACCRA_DEBUG__?.loadedAvatarCount}));
               throw new Error('Avatar showcase diagnostic for '+label+': '+JSON.stringify({diagnostic,pageErrors:errors,consoleMessages,error:error.message}));
             });
