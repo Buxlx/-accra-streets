@@ -36,7 +36,9 @@ bpy.ops.import_scene.fbx(
     filepath=fbx_path,
     use_anim=True,
     use_custom_props=True,
-    ignore_leaf_bones=True,
+    # Preserve real terminal deform bones (head, distal fingers, feet).
+    # Ignoring leaf bones here would falsely report a broken source skeleton.
+    ignore_leaf_bones=False,
     automatic_bone_orientation=False,
     force_connect_children=False
 )
