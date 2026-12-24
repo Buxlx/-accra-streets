@@ -111,6 +111,16 @@ required_embedded_maps = (
     "TIDEMARK_Charcoal_Hair_BaseColour",
     "TIDEMARK_SaltStitch_Thread_BaseColour",
 )
+fbm_directory = os.path.splitext(fbx_path)[0] + ".fbm"
+companion_map_files = [
+    os.path.join(fbm_directory, name + ".png")
+    for name in required_embedded_maps
+]
+missing_companion_files = [path for path in companion_map_files if not os.path.isfile(path)]
+if missing_companion_files:
+    raise RuntimeError(
+        "FBX companion media folder is incomplete: " + repr(missing_companion_files)
+    )
 missing_maps = [name for name in required_embedded_maps if not any(name in found for found in image_names)]
 if missing_maps:
     raise RuntimeError("FBX round-trip embedded texture maps are missing: " + repr(missing_maps))
