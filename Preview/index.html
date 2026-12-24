@@ -1283,7 +1283,7 @@ function getClip(gltf,kind){
  return clip?filterAvatarClipForRig(gltf.scene,clip).clip:null;
 }
 function getLegacyJumpClip(gltf){
- const clip=gltf.animations.find(c=>/\\bjump\\b/i.test(c.name)&&!/(jumpstart|jumpair|jumpland)/i.test(c.name))||null;
+ const clip=gltf.animations.find(c=>c.name.toLowerCase().includes('jump')&&!/(jumpstart|jumpair|jumpland)/i.test(c.name))||null;
  return clip?filterAvatarClipForRig(gltf.scene,clip).clip:null;
 }
 function activatePlayerClip(name,loop=false){
@@ -2514,18 +2514,77 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
   activePlayerAnim=araJumpState==='ground'?(actualSpeed<.15?'Idle':actualSpeed<2.45?'Walk':'Run'):(araJumpState==='landing'?'JumpLand':'Jump');
  }else{
-  const airborneAction=!onGround&&playerActions.Jump?playerActions.Jump:null;
-  if(airborneAction){
-   if(activePlayerAction!==airborneAction){airborneAction.reset().setLoop(THREE.LoopOnce,1);airborneAction.clampWhenFinished=true;airborneAction.fadeIn(.12).play();if(activePlayerAction)activePlayerAction.fadeOut(.12);activePlayerAction=airborneAction;activePlayerAnim='Jump';}
+  const hasJumpSequence=!!(playerActions.JumpStart||playerActions.JumpAir||playerActions.JumpLand);
+  let jumpPlaying=false;
+  if(hasJumpSequence){
+   if(!onGround){
+    if(araJumpState==='ground'){
+     araJumpState='takeoff';araJumpElapsed=0;
+     if(!activatePlayerClip('JumpStart',false))activatePlayerClip('JumpAir',true);
+    }
+    if(araJumpState==='takeoff'){
+     araJumpElapsed+=dt;
+     const takeoffDuration=playerActions.JumpStart?.getClip().duration||.18;
+     if(!playerActions.JumpStart||araJumpElapsed>=Math.max(.08,takeoffDuration*.88)){
+      if(!activatePlayerClip('JumpAir',true))activatePlayerClip('Jump',false);
+      araJumpState='air';araJumpElapsed=0;
+     }
+    }else if(araJumpState==='air'){
+     if(playerActions.JumpAir)activatePlayerClip('JumpAir',true);
+     else if(playerActions.Jump)activatePlayerClip('Jump',false);
+    }
+   }else if(araJumpState!=='ground'&&araJumpState!=='landing'){
+    araJumpState='landing';araJumpElapsed=0;
+    if(!activatePlayerClip('JumpLand',false))araJumpState='ground';
+   }
+   if(araJumpState==='landing'){
+    araJumpElapsed+=dt;
+    const landingDuration=playerActions.JumpLand?.getClip().duration||.30;
+    if(araJumpElapsed>=Math.max(.18,landingDuration*.88)){
+     if(activePlayerAction)activePlayerAction.fadeOut(.12);
+     activePlayerAction=null;araJumpState='ground';araJumpElapsed=0;
+    }
+   }
+   jumpPlaying=araJumpState!=='ground';
   }else{
-   if(activePlayerAnim==='Jump'&&activePlayerAction){activePlayerAction.fadeOut(.14);activePlayerAction=null;}
+   const airborneAction=!onGround&&playerActions.Jump?playerActions.Jump:null;
+   if(airborneAction){
+    if(activePlayerAction!==airborneAction){
+     airborneAction.reset().setLoop(THREE.LoopOnce,1);
+     airborneAction.clampWhenFinished=true;
+     airborneAction.fadeIn(.12).play();
+     if(activePlayerAction)activePlayerAction.fadeOut(.12);
+     activePlayerAction=airborneAction;activePlayerAnim='Jump';
+    }
+    jumpPlaying=true;
+   }else if(activePlayerAnim==='Jump'&&activePlayerAction){
+    activePlayerAction.fadeOut(.14);activePlayerAction=null;
+   }
+  }
+  if(!jumpPlaying){
    const backward=desired==='WalkBackward'&&playerActions.WalkBackward;
-   if(backward){if(activePlayerAction!==backward){backward.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.16).play();if(activePlayerAction)activePlayerAction.fadeOut(.16);activePlayerAction=backward;}activePlayerAnim='WalkBackward';backward.timeScale=THREE.MathUtils.clamp(actualSpeed/1.5,.78,1.2);}
-   else{
-    if(activePlayerAction&&activePlayerAction!==playerActions.Idle&&activePlayerAction!==playerActions.Walk&&activePlayerAction!==playerActions.Run){activePlayerAction.fadeOut(.12);activePlayerAction=null;}
-    const idle=playerActions.Idle,walk=playerActions.Walk,run=playerActions.Run,runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1),walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
-    for(const [action,weight] of [[idle,idleWeight],[walk,walkWeight],[run,runWeight]])if(action){if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();action.setEffectiveWeight(weight);}
-    if(walk)walk.timeScale=THREE.MathUtils.clamp(actualSpeed/2.35,.72,1.32);if(run)run.timeScale=THREE.MathUtils.clamp(actualSpeed/4.8,.78,1.2);activePlayerAnim='LocomotionBlend';
+   if(backward){
+    if(activePlayerAction!==backward){
+     backward.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.16).play();
+     if(activePlayerAction)activePlayerAction.fadeOut(.16);
+     activePlayerAction=backward;
+    }
+    activePlayerAnim='WalkBackward';
+    backward.timeScale=THREE.MathUtils.clamp(actualSpeed/1.5,.78,1.2);
+   }else{
+    if(activePlayerAction&&activePlayerAction!==playerActions.Idle&&activePlayerAction!==playerActions.Walk&&activePlayerAction!==playerActions.Run){
+     activePlayerAction.fadeOut(.12);activePlayerAction=null;
+    }
+    const idle=playerActions.Idle,walk=playerActions.Walk,run=playerActions.Run;
+    const runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
+    const walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
+    for(const [action,weight] of [[idle,idleWeight],[walk,walkWeight],[run,runWeight]])if(action){
+     if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
+     action.setEffectiveWeight(weight);
+    }
+    if(walk)walk.timeScale=THREE.MathUtils.clamp(actualSpeed/2.35,.72,1.32);
+    if(run)run.timeScale=THREE.MathUtils.clamp(actualSpeed/4.8,.78,1.2);
+    activePlayerAnim='LocomotionBlend';
    }
   }
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
