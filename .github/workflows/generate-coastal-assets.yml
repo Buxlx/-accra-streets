@@ -4,7 +4,12 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "Tools/blender/**"
+      - "Tools/blender/generate_coastal_block.py"
+      - "Tools/blender/generate_street_dressing.py"
+      - "Tools/blender/generate_trotro.py"
+      - "Tools/blender/generate_vendor_character.py"
+      - "Tools/blender/generate_sasabonsam.py"
+      - "Tools/blender/generate_architecture_pack.py"
       - ".github/workflows/generate-coastal-assets.yml"
 
 permissions:
@@ -179,51 +184,4 @@ jobs:
             Exports/Accra_Residential_Architecture.fbx
             Exports/Accra_Residential_Architecture_Preview.png
           if-no-files-found: error
-          retention-days: 14
-
-
-  mpfb-tidemark-pilot:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - name: Check out project
-        uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender git
-          blender --version
-      - name: Fetch official MPFB source
-        run: |
-          git clone --depth 1 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
-          test -f /tmp/mpfb2/src/mpfb/__init__.py
-          echo "MPFB_ADDON_ROOT=/tmp/mpfb2/src/mpfb" >> "$GITHUB_ENV"
-      - name: Generate isolated TIDEMARK prototype
-        run: |
-          mkdir -p Exports/Experimental/TIDEMARK-MPFB
-          blender --background --python-exit-code 1 --python Tools/blender/generate_mpfb_tidemark.py
-          test -s Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.blend
-          test -s Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb
-      - name: Validate GLB skin and rig
-        run: |
-          python3 - <<'PY'
-          import json,struct
-          from pathlib import Path
-          p=Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
-          b=p.read_bytes()
-          magic,version,total=struct.unpack_from("<4sII",b,0)
-          assert magic==b"glTF" and version==2 and total==len(b)
-          size,kind=struct.unpack_from("<I4s",b,12)
-          doc=json.loads(b[20:20+size])
-          joints=max((len(s.get("joints",[])) for s in doc.get("skins",[])),default=0)
-          assert joints>=20, f"Expected a skinned human rig, found {joints} joints"
-          assert len(doc.get("meshes",[]))>=2, "Expected human plus TIDEMARK garment mesh"
-          print(f"PASS MPFB TIDEMARK pilot: {p.stat().st_size/1048576:.2f} MB, {joints} joints, {len(doc.get('meshes',[]))} meshes")
-          print("Materials:",[m.get("name") for m in doc.get("materials",[])])
-          PY
-      - name: Upload isolated prototype
-        uses: actions/upload-artifact@v4
-        with:
-          name: tidemark-mpfb-prototype
-          path: Exports/Experimental/TIDEMARK-MPFB/
           retention-days: 14
