@@ -196,6 +196,11 @@ jobs:
             echo "TIDEMARK browser character already current"
           else
             git commit -m "Install validated TIDEMARK player in browser preview"
+            # Other independent game-art workflows can push while Blender is
+            # generating this asset. Rebase the generated binary commit onto
+            # the latest branch head instead of losing the validated model.
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
             gh workflow run deploy-browser-preview.yml --ref "${GITHUB_REF_NAME}"
           fi
