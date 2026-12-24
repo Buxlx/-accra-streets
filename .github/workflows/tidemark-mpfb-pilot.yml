@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender 4.5 LTS
         run: |
           sudo apt-get update
-          sudo apt-get install -y git xz-utils unzip zip
+          sudo apt-get install -y git xz-utils unzip zip libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0
           curl -fL --retry 3 --retry-all-errors https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
           tar -xJf /tmp/blender.tar.xz -C /tmp
           echo "/tmp/blender-4.5.17-linux-x64" >> "$GITHUB_PATH"
