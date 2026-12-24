@@ -2779,6 +2779,15 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose('RightArm',-.012*idleBlend,0,.085*idleBlend);
   pose('LeftForeArm',-.13*idleBlend);
   pose('RightForeArm',-.09*idleBlend);
+  // Small wrist/hand settling keeps the fingers from looking locked while
+  // the forearms counterbalance the slow torso and shoulder movement.
+  const wristWave=Math.sin(idleClock*.78+.6)*.018*idleBlend;
+  const wristCounter=Math.sin(idleClock*.78+.6+Math.PI*.72)*.014*idleBlend;
+  pose('LeftHand',-.018*idleBlend,wristWave,-.012*idleBlend);
+  pose('RightHand',-.012*idleBlend,-wristCounter,.014*idleBlend);
+  // Subtle head and shoulder counter-rotation follows the shifting support leg.
+  pose('LeftShoulder',0,0,-settle*.22);
+  pose('RightShoulder',0,0,settle*.18);
  }}
  if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third&&playerAvatarReady;
