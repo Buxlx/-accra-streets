@@ -1294,6 +1294,38 @@ const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:5
 window.__ACCRA_REAL_CROWD_ONLY__=true;
 const crowdTemplateStatus=['idle','idle','idle','idle'];
 const crowdTemplateProgress=[null,null,null,null];
+async function loadCrowdCharacterGLB(url,index){
+ const response=await fetch(url,{cache:'force-cache'});
+ if(!response.ok)throw new Error('Crowd GLB HTTP '+response.status+': '+url);
+ const buffer=await response.arrayBuffer();
+ if(buffer.byteLength<20)throw new Error('Crowd GLB is truncated: '+url);
+ const view=new DataView(buffer);
+ if(view.getUint32(0,true)!==0x46546c67)throw new Error('Invalid crowd GLB header: '+url);
+ const jsonLength=view.getUint32(12,true);
+ if(jsonLength<=0||20+jsonLength>buffer.byteLength)throw new Error('Invalid crowd GLB JSON chunk: '+url);
+ const jsonBytes=new Uint8Array(buffer,20,jsonLength);
+ const json=JSON.parse(new TextDecoder().decode(jsonBytes));
+ let removedEmptyTracks=0,removedInvalidTracks=0;
+ for(const animation of json.animations||[]){
+  animation.channels=(animation.channels||[]).filter(channel=>{
+   const sampler=animation.samplers?.[channel.sampler];
+   const input=sampler&&json.accessors?.[sampler.input];
+   const output=sampler&&json.accessors?.[sampler.output];
+   const cubic=sampler?.interpolation==='CUBICSPLINE'?3:1;
+   const expected=input?.count*cubic;
+   const valid=!!input&&!!output&&input.count>0&&output.count>0&&output.count===expected;
+   if(!valid){if(!input?.count||!output?.count)removedEmptyTracks++;else removedInvalidTracks++;}
+   return valid;
+  });
+ }
+ json.animations=(json.animations||[]).filter(animation=>animation.channels?.length>0);
+ const encoded=new TextEncoder().encode(JSON.stringify(json));
+ if(encoded.length>jsonLength)throw new Error('Sanitized crowd GLB JSON grew beyond its original chunk');
+ jsonBytes.fill(32);jsonBytes.set(encoded);
+ crowdTemplateProgress[index]={stage:'parsing',loaded:buffer.byteLength,total:buffer.byteLength,ratio:1,removedEmptyTracks,removedInvalidTracks};
+ const base=new URL('.',new URL(url,location.href)).href;
+ return await new Promise((resolve,reject)=>characterLoader.parse(buffer,base,resolve,reject));
+}
 async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
  if(!crowdLoadPromises[index]){
@@ -1303,7 +1335,7 @@ async function getCrowdTemplate(index){
   // decoder worker pools at once and leave every resident in "loading".
   const task=crowdTemplateLoadQueue.then(()=>{
    crowdTemplateStatus[index]='loading';
-   return loadCharacterGLB(crowdAssetPaths[index],event=>{crowdTemplateProgress[index]={stage:'loading',loaded:event.loaded,total:event.total||0,ratio:event.total?event.loaded/event.total:null};});
+   crowdTemplateProgress[index]={stage:'fetching',loaded:0,total:0,ratio:null};return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
   }).then(g=>{
    crowdCache[index]=g;
    crowdTemplateStatus[index]='loaded';
