@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: tidemark-mpfb-${{ github.ref_name }}
@@ -196,6 +197,7 @@ jobs:
           else
             git commit -m "Install validated TIDEMARK player in browser preview"
             git push origin "HEAD:${GITHUB_REF_NAME}"
+            gh workflow run deploy-browser-preview.yml --ref "${GITHUB_REF_NAME}"
           fi
 
       - name: Upload isolated TIDEMARK prototype and render
