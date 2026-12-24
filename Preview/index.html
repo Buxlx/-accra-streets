@@ -126,6 +126,22 @@
 #mobile-controls .analog-stick.is-active .analog-thumb{background:linear-gradient(145deg,#f1c98f,#94673d);box-shadow:inset 0 3px 8px #fff8,0 0 0 5px #e7b87522,0 5px 13px #0009}
 @media(max-width:760px),(pointer:coarse){#mobile-controls{align-items:flex-end!important;padding-left:14px!important;padding-right:14px!important;gap:10px!important}#mobile-controls .analog-stick{width:clamp(116px,31vw,148px);height:clamp(116px,31vw,148px)}#mobile-controls .analog-thumb{width:54px;height:54px}#mobile-controls .actions{grid-template-columns:repeat(2,minmax(52px,1fr))!important;grid-auto-rows:52px!important}#mobile-controls .action-cluster{gap:8px!important}}
 @media(max-width:420px){#mobile-controls{padding-left:8px!important;padding-right:8px!important;gap:6px!important}#mobile-controls .analog-stick{width:116px;height:116px}#mobile-controls .analog-thumb{width:48px;height:48px}#mobile-controls .movement-cluster{padding:7px!important}#mobile-controls .actions{grid-template-columns:repeat(2,47px)!important;grid-auto-rows:46px!important}#mobile-controls .primary-actions button{min-height:46px!important}}
+
+/* TIDEMARK character-stage identity: mineral charcoal, salt-chalk light, sea-glass patina. */
+:root{--tm-storm:#202629;--tm-salt:#e7e1d4;--tm-indigo:#304b50;--tm-rust:#a45e49;--tm-glass:#758c83;--tm-concrete:#343b35}
+#start{background:radial-gradient(ellipse at 52% 28%,rgba(117,140,131,.24),transparent 48%),linear-gradient(138deg,#202629f2,#101719f4 68%,#27302d)!important}
+#start .card{border-color:#758c835c!important;background:linear-gradient(155deg,#252d2fee,#141a1cf5)!important;box-shadow:0 24px 90px #000b, inset 0 1px #e7e1d41a!important}
+#start .card h1{color:var(--tm-salt);letter-spacing:.025em}
+#start .card p{color:#c2c5bd}
+#avatar-stage{background:radial-gradient(ellipse at 50% 34%,#59665e 0%,#303b39 34%,#202629 72%,#111719 100%)!important;border-color:#758c8377!important;box-shadow:inset 0 0 48px #090d0d99}
+#avatar-stage:after{content:'TIDEMARK / CHARACTER STUDY'!important;color:#e7e1d4!important;letter-spacing:.24em!important}
+#avatar-picks button{background:linear-gradient(145deg,#343b35,#202629)!important;color:#e7e1d4!important;border-color:#758c8355!important}
+#avatar-picks button[aria-pressed=true]{background:linear-gradient(145deg,#758c83,#304b50)!important;color:#101719!important;border-color:#e7e1d4!important}
+#avatar-customizer{background:#202629!important;border-color:#758c8355!important}
+#avatar-customizer select,#avatar-customizer input{background:#303a39!important;color:#e7e1d4!important;border-color:#758c8355!important}
+#build-custom,.card button,#enter{background:linear-gradient(135deg,#b77b5e,#a45e49)!important;color:#fff4e5!important;border:1px solid #d6a58c!important}
+#start small{color:#a9b3aa!important}
+#street-interaction-hud,#combat-hud{border-color:#758c8366!important}
 </style>
 </head>
 <body>
@@ -153,10 +169,10 @@ const showcaseScene=new THREE.Scene();
 const showcaseCamera=new THREE.PerspectiveCamera(28,1,.1,40);showcaseCamera.position.set(0,1.25,3.65);showcaseCamera.lookAt(0,1.02,0);
 let showcaseRenderer;try{showcaseRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}catch(error){window.__showAccraBootError?.('3D character preview: '+(error?.message||error));throw error;}
 const touchDevice=matchMedia('(pointer:coarse)').matches;showcaseRenderer.setPixelRatio(Math.min(devicePixelRatio,touchDevice?1:1.35));showcaseRenderer.outputColorSpace=THREE.SRGBColorSpace;showcaseRenderer.toneMapping=THREE.ACESFilmicToneMapping;showcaseRenderer.toneMappingExposure=1.12;showcaseRenderer.shadowMap.enabled=!touchDevice;showcaseRenderer.shadowMap.type=THREE.PCFSoftShadowMap;showcaseHost.appendChild(showcaseRenderer.domElement);
-showcaseScene.add(new THREE.HemisphereLight(0xdce9e4,0x182321,2.0));
-const showcaseKey=new THREE.DirectionalLight(0xffdfb4,3.1);showcaseKey.position.set(-3,5,4);showcaseKey.castShadow=!touchDevice;showcaseKey.shadow.mapSize.set(touchDevice?512:1024,touchDevice?512:1024);showcaseKey.shadow.camera.left=-3;showcaseKey.shadow.camera.right=3;showcaseKey.shadow.camera.top=4;showcaseKey.shadow.camera.bottom=-1;showcaseScene.add(showcaseKey);
-const showcaseRim=new THREE.DirectionalLight(0x80c8c3,2.2);showcaseRim.position.set(3,3,-3);showcaseScene.add(showcaseRim);
-const showcaseFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.13,64),new THREE.MeshStandardMaterial({color:0x344946,roughness:.72,metalness:.12}));showcaseFloor.position.y=-.08;showcaseFloor.receiveShadow=true;showcaseScene.add(showcaseFloor);
+showcaseScene.add(new THREE.HemisphereLight(0xe7e1d4,0x202629,1.75));
+const showcaseKey=new THREE.DirectionalLight(0xe7d7bd,2.85);showcaseKey.position.set(-3,5,4);showcaseKey.castShadow=!touchDevice;showcaseKey.shadow.mapSize.set(touchDevice?512:1024,touchDevice?512:1024);showcaseKey.shadow.camera.left=-3;showcaseKey.shadow.camera.right=3;showcaseKey.shadow.camera.top=4;showcaseKey.shadow.camera.bottom=-1;showcaseScene.add(showcaseKey);
+const showcaseRim=new THREE.DirectionalLight(0x758c83,1.8);showcaseRim.position.set(3,3,-3);showcaseScene.add(showcaseRim);
+const showcaseFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.13,64),new THREE.MeshStandardMaterial({color:0x202629,roughness:.48,metalness:.28}));showcaseFloor.position.y=-.08;showcaseFloor.receiveShadow=true;showcaseScene.add(showcaseFloor);
 let showcaseModel=null,showcaseMixer=null;const showcasePivot=new THREE.Group();showcaseScene.add(showcasePivot);
 function resizeShowcase(){const w=Math.max(1,showcaseHost.clientWidth),h=Math.max(1,showcaseHost.clientHeight);showcaseRenderer.setSize(w,h,false);showcaseCamera.aspect=w/h;showcaseCamera.updateProjectionMatrix();}
 function setAvatarShowcase(source,clips=[]){
