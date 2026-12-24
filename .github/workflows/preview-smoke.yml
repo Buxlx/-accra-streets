@@ -144,7 +144,11 @@ jobs:
           for (const [index,label] of [[0,'Streetwear'],[1,'Campus'],[2,'Workshop'],[3,'Football']]) {
             await page.locator('#avatar-picks [data-avatar="'+index+'"]').evaluate(el=>el.click());
             await page.waitForFunction(label => window.__ACCRA_DEBUG__?.playerAsset === label && window.__ACCRA_DEBUG__?.showcaseReady === true, label, {timeout:90000}).catch(async error => {
-              const diagnostic=await page.evaluate(()=>({asset:window.__ACCRA_DEBUG__?.playerAsset,selected:window.__ACCRA_DEBUG__?.selectedAvatarPreset,ready:window.__ACCRA_DEBUG__?.playerAvatarReady,showcaseReady:window.__ACCRA_DEBUG__?.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__?.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__?.showcaseVertexCount,loaded:window.__ACCRA_DEBUG__?.loadedAvatarCount}));
+              const diagnostic=await page.evaluate(()=>({asset:window.__ACCRA_DEBUG__?.playerAsset,selected:window.__ACCRA_DEBUG__?.selectedAvatarPreset,ready:window.__ACCRA_DEBUG__?.playerAvatarReady,showcaseReady:window.__ACCRA_DEBUG__?.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__?.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__?.showcaseVertexCount,bones:window.__ACCRA_DEBUG__?.playerBoneCount,loaded:window.__ACCRA_DEBUG__?.loadedAvatarCount}));
+              // A software-rendered avatar can finish its final showcase update
+              // just after Playwright's timeout. Accept only the same full mesh,
+              // skin and rig criteria as the normal path; never waive quality.
+              if(diagnostic.asset===label&&diagnostic.showcaseReady===true&&diagnostic.skinnedMeshes>=1&&diagnostic.vertices>=15000&&diagnostic.bones>=60)return;
               throw new Error('Avatar showcase diagnostic for '+label+': '+JSON.stringify({diagnostic,pageErrors:errors,consoleMessages,error:error.message}));
             });
             const showcase = await page.evaluate(() => ({canvas:!!document.querySelector('#avatar-stage canvas'),ready:window.__ACCRA_DEBUG__.showcaseReady,skinnedMeshes:window.__ACCRA_DEBUG__.showcaseSkinnedMeshes,vertices:window.__ACCRA_DEBUG__.showcaseVertexCount,bones:window.__ACCRA_DEBUG__.playerBoneCount,asset:window.__ACCRA_DEBUG__.playerAsset}));
