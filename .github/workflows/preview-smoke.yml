@@ -106,10 +106,10 @@ jobs:
                 bones:debug.playerBoneCount??null
               };
             },selector);
-            await writeFile(path.replace(/\\.png$/i,'.json'),JSON.stringify(state,null,2));
+            await writeFile(path.replace(/\.png$/i,'.json'),JSON.stringify(state,null,2));
           };
           const errors = [], consoleMessages = [], crowdRequests = [];
-          page.on('request', request => { if (/Accra_Crowd_.*\\.glb/i.test(request.url())) crowdRequests.push(request.url()); });
+          page.on('request', request => { if (/Accra_Crowd_.*\.glb/i.test(request.url())) crowdRequests.push(request.url()); });
           page.on('pageerror', e => errors.push(e.message));
           page.on('console', msg => {if(msg.type()==='error'||msg.type()==='warning')consoleMessages.push(msg.type()+': '+msg.text());});
           await page.goto('http://127.0.0.1:8000/Preview/?smoke=1', {waitUntil:'networkidle',timeout:60000});
