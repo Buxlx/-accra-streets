@@ -1749,7 +1749,7 @@ const sasabonsamAssetUrl='./assets/Accra_Sasabonsam.glb';
 loadCharacterGLB(sasabonsamAssetUrl).then(gltf=>{
  const creature=cloneSkinned(gltf.scene);creature.updateMatrixWorld(true);const clips=gltf.animations||[];const sasabonsamAnimationMixer=clips.length?new THREE.AnimationMixer(creature):null;const idleClip=clips.find(c=>/idle/i.test(c.name))||clips[0];if(sasabonsamAnimationMixer&&idleClip)sasabonsamAnimationMixer.clipAction(idleClip).play();
  const bounds=new THREE.Box3().setFromObject(creature),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const scale=3.9/Math.max(.1,size.y);creature.scale.setScalar(scale);creature.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ const scale=2.9/Math.max(.1,size.y);creature.scale.setScalar(scale);creature.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  creature.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  const host=folkloreCreatures.find(c=>c.kind==='Sasabonsam')?.mesh;
  if(host){const baseCount=host.userData.baseChildCount??host.children.length;host.children.forEach((child,i)=>{if(i<baseCount)child.visible=false;});host.add(creature);host.position.y=0;host.userData.generatedMesh=true;host.userData.animationMixer=sasabonsamAnimationMixer;}
