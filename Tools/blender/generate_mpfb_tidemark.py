@@ -779,6 +779,24 @@ try:
 except Exception as exc:
     raise RuntimeError("Could not enable Blender's official FBX exporter") from exc
 fbx_path = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbx")
+# Record the authoritative source skeleton contract. MPFB's 53-bone rig
+# includes non-deforming controls; Unreal skeletal meshes need every deform
+# bone, not necessarily every hidden/control helper.
+import json
+rig_metadata_path = os.path.join(OUT, "TIDEMARK_MPFb_Rig.json")
+with open(rig_metadata_path, "w", encoding="utf-8") as metadata_file:
+    json.dump({
+        "armature": rig.name,
+        "total_bones": len(rig.data.bones),
+        "deform_bones": [
+            bone.name for bone in rig.data.bones if bone.use_deform
+        ],
+        "all_bones": [
+            {"name": bone.name, "use_deform": bool(bone.use_deform),
+             "parent": bone.parent.name if bone.parent else None}
+            for bone in rig.data.bones
+        ],
+    }, metadata_file, indent=2)
 bpy.ops.export_scene.fbx(
     filepath=fbx_path,
     use_selection=True,
@@ -801,6 +819,7 @@ print("TIDEMARK_MPFB_RESULT", {
     "blend": blend_path,
     "glb": glb_path,
     "fbx": fbx_path,
+    "rig_metadata": rig_metadata_path,
     "preview": preview_path,
     "bones": len(rig.data.bones),
     "vertices": len(human.data.vertices),
