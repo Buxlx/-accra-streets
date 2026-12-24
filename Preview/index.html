@@ -1299,6 +1299,42 @@ const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:5
 window.__ACCRA_REAL_CROWD_ONLY__=true;
 const crowdTemplateStatus=['idle','idle','idle','idle'];
 const crowdTemplateProgress=[null,null,null,null];
+const CROWD_MORPH_TARGETS=['eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','browInnerUp','jawOpen','mouthSmile','mouthFrown','mouthPucker','mouthPress','viseme_aa','viseme_E','viseme_O'];
+function loadCrowdCharacterGLB(url,index){
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();xhr.open('GET',url,true);xhr.responseType='arraybuffer';
+  xhr.onprogress=event=>{crowdTemplateProgress[index]={stage:'loading',loaded:event.loaded,total:event.total||0,ratio:event.total?event.loaded/event.total:null};};
+  xhr.onerror=()=>reject(new Error('Crowd GLB network error: '+url));
+  xhr.onabort=()=>reject(new Error('Crowd GLB request aborted: '+url));
+  xhr.onload=()=>{
+   try{
+    if(xhr.status<200||xhr.status>=300)throw new Error('Crowd GLB HTTP '+xhr.status+': '+url);
+    const buffer=xhr.response;if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20)throw new Error('Crowd GLB is truncated: '+url);
+    const view=new DataView(buffer);if(view.getUint32(0,true)!==0x46546c67)throw new Error('Invalid crowd GLB header: '+url);
+    const jsonLength=view.getUint32(12,true);if(jsonLength<=0||20+jsonLength>buffer.byteLength)throw new Error('Invalid crowd GLB JSON chunk: '+url);
+    const jsonBytes=new Uint8Array(buffer,20,jsonLength),json=JSON.parse(new TextDecoder().decode(jsonBytes));
+    let retained=0;
+    for(const mesh of json.meshes||[]){
+     const names=mesh.extras?.targetNames||[];
+     if(!names.length)continue;
+     const indices=names.map((name,i)=>CROWD_MORPH_TARGETS.includes(name)?i:-1).filter(i=>i>=0);
+     mesh.extras.targetNames=indices.map(i=>names[i]);
+     if(Array.isArray(mesh.weights))mesh.weights=indices.map(i=>mesh.weights[i]??0);
+     for(const primitive of mesh.primitives||[]){
+      if(Array.isArray(primitive.targets)){primitive.targets=indices.map(i=>primitive.targets[i]).filter(Boolean);retained+=primitive.targets.length;}
+     }
+    }
+    const encoded=new TextEncoder().encode(JSON.stringify(json));
+    if(encoded.length>jsonLength)throw new Error('Reduced crowd GLB JSON exceeded original chunk');
+    jsonBytes.fill(32);jsonBytes.set(encoded);
+    crowdTemplateProgress[index]={stage:'parsing',loaded:buffer.byteLength,total:buffer.byteLength,ratio:1,morphTargetsRetained:retained};
+    const base=new URL('.',new URL(url,location.href)).href;
+    characterLoader.parse(buffer,base,resolve,reject);
+   }catch(error){reject(error);}
+  };
+  crowdTemplateProgress[index]={stage:'fetching',loaded:0,total:0,ratio:null};xhr.send();
+ });
+}
 async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
  if(!crowdLoadPromises[index]){
@@ -1308,7 +1344,7 @@ async function getCrowdTemplate(index){
   // decoder worker pools at once and leave every resident in "loading".
   const task=crowdTemplateLoadQueue.then(()=>{
    crowdTemplateStatus[index]='loading';
-   return loadCharacterGLB(crowdAssetPaths[index],event=>{crowdTemplateProgress[index]={stage:'loading',loaded:event.loaded,total:event.total||0,ratio:event.total?event.loaded/event.total:null};});
+   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
   }).then(g=>{
    crowdCache[index]=g;
    crowdTemplateStatus[index]='loaded';
