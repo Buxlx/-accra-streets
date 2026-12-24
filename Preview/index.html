@@ -1123,6 +1123,21 @@ async function getAraCreateCharacter(){
  const module=await ara3dModulePromise;return module.createCharacter;
 }
 function playAraMotion(name,loop=false){const action=playerActions[name];if(!action)return false;if(activeAraMotionAction&&activeAraMotionAction!==action)activeAraMotionAction.fadeOut(.12);action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.12).play();activeAraMotionAction=action;return true;}
+async function loadCrowdCharacterGLB(url,index){
+ crowdTemplateProgress[index]={stage:'fetching',loaded:0,total:0,ratio:null};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+ try{
+  const response=await fetch(url,{signal:controller.signal,cache:'force-cache'});
+  if(!response.ok)throw new Error('Crowd GLB HTTP '+response.status+' for '+url);
+  const total=Number(response.headers.get('content-length'))||0;
+  const buffer=await response.arrayBuffer();
+  crowdTemplateProgress[index]={stage:'parsing',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1};
+  const base=new URL('.',new URL(url,location.href)).href;
+  const gltf=await new Promise((resolve,reject)=>characterLoader.parse(buffer,base,resolve,reject));
+  crowdTemplateProgress[index]={stage:'loaded',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1};
+  return gltf;
+ }finally{clearTimeout(timeout);}
+}
 function loadCharacterGLB(url,onProgress){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,onProgress,reject));}
 function getCrowdRunTemplate(){
  if(!crowdRunTemplatePromise)crowdRunTemplatePromise=(async()=>{
@@ -1239,7 +1254,7 @@ async function getCrowdTemplate(index){
   // decoder worker pools at once and leave every resident in "loading".
   const task=crowdTemplateLoadQueue.then(()=>{
    crowdTemplateStatus[index]='loading';
-   return loadCharacterGLB(crowdAssetPaths[index],event=>{crowdTemplateProgress[index]={loaded:event.loaded,total:event.total||0,ratio:event.total?event.loaded/event.total:null};});
+   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
   }).then(g=>{
    crowdCache[index]=g;crowdTemplateStatus[index]='loaded';return g;
   }).catch(error=>{
