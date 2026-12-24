@@ -303,7 +303,11 @@ bind_accessory(pouch, fallback_bone=pelvis)
 # The copper buckle is deliberately small; the strap carries the silhouette.
 bpy.ops.mesh.primitive_cube_add(
     size=1,
-    location=(hip_x + width * 0.105, front_surface_y(hip_x + width * 0.105, hip_z - height * 0.035) - 0.046, hip_z - height * 0.035)
+    location=(
+        pouch.location.x,
+        pouch.location.y - pouch.dimensions.y * 0.5 - 0.008,
+        pouch.location.z
+    )
 )
 buckle = bpy.context.object
 buckle.name = "TIDEMARK_Oxidised_Copper_Buckle"
@@ -319,9 +323,9 @@ bind_accessory(buckle, fallback_bone=pelvis)
 bpy.context.view_layer.update()
 if not any(modifier.type == "ARMATURE" and modifier.object == rig for modifier in human.modifiers):
     raise RuntimeError("The MPFB human mesh is not attached to the game rig")
-if len(rig.data.bones) < 20:
-    raise RuntimeError("The MPFB game rig is unexpectedly small")
-for required in [garment, hair, sling, stitch, clasp]:
+if len(rig.data.bones) < 50:
+    raise RuntimeError("The MPFB game rig is unexpectedly small for the required humanoid export")
+for required in [garment, hair, sling, stitch, clasp, pouch, buckle]:
     if required.parent != rig and not any(
         modifier.type == "ARMATURE" and modifier.object == rig for modifier in required.modifiers
     ):
