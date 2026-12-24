@@ -165,6 +165,10 @@ jobs:
           print("Materials:", materials)
           PY
 
+      - name: Round-trip import Unreal FBX and verify embedded textures and animation takes
+        run: |
+          blender --background --python-exit-code 1 --python Tools/blender/validate_tidemark_fbx.py -- Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.fbx
+
       - name: Upload isolated TIDEMARK prototype and render
         if: always()
         uses: actions/upload-artifact@v4
