@@ -2420,10 +2420,10 @@ for(const cloud of weatherClouds){cloud.position.x+=windVector.x*.08*cloud.userD
 cloudMaterial.opacity=THREE.MathUtils.damp(cloudMaterial.opacity,cloudOpacity,1.1,dt);
 const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);wetRoadMaterial.opacity=.24*wetness;for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
 worldHour=(7+clock.elapsedTime/60)%24;nightMode=worldHour>=19||worldHour<6;
+const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5),nightBlend=Math.max(duskBlend,dawnBlend);
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=new THREE.Color().lerpColors(daySky,nightSky,nightBlend);
 scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
 const worldMinute=Math.floor(worldHour*60);if(worldMinute!==lastWorldClockMinute){lastWorldClockMinute=worldMinute;worldClockHud.textContent=formatWorldTime(worldHour)+' · ACCRA';}
-const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5),nightBlend=Math.max(duskBlend,dawnBlend);
 starMat.opacity=THREE.MathUtils.damp(starMat.opacity,nightBlend*.9,1.15,dt);
 moon.material.opacity=THREE.MathUtils.damp(moon.material.opacity,nightBlend,1.15,dt);
 moonHalo.material.opacity=THREE.MathUtils.damp(moonHalo.material.opacity,nightBlend*.16,1.15,dt);
