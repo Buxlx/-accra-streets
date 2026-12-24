@@ -135,7 +135,7 @@ jobs:
           ]
           assert len(skinned_primitives) >= 18, f"Expected skinned body, garment, harness, pouch, boots and boot hardware, found {len(skinned_primitives)}"
           images = doc.get("images", [])
-          assert len(images) >= 8, f"Expected packed exportable TIDEMARK texture images, found {len(images)}"
+          assert len(images) >= 6, f"Expected six deduplicated exportable TIDEMARK texture images, found {len(images)}"
           materials_by_name = {material.get("name", ""): material for material in doc.get("materials", [])}
           for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
               material = next((v for k, v in materials_by_name.items() if material_name in k), None)
