@@ -62,7 +62,6 @@ def rod(name,a,b,r1,r2,mat,bone,verts=20):
     bpy.ops.mesh.primitive_cone_add(vertices=verts,radius1=r1,radius2=r2,depth=d.length,location=(a+b)*.5)
     o=bpy.context.object; o.rotation_mode="QUATERNION"; o.rotation_quaternion=d.to_track_quat("Z","Y")
     be=o.modifiers.new("Soft_edges","BEVEL"); be.width=min(r1,r2)*.2; be.segments=3
-    o.modifiers.new("Weighted_normals","WEIGHTED_NORMAL")
     return add_obj(o,name,mat,bone)
 
 def root_curve(name,points,radius,mat,bone):

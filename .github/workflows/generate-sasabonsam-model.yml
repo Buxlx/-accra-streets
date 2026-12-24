@@ -26,10 +26,11 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --background --python-expr "import bpy; print('BLENDER_VERSION=' + bpy.app.version_string)"
       - name: Generate rigged model, animations and review render
         run: |
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background --python-exit-code 1 --python Tools/blender/generate_sasabonsam.py
           test -s Exports/Accra_Sasabonsam.glb
           test -s Exports/Accra_Sasabonsam.fbx

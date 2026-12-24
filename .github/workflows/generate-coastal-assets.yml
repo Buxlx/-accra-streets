@@ -31,6 +31,7 @@ jobs:
 
       - name: Generate district mesh exports
         run: |
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background --python-exit-code 1 --python Tools/blender/generate_coastal_block.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_street_dressing.py
           blender --background --python-exit-code 1 --python Tools/blender/generate_trotro.py
