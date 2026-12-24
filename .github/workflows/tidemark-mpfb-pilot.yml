@@ -21,7 +21,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git xz-utils
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.2/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          curl -fL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
           tar -xJf /tmp/blender.tar.xz -C /tmp
           echo "/tmp/blender-4.5.17-linux-x64" >> "$GITHUB_PATH"
           export PATH="/tmp/blender-4.5.17-linux-x64:$PATH"
