@@ -466,6 +466,11 @@ for(let k=0;k<4;k++){
 
 // mixed-use shopfronts, with varied heights and layered facade details
 const interiorStairRamps=[];
+const floorTileCanvas=document.createElement('canvas');floorTileCanvas.width=256;floorTileCanvas.height=256;
+const floorTileCtx=floorTileCanvas.getContext('2d');floorTileCtx.fillStyle='#77736b';floorTileCtx.fillRect(0,0,256,256);
+const floorTilePalette=['#c5b9a4','#b7b1a3','#a99e8c','#d0c6b3','#8d918c','#c0b7a6'];
+for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){floorTileCtx.fillStyle=floorTilePalette[(tx+ty*3)%floorTilePalette.length];floorTileCtx.fillRect(tx*64+2,ty*64+2,60,60);for(let fleck=0;fleck<14;fleck++){const fx=tx*64+5+(fleck*17)%53,fy=ty*64+5+(fleck*29)%53;floorTileCtx.fillStyle='rgba(75,68,57,.10)';floorTileCtx.fillRect(fx,fy,2,2);}}
+const floorTileTexture=new THREE.CanvasTexture(floorTileCanvas);floorTileTexture.wrapS=THREE.RepeatWrapping;floorTileTexture.wrapT=THREE.RepeatWrapping;floorTileTexture.colorSpace=THREE.SRGBColorSpace;floorTileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
 const architectureProfiles=[
  {name:'colonial-veranda',wall:0xd4c2a4,trim:0xeee0c5,roof:0x66564a},
@@ -548,7 +553,12 @@ if(arch.name==='colonial-veranda'){
 // Interior fit-out: alternating shop, family room and workshop layouts.
 const insideFloor=z+d/2-wallT-2.1;
 const warmWood=mat([0x76513a,0x493d32,0x8a5a3d,0x4b5554][i%4]),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c),mat(0x6e647f)][i%4],tile=mat([0xb8a78a,0x9b9a8e,0xc7b69a,0x777c79,0xaaa89f,0xbcae9a,0x9d927e,0xb7b2a5,0x77736b,0xd1cec3][i%10],.82);
+const floorMap=floorTileTexture.clone();floorMap.repeat.set(Math.max(2,w*.75),Math.max(2,d*.75));floorMap.needsUpdate=true;tile.map=floorMap;tile.color.setHex(0xffffff);
 box(x,.035,z,w-1.0,.03,d-1.0,tile,false);
+// Timber skirting and a raised, worn threshold make the room edges legible.
+for(const side of [-1,1])box(x+side*(w/2-.62),.13,z,.065,.20,d-1.25,warmWood,false);
+box(x,.13,z-d/2+.64,w-1.25,.20,.065,warmWood,false);
+box(x,.095,z+d/2-.78,1.95,.09,.22,archTrim,false);
 // Interior finish language changes with the building: terrazzo, timber, stone,
 // warm plaster, exposed concrete and calmer minimalist palettes are mixed.
 if(i%5===0){box(x,2.15,z-d/2+.28,w*.72,.12,.10,archTrim,false);box(x,2.15,z-d/2+.36,w*.68,.055,.035,archRoof,false);}
@@ -574,7 +584,7 @@ if(i%3===0){
   for(let item=0;item<5;item++)box(x+2.45,.95+shelf*.72,z-1.0+(item-2)*.48,.28,.38,.3,[orange,blue,cream,leaf2][(item+shelf)%4]);
  }
  box(x-2.55,1.0,z-2.0,.8,1.8,.8,white);box(x-2.55,1.0,z-1.57,.68,1.45,.04,glass);
- addCollider(x-.55,z-1.15,1.3,.42,'furniture');addCollider(x+2.45,z-1,.16,1.5,'furniture');interactables.push({x:x-.55,z:z-1.15,label:'Shop counter: browse local goods.'});
+ addCollider(x-.55,z-1.15,1.3,.42,'furniture');addCollider(x+2.45,z-1,.16,1.5,'furniture');addCollider(x-2.55,z-2.0,.48,.48,'furniture');interactables.push({x:x-.55,z:z-1.15,label:'Shop counter: browse local goods.'});
 }else{
  // Workshop: heavy workbench, tool pegboard, tyre stack and metal storage cabinet.
  box(x-.45,.62,z-1.05,2.9,.88,.95,warmWood);
@@ -606,14 +616,14 @@ const windowPanel=box(x+w*.30,1.95,z-d/2+.22,1.05,1.0,.08,glass,false);
 interactables.push({x:x+w*.30,z:z-d/2+.75,label:'Louvre window',houseAction:'window',houseId:i,target:windowPanel});
 if(i%3===0){
  const drawer=box(x-w*.34,.72,z+.12,.72,.46,.48,warmWood);box(x-w*.34,.78,z+.37,.48,.08,.035,metal,false);
- interactables.push({x:x-w*.34,z:z+.55,label:'Side-table drawer',houseAction:'drawer',houseId:i});
+ addCollider(x-w*.34,z+.12,.42,.30,'furniture');interactables.push({x:x-w*.34,z:z+.55,label:'Side-table drawer',houseAction:'drawer',houseId:i});
  const mirror=box(x+w*.34,1.72,z+d/2-.20,.58,.82,.07,glass,false);
  interactables.push({x:x+w*.34,z:z+d/2-.8,label:'Wall mirror',houseAction:'mirror',houseId:i});
 }else if(i%3===1){
  const stove=box(x-2.25,.55,z+1.2,1.15,.85,.85,metal);cyl(x-2.25,1.02,z+1.2,.31,.31,.12,dark,16);
- interactables.push({x:x-2.25,z:z+1.2,label:'Cooking stove and pot',houseAction:'stove',houseId:i,target:stove});
+ addCollider(x-2.25,z+1.2,.62,.48,'furniture');interactables.push({x:x-2.25,z:z+1.2,label:'Cooking stove and pot',houseAction:'stove',houseId:i,target:stove});
  const basin=box(x+2.35,.72,z+1.45,.85,.18,.62,glass,false);
- interactables.push({x:x+2.35,z:z+1.45,label:'Kitchen tap and basin',houseAction:'water',houseId:i,target:basin});
+ addCollider(x+2.35,z+1.45,.48,.38,'furniture');interactables.push({x:x+2.35,z:z+1.45,label:'Kitchen tap and basin',houseAction:'water',houseId:i,target:basin});
 }else{
  const toolBox=box(x+2.55,.55,z-.95,.75,.55,.62,mat(0x4b514e));
  interactables.push({x:x+2.55,z:z-.95,label:'Tool storage box',houseAction:'drawer',houseId:i,target:toolBox});
@@ -621,6 +631,7 @@ if(i%3===0){
  interactables.push({x:x-.45,z:z-1.65,label:'Mechanic notebook',houseAction:'book',houseId:i,story:'A grease-stained work notebook: tyre sizes, customer names, unpaid balances and tomorrow’s repair list.'});
 }
 addCollider(bedX,bedZ,1.0,1.25,'furniture');
+addCollider(x+w*.34,z-d*.05,.48,.28,'furniture');
 // Visible concrete-and-timber stair run; the landing is furnished as an upstairs room.
 const stairX=x+w*.31,stairStart=z-d*.28;
 for(let step=0;step<7;step++){const rise=.34*(step+1),depth=stairStart+step*.43;box(stairX,rise*.5,depth,1.35,rise,.48,step%2?warmWood:concrete);box(stairX,rise+.035,depth,1.42,.07,.53,cream,false);}
