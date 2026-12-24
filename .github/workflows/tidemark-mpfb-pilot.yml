@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tidemark-mpfb-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   mpfb-pilot:
     runs-on: ubuntu-24.04
