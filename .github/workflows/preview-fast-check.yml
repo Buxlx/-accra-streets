@@ -87,6 +87,8 @@ jobs:
           await page.keyboard.press('n');
           const clockAfterKey=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
           if(!clockAfterKey.automatic||Math.abs(clockAfterKey.hour-clockEnd.hour)>.04)throw new Error('Manual key changed the autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey}));
+          const clockControls=await page.evaluate(()=>({mobileButton:!!document.querySelector('[data-tap="KeyN"]'),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1')}));
+          if(clockControls.mobileButton||!clockControls.anchor)throw new Error('World clock still exposes player controls or lacks a persistent anchor: '+JSON.stringify(clockControls));
           const community=await page.evaluate(()=>{
             const d=window.__ACCRA_DEBUG__,before=d.progressState();
             if(!d.beginCommunityQuest(2))throw new Error('Community quest did not start');
@@ -94,6 +96,8 @@ jobs:
             return {quest:d.communityQuestState(),before,after:d.progressState()};
           });
           if(community.quest.status!=='complete'||community.quest.helped.length!==3||community.after.xp-community.before.xp<75||community.after.cash-community.before.cash<25)throw new Error('Community quest did not complete with its rewards: '+JSON.stringify(community));
+          const residentHelp=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,before=d.neighbourhoodState(),ok=d.offerResidentHelp(4),after=d.neighbourhoodState();return {ok,before:before.npcs[4].trust,after:after.npcs[4].trust,lastHelp:after.npcs[4].mind?.lastPracticalHelpAt};});
+          if(!residentHelp.ok||residentHelp.after<=residentHelp.before||!Number.isFinite(residentHelp.lastHelp))throw new Error('Post-quest resident help did not affect NPC trust and memory: '+JSON.stringify(residentHelp));
           console.log('PASS gameplay: autonomous day-night clock advances and community quest rewards three unique resident interactions');
 
           try{await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__?.populationState?.();return !!s&&s.skinned>0&&s.crowdAssets>0&&s.crowdSkinnedMeshes>0;},null,{timeout:300000});}catch(e){const diagnostic=await page.evaluate(()=>({population:window.__ACCRA_DEBUG__?.populationState?.(),debug:window.__ACCRA_DEBUG__?.crowdLoadErrors,meshopt:window.__ACCRA_DEBUG__?.meshoptDecoderState?.(),nearestResidentDistance:window.__ACCRA_DEBUG__?.nearestResidentDistance,requests:window.__ACCRA_FAILED_REQUESTS__||[]}));diagnostic.crowdRequests=crowdRequests;throw new Error('Resident GLB preload timed out: '+JSON.stringify(diagnostic));}
