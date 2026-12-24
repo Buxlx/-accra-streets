@@ -1201,7 +1201,7 @@ const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Cro
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
-let ara3dModulePromise=null,freeMotionLibraryPromise=null,freeMotionLibrary=null,freeMotionInstalledFor=null;
+let ara3dModulePromise=null;
 let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
@@ -1221,44 +1221,17 @@ function getCrowdRunTemplate(){
  })().catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;throw error;});
  return crowdRunTemplatePromise;
 }
-const FREE_MOTION_SOURCE='https://models.vinish.dev/animations/mannequin-man.glb';
-function getFreeMotionLibrary(){
- if(!freeMotionLibraryPromise)freeMotionLibraryPromise=loadCharacterGLB(FREE_MOTION_SOURCE).then(gltf=>{const meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)meshes.push(o)});if(!meshes.length)throw new Error('Free motion source has no skinned mesh');freeMotionLibrary={gltf,mesh:meshes[0],boneNames:new Set(meshes[0].skeleton.bones.map(b=>b.name))};return freeMotionLibrary;}).catch(error=>{freeMotionLibraryPromise=null;throw error;});
- return freeMotionLibraryPromise;
-}
+// Use the selected avatar's own authored clips. The former third-party
+// mannequin fetch was cross-origin and could silently fail on GitHub Pages,
+// leaving the player waiting for animation data that the character already has.
 async function installFreeMotionLibrary(hero){
- if(freeMotionInstalledFor===hero)return;
- freeMotionInstalledFor=hero;
- try{
-  const library=await getFreeMotionLibrary();
-  if(hero!==heroAvatarMesh)return;
-  let targetMesh=null;hero.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh&&o.skeleton)targetMesh=o;});
-  if(!targetMesh)throw new Error('Player avatar has no skinned mesh');
-  const sourceNames=library.boneNames;
-  const normalizeBone=name=>String(name||'').toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
-  const sourceByName=new Map([...sourceNames].map(name=>[normalizeBone(name),name]));
-  const targetBones=targetMesh.skeleton.bones;
-  const matched=targetBones.filter(b=>sourceByName.has(normalizeBone(b.name))).length;
-  if(matched<20)throw new Error('Player rig is not Mixamo-compatible ('+matched+' matching bones); keeping its authored animation set');
-  const mapBone=bone=>sourceByName.get(normalizeBone(bone.name))||null;
-  playerRetargetMixer=new THREE.AnimationMixer(targetMesh);
-  const names=['Jump','Walk Backward','Sneak','Wave','Talk','Punch','Kick','Block','Hit Reaction','Pick Up','Dance'];
-  const installed=[];
-  for(const clipName of names){
-   const clip=library.gltf.animations.find(c=>c.name.toLowerCase()===clipName.toLowerCase());
-   if(!clip)continue;
-   const retargeted=retargetAnimationClip(targetMesh,library.mesh,clip,{hip:'mixamorigHips',getBoneName:mapBone,useFirstFramePosition:false,hipInfluence:new THREE.Vector3(0,1,0),preserveBoneMatrix:true,preserveBonePositions:true});
-   const key=clipName==='Walk Backward'?'WalkBackward':clipName.replace(/\s+(.)/g,(_,c)=>c.toUpperCase()).replace(/^(.)/,c=>c.toUpperCase());
-   playerActions[key]=playerRetargetMixer.clipAction(retargeted);
-   installed.push(key);
-  }
-  playerAnimationClips=[...new Set([...(playerAnimationClips||[]),...installed])];
-  if(window.__ACCRA_DEBUG__)Object.assign(window.__ACCRA_DEBUG__,{freeMotionProvider:'Vinish.Dev CC BY 4.0',freeMotionClips:installed,freeMotionBoneMatches:matched});
-  say('Free motion retargeted: '+installed.length+' clips.');
- }catch(error){
-  if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.freeMotionError=String(error?.message||error);
-  console.info('Free motion library not applied; preserving native rig clips.',error);
- }
+ if(hero!==heroAvatarMesh)return;
+ const clips=[...new Set(playerAnimationClips||[])];
+ if(window.__ACCRA_DEBUG__)Object.assign(window.__ACCRA_DEBUG__,{
+  freeMotionProvider:'local-authored-avatar-clips',
+  freeMotionClips:clips,
+  freeMotionBoneMatches:playerRigBones?Object.keys(playerRigBones).length:0
+ });
 }
 function createHairGuideSimulation(headBone,hasBraids=false){if(!headBone)return [];const material=new THREE.MeshStandardMaterial({color:0x211713,roughness:.88,metalness:0});const geometry=new THREE.CylinderGeometry(hasBraids?.006:.0045,hasBraids?.009:.0065,1,5,1);const strands=[],count=hasBraids?7:5,spacing=hasBraids?.032:.025;for(let i=0;i<count;i++){const x=(i-(count-1)/2)*spacing,z=-.035+(i%2)*.012,length=(hasBraids?.205:.105)*(1+(i%3)*.07),root=new THREE.Vector3(x,.105,z),points=[root.clone(),new THREE.Vector3(x*1.08,.105-length*.25,z-length*.18),new THREE.Vector3(x*1.22,.105-length*.58,z-length*.5),new THREE.Vector3(x*1.38,.105-length,z-length*.9)],previous=points.map(p=>p.clone()),rest=[0,length*.29,length*.33,length*.38],links=[];for(let j=1;j<4;j++){const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=false;mesh.receiveShadow=false;headBone.add(mesh);links.push(mesh);}strands.push({root,points,previous,rest,links,angle:0,velocity:0});}return strands;}
 async function getAvatarTemplate(index){
@@ -2215,7 +2188,28 @@ function optimizeStaticEnvironment(){
   if(batch.originals.length<2)continue;
   const geometries=[];
   try{
-   for(const original of batch.originals){const geometry=original.geometry.clone();geometry.clearGroups();geometry.applyMatrix4(original.matrixWorld);geometries.push(geometry);}
+   for(const original of batch.originals){
+    const geometry=original.geometry.clone();
+    // GLTFLoader may expose interleaved attributes. BufferGeometryUtils cannot
+    // merge those directly, so copy their strided values into ordinary buffers.
+    for(const [attributeName,attribute] of Object.entries(geometry.attributes)){
+     if(!attribute.isInterleavedBufferAttribute)continue;
+     const source=attribute.data.array;
+     const ArrayType=source.constructor;
+     const flattened=new ArrayType(attribute.count*attribute.itemSize);
+     for(let vertex=0;vertex<attribute.count;vertex++){
+      for(let component=0;component<attribute.itemSize;component++){
+       flattened[vertex*attribute.itemSize+component]=source[vertex*attribute.data.stride+attribute.offset+component];
+      }
+     }
+     const replacement=new THREE.BufferAttribute(flattened,attribute.itemSize,attribute.normalized);
+     replacement.gpuType=attribute.gpuType;
+     geometry.setAttribute(attributeName,replacement);
+    }
+    geometry.clearGroups();
+    geometry.applyMatrix4(original.matrixWorld);
+    geometries.push(geometry);
+   }
    const merged=mergeGeometries(geometries,false);
    if(!merged){for(const geometry of geometries)geometry.dispose();continue;}
    merged.computeBoundingBox();merged.computeBoundingSphere();
