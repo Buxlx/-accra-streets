@@ -224,7 +224,7 @@ bpy.ops.object.camera_add(location=(3.8,-6.9,2.6))
 cam=bpy.context.object; cam.rotation_euler=(Vector((0,0,1.42))-cam.location).to_track_quat("-Z","Y").to_euler()
 cam.data.lens=58
 scene=bpy.context.scene; scene.camera=cam; scene.render.engine="CYCLES"; scene.cycles.samples=32
-scene.cycles.use_denoising=True; scene.render.resolution_x=1100; scene.render.resolution_y=1400
+scene.cycles.use_denoising=False; scene.render.resolution_x=1100; scene.render.resolution_y=1400
 scene.render.resolution_percentage=100; scene.view_settings.view_transform="AgX"; scene.frame_set(1)
 scene.render.filepath=os.path.join(OUT,"Accra_Sasabonsam_Preview.png")
 bpy.ops.render.render(write_still=True)
