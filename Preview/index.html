@@ -1113,7 +1113,7 @@ function talkToPedestrian(index){
 // morph-target rigs never monopolise the render thread. Fall back to the
 // synchronous decoder if module workers are unavailable on a host.
 const meshoptWorkers=[],meshoptDecodeQueue=[];
-let meshoptJobId=0,meshoptWorkerDisabled=false;
+let meshoptJobId=0,meshoptWorkerDisabled=false,meshoptWorkerFallbackCount=0,meshoptWorkerFallbackReason=null;
 function syncMeshoptJob(job){
  try{const output=new ArrayBuffer(job.count*job.stride);MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output),job.count,job.stride,new Uint8Array(job.source),job.mode,job.filter);job.resolve(new Uint8Array(output));}
  catch(error){job.reject(error);}
@@ -1133,7 +1133,7 @@ function pumpMeshoptDecodeQueue(){
      worker.terminate();
      if(job)syncMeshoptJob(job);
      for(const pending of meshoptDecodeQueue.splice(0))syncMeshoptJob(pending);
-     if(reason)crowdLoadErrors.push('Meshopt worker fallback: '+reason);
+     if(reason){meshoptWorkerFallbackCount++;meshoptWorkerFallbackReason=reason;}
      pumpMeshoptDecodeQueue();
     };
     worker.startupTimer=setTimeout(()=>{if(!worker.ready)disableWorker('decoder worker startup timeout');},10000);
@@ -1156,7 +1156,7 @@ function pumpMeshoptDecodeQueue(){
    if(worker.currentJob===job){
     worker.currentJob=null;worker.busy=false;
     try{syncMeshoptJob(job);}catch(error){job.reject(error);}
-    worker.terminate();meshoptWorkerDisabled=true;
+    worker.terminate();meshoptWorkerDisabled=true;meshoptWorkerFallbackCount++;meshoptWorkerFallbackReason='decoder job timeout';
     for(const pending of meshoptDecodeQueue.splice(0))syncMeshoptJob(pending);
     pumpMeshoptDecodeQueue();
    }
@@ -1509,7 +1509,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
