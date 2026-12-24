@@ -522,6 +522,26 @@ tidemark_texture_materials = [
 for material, family in tidemark_texture_materials:
     add_tidemark_albedo(material, family)
 
+# Give FBX's Video nodes a real companion-media path as well as packed image
+# data. Blender otherwise writes only the .fbm directory in FileName for
+# generated/packed images, leaving Unreal and clean FBX re-import without maps.
+fbm_directory = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbm")
+os.makedirs(fbm_directory, exist_ok=True)
+exportable_tidemark_images = [
+    image for image in bpy.data.images
+    if image.name.startswith("TIDEMARK_") and image.name.endswith("_BaseColour")
+]
+if len(exportable_tidemark_images) < 8:
+    raise RuntimeError(
+        "Expected at least eight generated TIDEMARK albedo maps, found "
+        + str(len(exportable_tidemark_images))
+    )
+for image in exportable_tidemark_images:
+    image.filepath_raw = os.path.join(fbm_directory, image.name + ".png")
+    image.file_format = "PNG"
+    image.save()
+    image.pack()
+
 for mesh_object in bpy.context.scene.objects:
     ensure_tidemark_uvs(mesh_object)
 
