@@ -34,8 +34,11 @@ The prototype exports three separate in-place actions:
 - TIDEMARK_Idle — subtle breathing and posture shift.
 - TIDEMARK_Walk — alternating leg and arm cycle.
 - TIDEMARK_Run — stronger alternating stride and forward lean.
+- TIDEMARK_JumpStart — crouch and take-off anticipation.
+- TIDEMARK_JumpAir — airborne tucked-leg posture.
+- TIDEMARK_JumpLand — impact crouch and recovery.
 
-These are first-pass procedural cycles for rig/export verification, not motion-captured final animation. They need foot-plant cleanup, root-motion policy, jump/fall/land clips, facial controls, and retargeting/integration with the game's animation state machine.
+These are first-pass procedural cycles for rig/export verification, not motion-captured final animation. They need foot-plant cleanup, root-motion policy, fall/reaction clips, facial controls, and retargeting/integration with the game's animation state machine.
 
 ## Automated experimental pilot
 
@@ -52,7 +55,7 @@ The workflow:
 5. Creates an African human base with a 53-bone game_engine rig, face assets, afro hair and worksuit.
 6. Adds the rig-weighted TIDEMARK accessories, boots and packed material maps.
 7. Saves the .blend source, exports a browser .glb and Unreal interchange .fbx, and renders a .png inspection image.
-8. Validates the GLB header, 50+ joint rig, skinned nodes, named accessories, weighted mesh primitives, packed images, material-specific base-colour textures and separate animation clips. It validates the binary FBX and the three named animation takes.
+8. Validates the GLB header, 50+ joint rig, skinned nodes, named accessories, weighted mesh primitives, packed images, material-specific base-colour textures and all six separate animation clips. It validates the binary FBX and the three named animation takes.
 9. Uploads generated files even when validation fails, so a failed pipeline can be diagnosed without promoting its artifact.
 
 A previous geometry/animation build passed with 53 joints, 23 meshes, 23 weighted primitives and Idle/Walk/Run takes. The first toe-box boot revision also generated successfully and its geometry/rig checks passed; validation exposed that custom TIDEMARK materials did not yet carry exportable base-colour maps. The source now creates packed UV-based albedo images and the material checks remain strict. That texture-corrected build still needs its own complete green run before the new files are accepted.
