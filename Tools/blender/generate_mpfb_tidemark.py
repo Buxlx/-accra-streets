@@ -312,9 +312,12 @@ glb_path = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.glb")
 bpy.ops.export_scene.gltf(
     filepath=glb_path,
     export_format="GLB",
+    use_selection=True,
     export_animations=False,
     export_skins=True,
-    export_materials="EXPORT"
+    export_materials="EXPORT",
+    export_cameras=False,
+    export_lights=False
 )
 print("TIDEMARK_MPFB_RESULT", {
     "blend": blend_path,
