@@ -96,7 +96,7 @@ jobs:
           fbx_bytes = fbx.read_bytes()
           assert fbx_bytes.startswith(b"Kaydara FBX Binary"), "Invalid binary FBX header"
           assert b"TIDEMARK" in fbx_bytes, "FBX does not contain the TIDEMARK character objects"
-          for clip in (b"TIDEMARK_Idle", b"TIDEMARK_Walk", b"TIDEMARK_Run"):
+          for clip in (b"TIDEMARK_Idle", b"TIDEMARK_Walk", b"TIDEMARK_Run", b"TIDEMARK_JumpStart", b"TIDEMARK_JumpAir", b"TIDEMARK_JumpLand"):
               assert clip in fbx_bytes, f"FBX animation take missing: {clip.decode()}"
           print(f"PASS Unreal interchange FBX with Idle/Walk/Run takes: {fbx.stat().st_size / 1048576:.2f} MB")
           p = Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
@@ -151,7 +151,7 @@ jobs:
               assert material and material.get("pbrMetallicRoughness", {}).get("baseColorTexture"), f"Packed color texture missing for {material_name}"
           print(f"PASS packed TIDEMARK base-colour textures: {len(images)} images")
           animation_names = [animation.get("name", "") for animation in doc.get("animations", [])]
-          for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run"):
+          for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run", "TIDEMARK_JumpStart", "TIDEMARK_JumpAir", "TIDEMARK_JumpLand"):
               assert any(clip in name for name in animation_names), f"GLB animation clip missing: {clip}; found {animation_names}"
           print("PASS GLB animation clips:", animation_names)
           materials = [material.get("name", "") for material in doc.get("materials", [])]
