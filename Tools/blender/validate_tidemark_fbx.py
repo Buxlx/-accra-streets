@@ -74,6 +74,7 @@ required_embedded_maps = (
     "TIDEMARK_SaltWorn_Indigo_BaseColour",
     "TIDEMARK_SeaGlass_Clasp_BaseColour",
     "TIDEMARK_Rubber_SaltSole_BaseColour",
+    "TIDEMARK_FishermanKnit_StormCharcoal_BaseColour",
     "TIDEMARK_Charcoal_Hair_BaseColour",
     "TIDEMARK_SaltStitch_Thread_BaseColour",
 )
@@ -97,6 +98,18 @@ for material in bpy.data.materials:
     connected = color_input and any(link.from_node.type == "TEX_IMAGE" for link in color_input.links)
     if connected:
         linked_materials.append(material.name)
+
+required_textured_materials = (
+    "TIDEMARK_FishermanKnit_StormCharcoal",
+    "TIDEMARK_RustRed_Repair_Webbing",
+    "TIDEMARK_StormCharcoal_Boot_Leather",
+)
+missing_textured_materials = [
+    name for name in required_textured_materials
+    if not any(name in linked for linked in linked_materials)
+]
+if missing_textured_materials:
+    raise RuntimeError("FBX round-trip materials lost their linked base-colour images: " + repr(missing_textured_materials))
 
 print("PASS FBX round-trip", {
     "file_mb": round(os.path.getsize(fbx_path) / 1048576, 2),
