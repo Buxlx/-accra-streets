@@ -391,6 +391,115 @@ for side in ("l", "r"):
         bind_accessory(eyelet, fallback_bone="foot_" + side)
         boots.append(eyelet)
 
+# Build real packed, UV-addressable base-colour textures for the TIDEMARK
+# materials. Procedural Noise/Bump nodes alone do not survive glTF/FBX export.
+import math
+import random
+
+def ensure_tidemark_uvs(obj):
+    if obj.type != "MESH" or obj.data.uv_layers:
+        return
+    uv = obj.data.uv_layers.new(name="UVMap")
+    vertices = obj.data.vertices
+    if not vertices:
+        return
+    min_x = min(v.co.x for v in vertices)
+    max_x = max(v.co.x for v in vertices)
+    min_y = min(v.co.y for v in vertices)
+    max_y = max(v.co.y for v in vertices)
+    min_z = min(v.co.z for v in vertices)
+    max_z = max(v.co.z for v in vertices)
+    dx = max(1e-6, max_x - min_x)
+    dy = max(1e-6, max_y - min_y)
+    dz = max(1e-6, max_z - min_z)
+    use_xz = dz >= dy
+    for loop in obj.data.loops:
+        vertex = vertices[loop.vertex_index].co
+        u = (vertex.x - min_x) / dx
+        v = (vertex.z - min_z) / dz if use_xz else (vertex.y - min_y) / dy
+        uv.data[loop.index].uv = (u, v)
+
+def add_tidemark_albedo(material, family, resolution=256):
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    if bsdf is None:
+        raise RuntimeError("TIDEMARK material lacks Principled BSDF: " + material.name)
+
+    base_rgba = tuple(bsdf.inputs["Base Color"].default_value)
+    base = base_rgba[:3]
+    seed = sum(ord(char) for char in material.name) * 7919
+    rng = random.Random(seed)
+    pixels = [0.0] * (resolution * resolution * 4)
+
+    for y in range(resolution):
+        for x in range(resolution):
+            # Repeating material grain: warp/weft for textiles, worn pores for
+            # leather, fine oxidised flecks for copper, clear mineral variation
+            # for sea-glass, and dense micrograin for rubber.
+            wx = 0.5 + 0.5 * math.sin((x % 8) * math.pi * 0.5)
+            wy = 0.5 + 0.5 * math.sin((y % 8) * math.pi * 0.5)
+            if family in ("cloth", "webbing", "thread"):
+                value = 0.84 + 0.09 * wx + 0.07 * wy
+                if x % 16 == 0 or y % 16 == 0:
+                    value *= 0.95
+                if rng.random() < (0.008 if family == "webbing" else 0.004):
+                    value *= 0.72
+            elif family in ("leather", "rubber"):
+                value = 0.90 + 0.055 * wx + 0.035 * wy
+                if family == "leather" and rng.random() < 0.002:
+                    value *= 0.70
+            elif family == "metal":
+                value = 0.91 + 0.045 * wx + 0.035 * wy
+                if rng.random() < 0.012:
+                    value *= 0.78
+            elif family == "glass":
+                value = 0.94 + 0.025 * wx + 0.025 * wy
+            else:
+                value = 0.96 + 0.02 * wx + 0.02 * wy
+            value *= 0.985 + rng.random() * 0.03
+            index = (y * resolution + x) * 4
+            pixels[index] = min(1.0, base[0] * value)
+            pixels[index + 1] = min(1.0, base[1] * value)
+            pixels[index + 2] = min(1.0, base[2] * value)
+            pixels[index + 3] = 1.0
+
+    image = bpy.data.images.new(
+        name=material.name + "_BaseColour",
+        width=resolution,
+        height=resolution,
+        alpha=False,
+        float_buffer=False
+    )
+    image.pixels.foreach_set(pixels)
+    image.pack()
+
+    texture_node = nodes.new("ShaderNodeTexImage")
+    texture_node.name = material.name + "_PackedAlbedo"
+    texture_node.label = "TIDEMARK packed " + family + " albedo"
+    texture_node.image = image
+    texture_node.interpolation = "Linear"
+    texture_node.extension = "REPEAT"
+    links.new(texture_node.outputs["Color"], bsdf.inputs["Base Color"])
+    nodes.active = texture_node
+    return image
+
+tidemark_texture_materials = [
+    (cloth, "cloth"),
+    (webbing, "webbing"),
+    (rust, "metal"),
+    (sea_glass, "glass"),
+    (hair_material, "cloth"),
+    (salt_thread, "thread"),
+    (boot_upper, "leather"),
+    (boot_sole, "rubber"),
+]
+for material, family in tidemark_texture_materials:
+    add_tidemark_albedo(material, family)
+
+for mesh_object in bpy.context.scene.objects:
+    ensure_tidemark_uvs(mesh_object)
+
 # Validate the actual hierarchy before any export is accepted.
 bpy.context.view_layer.update()
 if not any(modifier.type == "ARMATURE" and modifier.object == rig for modifier in human.modifiers):
