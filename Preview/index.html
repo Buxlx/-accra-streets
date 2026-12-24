@@ -2198,7 +2198,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyE'&&e.repeat)return;if(e
   const interiorDoor=colliders.find(c=>c.kind==='door'&&c.meta?.building===activeInteriorBuildingId);
   if(interiorDoor){
    const m=interiorDoor.meta,doorDistance=Math.hypot(player.position.x-m.x,player.position.z-m.z);
-   if(doorDistance<=2.55){
+   if(doorDistance<=2.2){
     player.position.set(m.x,0,m.exitZ+.42);
     horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.14;jumpBuffer=0;
     for(const code of ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'])keys[code]=false;
@@ -2207,7 +2207,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyE'&&e.repeat)return;if(e
    }
   }
  }
- const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.55);
+ const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.2);
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
  const npcIndex=pedestrians.findIndex(p=>Math.hypot(player.position.x-p.mesh.position.x,player.position.z-p.mesh.position.z)<2.65);
  const atTrotroStop=busDist<3.2;
@@ -2295,7 +2295,7 @@ for(let i=0;i<13;i++){
  const leftEdge=x-w/2+.32,rightEdge=x+w/2-.32;
  if(doorX-gap>leftEdge)addCollider((leftEdge+doorX-gap)/2,frontZ-.16,(doorX-gap-leftEdge)/2,.16,'wall');
  if(doorX+gap<rightEdge)addCollider((doorX+gap+rightEdge)/2,frontZ-.16,(rightEdge-doorX-gap)/2,.16,'wall');
- addCollider(doorX,frontZ,.78,.20,'door',{x:doorX,z:frontZ,building:i,exitZ:frontZ+.95,insideZ:frontZ-1.05,doorLeaf:doorMeshes[i],open:false});
+ addCollider(doorX,frontZ,.78,.20,'door',{x:doorX,z:frontZ,building:i,exitZ:frontZ+.95,insideZ:frontZ-2.65,doorLeaf:doorMeshes[i],open:false});
 }
 // Market stalls, large crates and bins also block movement.
 for(let i=0;i<5;i++)addCollider(-35+i*16,15,2.45,1.9,'prop');
