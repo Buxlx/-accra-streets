@@ -113,6 +113,15 @@ jobs:
           node_names = [node.get("name", "") for node in nodes]
           assert nodes and any("skin" in node for node in nodes), "No skinned scene node"
           assert not any("RenderOnly" in name or "Preview_Camera" in name for name in node_names), "Studio preview objects leaked into the runtime GLB"
+          required_nodes = (
+              "TIDEMARK_Asymmetric_RepairHarness",
+              "TIDEMARK_SaltStitch_Seams",
+              "TIDEMARK_Reclaimed_SeaGlass_Fastener",
+              "TIDEMARK_Repaired_Salvage_Pouch",
+              "TIDEMARK_Oxidised_Copper_Buckle",
+          )
+          missing_nodes = [name for name in required_nodes if name not in node_names]
+          assert not missing_nodes, f"TIDEMARK accessories missing from GLB: {missing_nodes}"
           assert doc.get("meshes") and len(doc["meshes"]) >= 5, "Expected body plus facial, hair, garment and TIDEMARK meshes"
           skinned_primitives = [
               primitive
@@ -128,6 +137,7 @@ jobs:
           materials = [material.get("name", "") for material in doc.get("materials", [])]
           assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
           assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
+          assert any("TIDEMARK_RustRed_Repair_Webbing" in name for name in materials), "TIDEMARK red repair webbing material missing"
           assert any("TIDEMARK_SeaGlass_Clasp" in name for name in materials), "TIDEMARK sea-glass material missing"
           assert any("TIDEMARK_Charcoal_Hair" in name for name in materials), "TIDEMARK hair material missing"
           assert any("TIDEMARK_SaltStitch_Thread" in name for name in materials), "TIDEMARK salt-stitch thread material missing"
