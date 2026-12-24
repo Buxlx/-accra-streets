@@ -137,6 +137,15 @@ jobs:
           images = doc.get("images", [])
           assert len(images) >= 6, f"Expected six deduplicated exportable TIDEMARK texture images, found {len(images)}"
           materials_by_name = {material.get("name", ""): material for material in doc.get("materials", [])}
+          print("EXPORTED_MATERIAL_DIAGNOSTICS", json.dumps([
+              {
+                  "name": material.get("name"),
+                  "pbrMetallicRoughness": material.get("pbrMetallicRoughness"),
+                  "extensions": material.get("extensions")
+              }
+              for material in doc.get("materials", [])
+          ], indent=2))
+          print("EXPORTED_IMAGE_DIAGNOSTICS", json.dumps(doc.get("images", []), indent=2))
           for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
               material = next((v for k, v in materials_by_name.items() if material_name in k), None)
               assert material and material.get("pbrMetallicRoughness", {}).get("baseColorTexture"), f"Packed color texture missing for {material_name}"
@@ -157,6 +166,7 @@ jobs:
           PY
 
       - name: Upload isolated TIDEMARK prototype and render
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tidemark-mpfb-prototype
