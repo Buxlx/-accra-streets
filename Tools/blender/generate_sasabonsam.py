@@ -2,6 +2,7 @@
 Blender 4.2+: blender --background --python-exit-code 1 --python Tools/blender/generate_sasabonsam.py
 """
 import bpy, math, os, random
+import numpy as np
 from mathutils import Vector
 random.seed(70321)
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
@@ -193,24 +194,33 @@ for poly in body.data.polygons:
     poly.material_index=0; poly.use_smooth=True
 # Rebuild smooth skin weights from each vertex's nearest rest-pose bone segments.
 bone_segments=[]
-rig_inverse=rig.matrix_world.inverted_safe()
 for bone_data in rig.data.bones:
     if bone_data.name!="root":
-        bone_segments.append((bone_data.name,bone_data.head_local.copy(),bone_data.tail_local.copy()))
+        bone_segments.append((bone_data.name,np.asarray(bone_data.head_local[:],dtype=np.float32),np.asarray(bone_data.tail_local[:],dtype=np.float32)))
 weight_groups={name:body.vertex_groups.new(name=name) for name,_,_ in bone_segments}
-for vertex in body.data.vertices:
-    point=rig_inverse @ (body.matrix_world @ vertex.co)
-    ranked=[]
-    for name,a,b in bone_segments:
-        ab=b-a; denom=max(ab.length_squared,1e-8)
-        t=max(0.0,min(1.0,(point-a).dot(ab)/denom))
-        ranked.append(((point-(a+ab*t)).length,name))
-    ranked.sort(key=lambda item:item[0])
-    nearest=ranked[:3]
-    values=[1.0/((distance+.085)**2.4) for distance,name in nearest]
-    total=sum(values) or 1.0
-    for (distance,name),value in zip(nearest,values):
-        weight_groups[name].add([vertex.index],value/total,"REPLACE")
+# Vectorized point-to-bone distances keep this practical on the full fused mesh.
+points=np.asarray([v.co[:] for v in body.data.vertices],dtype=np.float32)
+distances=np.empty((len(points),len(bone_segments)),dtype=np.float32)
+for bone_index,(name,a,b) in enumerate(bone_segments):
+    ab=b-a; denom=max(float(np.dot(ab,ab)),1e-8)
+    offsets=points-a
+    t=np.clip(np.sum(offsets*ab[None,:],axis=1)/denom,0.0,1.0)
+    nearest=offsets-t[:,None]*ab[None,:]
+    distances[:,bone_index]=np.sqrt(np.sum(nearest*nearest,axis=1))
+nearest_indices=np.argpartition(distances,2,axis=1)[:,:3]
+nearest_distances=np.take_along_axis(distances,nearest_indices,axis=1)
+nearest_weights=1.0/np.power(nearest_distances+.085,2.4)
+nearest_weights/=np.maximum(nearest_weights.sum(axis=1,keepdims=True),1e-8)
+# Quantize to 1/64 increments and batch group writes by value.
+quantized=np.clip(np.rint(nearest_weights*64.0)/64.0,1.0/64.0,1.0)
+for bone_index,(name,a,b) in enumerate(bone_segments):
+    rows,cols=np.where(nearest_indices==bone_index)
+    if not len(rows): continue
+    values=quantized[rows,cols]
+    group=weight_groups[name]
+    for weight in np.unique(values):
+        indices=rows[values==weight]
+        if len(indices): group.add(indices.astype(int).tolist(),float(weight),"REPLACE")
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(island_margin=.018); bpy.ops.object.mode_set(mode="OBJECT")
 body.parent=rig
