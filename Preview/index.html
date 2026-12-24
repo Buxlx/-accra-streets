@@ -1242,6 +1242,31 @@ async function getAraCreateCharacter(){
 }
 function playAraMotion(name,loop=false){const action=playerActions[name];if(!action)return false;if(activeAraMotionAction&&activeAraMotionAction!==action)activeAraMotionAction.fadeOut(.12);action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.12).play();activeAraMotionAction=action;return true;}
 function loadCharacterGLB(url,onProgress){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,onProgress,reject));}
+function makeCrowdCompatibleClip(root,sourceClip){
+ const safe=sourceClip.clone();
+ let droppedMorphTracks=0,droppedMissingNodeTracks=0;
+ safe.tracks=safe.tracks.filter(track=>{
+  // Crowd LOD rigs deliberately omit facial morph targets. Never transfer
+  // player-only facial channels to a resident animation mixer.
+  if(track.name.includes('.morphTargetInfluences')){
+   droppedMorphTracks++;
+   return false;
+  }
+  let parsed=null;
+  try{parsed=THREE.PropertyBinding.parseTrackName(track.name);}catch{}
+  const nodeName=parsed?.nodeName;
+  if(!nodeName||nodeName==='root')return true;
+  let target=null;
+  try{target=THREE.PropertyBinding.findNode(root,nodeName);}catch{}
+  if(!target)target=root.getObjectByName?.(nodeName)||null;
+  if(!target){
+   droppedMissingNodeTracks++;
+   return false;
+  }
+  return true;
+ });
+ return {clip:safe,droppedMorphTracks,droppedMissingNodeTracks};
+}
 function getCrowdRunTemplate(){
  if(!crowdRunTemplatePromise)crowdRunTemplatePromise=(async()=>{
   // Reuse the Run clip from the already-selected player GLB. This avoids
@@ -1489,12 +1514,24 @@ async function attachDetailedResident(p){
    if(!authoredRun&&targetSkinnedMesh){
     getCrowdRunTemplate().then(source=>{
      if(p.crowdActor!==actor||!p.crowdMixer)return;
+     const compatible=makeCrowdCompatibleClip(actor,source.clip);
+     if(!compatible.clip.tracks.length){
+      p.crowdRunCompatibility={acceptedTracks:0,droppedMorphTracks:compatible.droppedMorphTracks,droppedMissingNodeTracks:compatible.droppedMissingNodeTracks};
+      return; // keep the already-running retimed Walk fallback
+     }
      const previous=p.crowdActions?.run;
-     if(p.crowdRunMode==='retimed-walk'&&previous){previous.stop();crowdRunFallbackCount=Math.max(0,crowdRunFallbackCount-1);}
-     const action=p.crowdMixer.clipAction(source.clip);
+     const action=p.crowdMixer.clipAction(compatible.clip);
      action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(0);action.play();
      action.time=((phaseSeed>>>11)%1000)/1000*Math.max(.01,action.getClip().duration);
      p.crowdActions.run=action;p.crowdRunMode='authored-run';
+     if(p.crowdRunMode==='authored-run'&&previous&&previous!==action&&previous.getClip().name.startsWith('RunFallback_')){
+      previous.stop();crowdRunFallbackCount=Math.max(0,crowdRunFallbackCount-1);
+     }
+     p.crowdRunCompatibility={
+      acceptedTracks:compatible.clip.tracks.length,
+      droppedMorphTracks:compatible.droppedMorphTracks,
+      droppedMissingNodeTracks:compatible.droppedMissingNodeTracks
+     };
     }).catch(error=>{crowdRunLoadError=String(error?.message||error);console.warn('Optional crowd Run animation unavailable; authored Idle/Walk remain active.',error);});
    }
   }
