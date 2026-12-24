@@ -155,8 +155,10 @@ jobs:
           await page.locator('#avatar-picks [data-avatar="1"]').evaluate(el=>el.click());
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAsset === 'Campus', null, {timeout:30000});
           await captureElement('#avatar-stage','/tmp/accra-avatar-select.png');
-          await page.locator('#enter').click();
-          await page.waitForFunction(() => document.getElementById('start')?.style.display === 'none', null, {timeout:15000});
+          const beforeEnter=await page.evaluate(()=>({bootDisplay:getComputedStyle(document.getElementById('boot-error')).display,bootMessage:document.getElementById('boot-error-message')?.textContent,playerReady:window.__ACCRA_DEBUG__?.playerAvatarReady,asset:window.__ACCRA_DEBUG__?.playerAsset,errors:[]})); 
+          if(beforeEnter.bootDisplay!=='none')throw new Error('Boot overlay appeared before entering district: '+JSON.stringify({...beforeEnter,pageErrors:errors,consoleMessages}));
+          await page.locator('#enter').evaluate(el=>el.click());
+          await page.waitForFunction(() => document.getElementById('start')?.style.display === 'none', null, {timeout:15000}).catch(async error=>{const state=await page.evaluate(()=>({bootDisplay:getComputedStyle(document.getElementById('boot-error')).display,bootMessage:document.getElementById('boot-error-message')?.textContent,startDisplay:document.getElementById('start')?.style.display,asset:window.__ACCRA_DEBUG__?.playerAsset,ready:window.__ACCRA_DEBUG__?.playerAvatarReady}));throw new Error('District entry diagnostic: '+JSON.stringify({state,pageErrors:errors,consoleMessages,error:error.message}));});
           await page.waitForFunction(() => window.__ACCRA_DEBUG__?.playerAvatarReady === true, null, {timeout:30000});
           await page.waitForTimeout(500);
           const walkLane=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,a=d.locomotionState().cameraYaw,fx=-Math.sin(a),fz=-Math.cos(a);for(let z=44;z>=30;z-=2)for(let x=-30;x<=30;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x+fx*.9,z+fz*.9)&&!d.blockedAt(x+fx*1.8,z+fz*1.8)&&!d.blockedAt(x+fx*3,z+fz*3))return {x,z};throw new Error('No clear forward movement lane outside the traffic corridor');});
