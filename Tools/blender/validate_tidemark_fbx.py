@@ -6,11 +6,20 @@ import bpy
 import addon_utils
 import os
 import sys
+import json
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if not args:
     raise RuntimeError("Pass the FBX file path after --")
 fbx_path = os.path.abspath(args[0])
+rig_metadata_path = os.path.join(os.path.dirname(fbx_path), "TIDEMARK_MPFb_Rig.json")
+if not os.path.isfile(rig_metadata_path):
+    raise RuntimeError("Source rig metadata missing: " + rig_metadata_path)
+with open(rig_metadata_path, "r", encoding="utf-8") as metadata_file:
+    rig_metadata = json.load(metadata_file)
+expected_deform_bones = set(rig_metadata.get("deform_bones", []))
+if rig_metadata.get("total_bones", 0) < 50 or len(expected_deform_bones) < 30:
+    raise RuntimeError("Source MPFB rig metadata is incomplete: " + repr(rig_metadata))
 if not os.path.isfile(fbx_path):
     raise RuntimeError("FBX file does not exist: " + fbx_path)
 
@@ -37,8 +46,17 @@ if not armatures:
     raise RuntimeError("FBX round-trip imported no armature")
 rig = max(armatures, key=lambda obj: len(obj.data.bones))
 bone_count = len(rig.data.bones)
-if bone_count < 50:
-    raise RuntimeError("FBX round-trip rig has too few bones: " + str(bone_count))
+imported_bones = {bone.name for bone in rig.data.bones}
+missing_deform_bones = sorted(expected_deform_bones - imported_bones)
+if missing_deform_bones:
+    raise RuntimeError(
+        "FBX round-trip lost source deform bones: " + repr(missing_deform_bones)
+    )
+if bone_count < len(expected_deform_bones):
+    raise RuntimeError(
+        "FBX round-trip contains fewer bones than the source deform set: "
+        + str(bone_count) + " < " + str(len(expected_deform_bones))
+    )
 
 mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 weighted_meshes = []
@@ -113,7 +131,10 @@ if missing_textured_materials:
 
 print("PASS FBX round-trip", {
     "file_mb": round(os.path.getsize(fbx_path) / 1048576, 2),
-    "rig_bones": bone_count,
+    "source_rig_total_bones": rig_metadata.get("total_bones"),
+    "source_deform_bones": len(expected_deform_bones),
+    "imported_rig_bones": bone_count,
+    "missing_deform_bones": missing_deform_bones,
     "mesh_objects": len(mesh_objects),
     "weighted_mesh_objects": len(weighted_meshes),
     "animation_actions": action_names,
