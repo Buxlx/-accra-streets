@@ -1,4 +1,4 @@
-# Accra Streets — Coastal Neo-Realism
+# Accra Streets — Coastal Neo-Realism + TIDEMARK
 
 ## North star
 
@@ -64,3 +64,49 @@ These are proposed design features, not implemented systems yet.
 - Texture detail must survive close-up inspection without excessive memory cost.
 - Test at native resolution and at the intended gameplay camera distance.
 - Every visual feature must have a lower scalability path.
+
+
+# TIDEMARK — Accra Streets signature art direction
+
+TIDEMARK is the authored visual identity layered onto Coastal Neo-Realism. It is not a genre label, a costume theme, or a colour filter. The city leaves physical traces on people, objects and places; those traces become the shared visual grammar.
+
+## Non-negotiable identity rules
+
+- Preserve believable contemporary Accra people and environments. Do not turn every resident into a fantasy warrior, cyberpunk extra, or costume stereotype.
+- Character identity is carried first by silhouette, posture, face, hair, garment construction and personal wear—not by glowing ornaments.
+- Use asymmetry with purpose: repaired hems, offset closures, layered panels, uneven drapes, altered workwear and individually adapted clothing.
+- Materials tell history: salt-bleached cloth, indigo-dyed fabric, oxidised copper, sea-glass, weathered rubber, darkened steel, chalky plaster and rain-dark concrete.
+- Supernatural details are rare and legible. They should feel like an intrusion into a recognisable living city, not a default accessory on every NPC.
+- Never apply one global teal/orange grade. Protect natural skin tones and keep material colours distinct.
+
+## TIDEMARK palette
+
+- Storm charcoal: #202629
+- Salt chalk: #E7E1D4
+- Oxidised indigo: #304B50
+- Laterite rust: #A45E49
+- Sea-glass patina: #758C83
+- Deep wet concrete: #343B35
+
+Use these as authored accents and material families, not uniform tinting. Keep ordinary clothing varied and context-appropriate.
+
+## Character implementation
+
+- Streetwear Runner: charcoal technical outerwear, salt-chalk base layer, weathered denim and a restrained sea-glass fabric accent. Keep the silhouette urban and mobile.
+- Campus Creative: oxidised-indigo top, dark denim, natural braid silhouette and restrained personal accessories. Avoid ceremonial styling.
+- Workshop Mechanic: deep workwear green-charcoal, laterite-worn utility trousers, practical belt and boots. Wear should come from work, not decorative dirt.
+- Street Footballer: dark coastal-blue sportswear with laterite-rust striping; athletic silhouette and practical kit.
+
+All four retain their existing game rigs, facial systems and locomotion clips. Material/profile edits must not change skeletons, animation names, scale, or asset URLs. Crowd LODs remain separate from hero models.
+
+## Runtime presentation
+
+The character-select stage uses a wet-charcoal environment, salt-chalk key light, sea-glass rim light and a dark mineral display plinth. The in-world treatment remains physically grounded: TIDEMARK accents are concentrated on authored assets and local practical lighting, never a full-screen colour wash.
+
+## Quality gates
+
+- Verify all four generated GLBs still contain a skinned mesh, expected game rig and Idle/Walk/Run clips.
+- Verify the four crowd LOD assets still build independently.
+- Inspect the actual browser character selector and in-world player; concept art is not implementation evidence.
+- Keep mobile texture and shadow budgets intact. Do not raise geometry or texture cost solely to make a screenshot look better.
+- Do not claim Unreal import is verified until the FBX is opened and inspected in Unreal Engine 5.8.
