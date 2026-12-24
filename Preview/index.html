@@ -1178,7 +1178,32 @@ async function loadCrowdCharacterGLB(url,index){
   if(!response.ok)throw new Error('Crowd GLB HTTP '+response.status+' for '+url);
   const total=Number(response.headers.get('content-length'))||0;
   const buffer=await response.arrayBuffer();
-  crowdTemplateProgress[index]={stage:'parsing',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1};
+  crowdTemplateProgress[index]={stage:'sanitizing',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1};
+  // Some exported crowd clips contain zero-keyframe bone channels. Three.js
+  // rejects those KeyframeTracks instead of skipping them; remove only the
+  // empty channels while preserving every valid authored Idle/Walk track.
+  const view=new DataView(buffer),jsonLength=view.getUint32(12,true);
+  if(view.getUint32(0,true)!==0x46546c67)throw new Error('Invalid crowd GLB header: '+url);
+  const jsonBytes=new Uint8Array(buffer,20,jsonLength);
+  const json=JSON.parse(new TextDecoder().decode(jsonBytes));
+  let removedEmptyTracks=0;
+  for(const animation of json.animations||[]){
+   animation.channels=(animation.channels||[]).filter(channel=>{
+    const sampler=animation.samplers?.[channel.sampler];
+    const input=sampler&&json.accessors?.[sampler.input];
+    const output=sampler&&json.accessors?.[sampler.output];
+    const valid=!!input&&!!output&&input.count>0&&output.count>0;
+    if(!valid)removedEmptyTracks++;
+    return valid;
+   });
+  }
+  if(removedEmptyTracks){
+   json.animations=(json.animations||[]).filter(animation=>animation.channels.length>0);
+   const encoded=new TextEncoder().encode(JSON.stringify(json));
+   if(encoded.length>jsonLength)throw new Error('Sanitized crowd GLB JSON unexpectedly grew');
+   jsonBytes.fill(32);jsonBytes.set(encoded);
+  }
+  crowdTemplateProgress[index]={stage:'parsing',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1,removedEmptyTracks};
   const base=new URL('.',new URL(url,location.href)).href;
   const gltf=await new Promise((resolve,reject)=>characterLoader.parse(buffer,base,resolve,reject));
   crowdTemplateProgress[index]={stage:'loaded',loaded:buffer.byteLength,total:total||buffer.byteLength,ratio:1};
