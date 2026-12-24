@@ -13,51 +13,88 @@ permissions:
 jobs:
   mpfb-pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - name: Check out Accra Streets
         uses: actions/checkout@v4
-      - name: Install Blender 4.5 LTS (current supported LTS)
+
+      - name: Install Blender 4.5 LTS
         run: |
           sudo apt-get update
-          sudo apt-get install -y git xz-utils
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          sudo apt-get install -y git xz-utils unzip zip
+          curl -fL --retry 3 --retry-all-errors https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
           tar -xJf /tmp/blender.tar.xz -C /tmp
           echo "/tmp/blender-4.5.17-linux-x64" >> "$GITHUB_PATH"
           export PATH="/tmp/blender-4.5.17-linux-x64:$PATH"
           blender --version
           blender --background --python-expr "import bpy; assert bpy.app.version >= (4,2,0), bpy.app.version"
-      - name: Fetch official MPFB source
+
+      - name: Install MPFB as a real Blender extension
         run: |
           git clone --depth 1 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
-          test -f /tmp/mpfb2/src/mpfb/__init__.py
-          echo "MPFB_ADDON_ROOT=/tmp/mpfb2/src/mpfb" >> "$GITHUB_ENV"
-      - name: Generate isolated TIDEMARK prototype
+          test -f /tmp/mpfb2/src/mpfb/blender_manifest.toml
+          blender --command extension validate /tmp/mpfb2/src/mpfb --valid-tags=""
+          blender --command extension build --source-dir /tmp/mpfb2/src/mpfb --output-filepath /tmp/mpfb2.zip
+          test -s /tmp/mpfb2.zip
+          if ! blender --command extension repo-list | grep -q "user_default"; then
+            blender --command extension repo-add user_default --name "User Default" --directory "$HOME/.config/blender/4.5/extensions/user_default"
+          fi
+          blender --command extension install-file -r user_default -e /tmp/mpfb2.zip
+          blender --background --python-expr "import importlib; m=importlib.import_module('bl_ext.user_default.mpfb'); assert hasattr(m, 'register'); print('MPFB_EXTENSION_READY', m.__file__)"
+
+      - name: Download official CC0 MakeHuman system assets
+        run: |
+          url_primary="https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip"
+          url_mirror="https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip"
+          if ! curl -fL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url_primary" -o /tmp/makehuman_system_assets_cc0.zip; then
+            rm -f /tmp/makehuman_system_assets_cc0.zip
+            curl -fL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url_mirror" -o /tmp/makehuman_system_assets_cc0.zip
+          fi
+          unzip -tq /tmp/makehuman_system_assets_cc0.zip
+          unzip -Z1 /tmp/makehuman_system_assets_cc0.zip | grep -q "young_african_male.mhmat"
+          unzip -Z1 /tmp/makehuman_system_assets_cc0.zip | grep -q "afro01.mhclo"
+          echo "MPFB_ASSET_PACK=/tmp/makehuman_system_assets_cc0.zip" >> "$GITHUB_ENV"
+
+      - name: Generate TIDEMARK human, rig, clothing and preview
         run: |
           mkdir -p Exports/Experimental/TIDEMARK-MPFB
           blender --background --python-exit-code 1 --python Tools/blender/generate_mpfb_tidemark.py
           test -s Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.blend
           test -s Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb
-      - name: Validate GLB skin and rig
+          test -s Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype_preview.png
+
+      - name: Validate GLB skin, weights, face, hair and clothing
         run: |
           python3 - <<'PY'
-          import json,struct
+          import json, struct
           from pathlib import Path
-          p=Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
-          b=p.read_bytes()
-          magic,version,total=struct.unpack_from("<4sII",b,0)
-          assert magic==b"glTF" and version==2 and total==len(b)
-          size,kind=struct.unpack_from("<I4s",b,12)
-          doc=json.loads(b[20:20+size])
-          joints=max((len(s.get("joints",[])) for s in doc.get("skins",[])),default=0)
-          assert joints>=20, f"Expected a skinned human rig, found {joints} joints"
-          assert len(doc.get("meshes",[]))>=2, "Expected human plus TIDEMARK garment mesh"
-          print(f"PASS MPFB TIDEMARK pilot: {p.stat().st_size/1048576:.2f} MB, {joints} joints, {len(doc.get('meshes',[]))} meshes")
-          print("Materials:",[m.get("name") for m in doc.get("materials",[])])
+          p = Path("Exports/Experimental/TIDEMARK-MPFB/TIDEMARK_MPFb_Prototype.glb")
+          raw = p.read_bytes()
+          magic, version, total = struct.unpack_from("<4sII", raw, 0)
+          assert magic == b"glTF" and version == 2 and total == len(raw), "Invalid GLB header"
+          chunk_size, chunk_type = struct.unpack_from("<I4s", raw, 12)
+          assert chunk_type == b"JSON", "Missing GLB JSON chunk"
+          doc = json.loads(raw[20:20 + chunk_size])
+          skins = doc.get("skins", [])
+          joints = max((len(skin.get("joints", [])) for skin in skins), default=0)
+          assert joints >= 20, f"Expected a human game rig, found {joints} joints"
+          assert doc.get("nodes") and any("skin" in node for node in doc["nodes"]), "No skinned scene node"
+          assert doc.get("meshes") and len(doc["meshes"]) >= 5, "Expected body plus facial, hair, garment and TIDEMARK meshes"
+          skinned_primitives = [
+              primitive
+              for mesh in doc["meshes"]
+              for primitive in mesh.get("primitives", [])
+              if "JOINTS_0" in primitive.get("attributes", {}) and "WEIGHTS_0" in primitive.get("attributes", {})
+          ]
+          assert skinned_primitives, "No primitive contains both joint indices and skin weights"
+          assert doc.get("materials"), "No exported materials"
+          print(f"PASS TIDEMARK MPFB: {p.stat().st_size / 1048576:.2f} MB, {joints} joints, {len(doc['meshes'])} meshes, {len(skinned_primitives)} weighted primitives")
+          print("Materials:", [material.get("name") for material in doc["materials"]])
           PY
-      - name: Upload isolated prototype
+
+      - name: Upload isolated TIDEMARK prototype and render
         uses: actions/upload-artifact@v4
         with:
           name: tidemark-mpfb-prototype
           path: Exports/Experimental/TIDEMARK-MPFB/
-          retention-days: 14
+          retention-days: 30
