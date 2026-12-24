@@ -759,6 +759,7 @@ bpy.ops.export_scene.fbx(
     use_selection=True,
     object_types={"ARMATURE", "MESH"},
     use_mesh_modifiers=True,
+    use_armature_deform_only=False,
     add_leaf_bones=False,
     bake_anim=True,
     bake_anim_use_all_bones=True,
