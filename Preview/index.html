@@ -1125,14 +1125,14 @@ function pumpMeshoptDecodeQueue(){
   if(!worker&&!meshoptWorkerDisabled&&meshoptWorkers.length<meshoptWorkerLimit){
    try{
     worker=new Worker(new URL('./meshopt-decode-worker.js',import.meta.url),{type:'module'});
-    worker.ready=false;worker.busy=false;worker.currentJobs=[];worker.startupTimer=null;worker.batchTimer=null;
+    worker.ready=false;worker.busy=false;worker.currentJob=null;worker.startupTimer=null;
     const disableWorker=(reason)=>{
      meshoptWorkerDisabled=true;
      if(worker.startupTimer)clearTimeout(worker.startupTimer);
-     if(worker.batchTimer)clearTimeout(worker.batchTimer);
-     const jobs=worker.currentJobs||[];worker.currentJobs=[];worker.busy=false;
+     if(worker.currentJob?.timer)clearTimeout(worker.currentJob.timer);
+     const job=worker.currentJob;worker.currentJob=null;worker.busy=false;
      worker.terminate();
-     for(const job of jobs){try{syncMeshoptJob(job);}catch(error){job.reject(error);}}
+     if(job){try{syncMeshoptJob(job);}catch(error){job.reject(error);}}
      for(const pending of meshoptDecodeQueue.splice(0)){try{syncMeshoptJob(pending);}catch(error){pending.reject(error);}}
      if(reason){meshoptWorkerFallbackCount++;meshoptWorkerFallbackReason=reason;}
      pumpMeshoptDecodeQueue();
@@ -1141,14 +1141,9 @@ function pumpMeshoptDecodeQueue(){
     worker.onmessage=event=>{
      const data=event.data||{};
      if(data.ready){worker.ready=true;if(worker.startupTimer)clearTimeout(worker.startupTimer);worker.startupTimer=null;pumpMeshoptDecodeQueue();return;}
-     const jobs=worker.currentJobs||[];worker.currentJobs=[];worker.busy=false;
-     if(worker.batchTimer)clearTimeout(worker.batchTimer);worker.batchTimer=null;
-     const results=new Map((data.results||[]).map(result=>[result.id,result]));
-     for(const job of jobs){
-      const result=results.get(job.id);
-      if(result?.output)job.resolve(result.output);
-      else{try{syncMeshoptJob(job);}catch(error){job.reject(error);}}
-     }
+     const job=worker.currentJob;worker.currentJob=null;worker.busy=false;
+     if(job?.timer)clearTimeout(job.timer);
+     if(job){if(data.error){try{syncMeshoptJob(job);}catch(error){job.reject(error);}}else job.resolve(data.output);}
      pumpMeshoptDecodeQueue();
     };
     worker.onerror=event=>disableWorker(event.message||'worker error');
@@ -1161,25 +1156,18 @@ function pumpMeshoptDecodeQueue(){
    continue;
   }
   if(!worker)return;
-  const jobs=meshoptDecodeQueue.splice(0,Math.min(24,meshoptDecodeQueue.length));
-  worker.busy=true;worker.currentJobs=jobs;
-  worker.batchTimer=setTimeout(()=>{
-   if(worker.currentJobs===jobs){
-    worker.currentJobs=[];worker.busy=false;
-    for(const job of jobs){try{syncMeshoptJob(job);}catch(error){job.reject(error);}}
-    worker.terminate();meshoptWorkerDisabled=true;meshoptWorkerFallbackCount++;meshoptWorkerFallbackReason='decoder batch timeout';
+  const job=meshoptDecodeQueue.shift();worker.busy=true;worker.currentJob=job;
+  job.timer=setTimeout(()=>{
+   if(worker.currentJob===job){
+    worker.currentJob=null;worker.busy=false;
+    try{syncMeshoptJob(job);}catch(error){job.reject(error);}
+    worker.terminate();meshoptWorkerDisabled=true;meshoptWorkerFallbackCount++;meshoptWorkerFallbackReason='decoder job timeout';
     for(const pending of meshoptDecodeQueue.splice(0)){try{syncMeshoptJob(pending);}catch(error){pending.reject(error);}}
     pumpMeshoptDecodeQueue();
    }
-  },30000);
-  try{
-   const payload=jobs.map(job=>({id:job.id,count:job.count,stride:job.stride,source:job.source.slice(0),mode:job.mode,filter:job.filter}));
-   worker.postMessage({jobs:payload});
-  }catch(error){
-   if(worker.batchTimer)clearTimeout(worker.batchTimer);worker.batchTimer=null;
-   worker.currentJobs=[];worker.busy=false;meshoptWorkerDisabled=true;
-   for(const job of jobs){try{syncMeshoptJob(job);}catch(fallbackError){job.reject(fallbackError);}}
-  }
+  },60000);
+  try{worker.postMessage({id:job.id,count:job.count,stride:job.stride,source:job.source.slice(0),mode:job.mode,filter:job.filter});}
+  catch(error){clearTimeout(job.timer);worker.busy=false;worker.currentJob=null;meshoptWorkerDisabled=true;try{syncMeshoptJob(job);}catch(fallbackError){job.reject(fallbackError);}}
  }
 }
 function decodeMeshoptBufferAsync(count,stride,source,mode,filter){
@@ -1189,7 +1177,7 @@ function decodeMeshoptBufferAsync(count,stride,source,mode,filter){
  });
 }
 const characterMeshoptDecoder={supported:MeshoptDecoder.supported,ready:MeshoptDecoder.ready,decodeGltfBuffer:MeshoptDecoder.decodeGltfBuffer.bind(MeshoptDecoder),decodeGltfBufferAsync:decodeMeshoptBufferAsync};
-window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.meshoptDecoderState=()=>({disabled:meshoptWorkerDisabled,fallbacks:meshoptWorkerFallbackCount,fallbackReason:meshoptWorkerFallbackReason,queued:meshoptDecodeQueue.length,workers:meshoptWorkers.map(w=>({ready:w.ready,busy:w.busy,jobs:w.currentJobs?.length||0}))});
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.meshoptDecoderState=()=>({disabled:meshoptWorkerDisabled,fallbacks:meshoptWorkerFallbackCount,fallbackReason:meshoptWorkerFallbackReason,queued:meshoptDecodeQueue.length,workers:meshoptWorkers.map(w=>({ready:w.ready,busy:w.busy,job:w.currentJob?.id||null}))});
 const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(characterMeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
