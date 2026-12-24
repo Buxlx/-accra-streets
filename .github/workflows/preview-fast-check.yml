@@ -92,7 +92,7 @@ jobs:
           await page.keyboard.press('e');
           const exited=await page.evaluate(()=>({room:window.__ACCRA_DEBUG__.roomAccessState(),physics:window.__ACCRA_DEBUG__.physicsState()}));
           if(exited.room.activeInteriorBuildingId!==null)throw new Error('E did not exit when close to the doorway: '+JSON.stringify(exited));
-          const roomGeometry=await page.evaluate(({door})=>{const d=window.__ACCRA_DEBUG__,r=d.roomAccessState(),ramp=r.stairRamps.find(x=>x.building===door.building),furniture=d.colliders.filter(c=>c.kind==='furniture');return {ramp,furnitureCount:furniture.length,midStair:ramp?d.stairFloorAt(ramp.x,ramp.start+(ramp.end-ramp.start)*.5):0};},buildingRoundTrip);
+          const roomGeometry=await page.evaluate(({door})=>{const d=window.__ACCRA_DEBUG__,r=d.roomAccessState(),ramp=r.stairRamps.find(x=>x.building===door.building),furniture=d.colliders.filter(c=>c.kind==='furniture');return {ramp,furnitureCount:furniture.length,midStair:ramp?d.stairFloorAt(ramp.x,ramp.start+(ramp.end-ramp.start)*.5,door.building):0};},buildingRoundTrip);
           if(!roomGeometry.ramp||roomGeometry.midStair<1||roomGeometry.furnitureCount<20)throw new Error('Interior stairs/furniture collision geometry incomplete: '+JSON.stringify(roomGeometry));
           console.log('PASS gameplay: building exit requires doorway proximity; interior stairs have traversable height and room furniture has collision hulls');
           const locomotion=await page.evaluate(()=>window.__ACCRA_DEBUG__.playerAnimationState());
