@@ -65,8 +65,11 @@ jobs:
           const failFast=async error=>{console.error(error);try{await browser.close();}catch{}process.exit(1);};
           process.on('unhandledRejection',failFast);process.on('uncaughtException',failFast);
           const page=await browser.newPage({viewport:{width:1280,height:800}});
-          const errors=[];const failedCrowdAssets=[];
+          const errors=[];const failedCrowdAssets=[];const crowdRequests=[];
           page.on('pageerror',e=>errors.push(e.message));
+          page.on('request',r=>{if(r.url().includes('/assets/Accra_Crowd_'))crowdRequests.push({event:'start',url:r.url()});});
+          page.on('requestfinished',r=>{if(r.url().includes('/assets/Accra_Crowd_'))crowdRequests.push({event:'finished',url:r.url()});});
+          page.on('requestfailed',r=>{if(r.url().includes('/assets/Accra_Crowd_'))crowdRequests.push({event:'failed',url:r.url(),error:r.failure()?.errorText});});
           page.on('response',r=>{if(r.url().includes('/assets/Accra_Crowd_')&&r.status()>=400)failedCrowdAssets.push({status:r.status(),url:r.url()});});
           await page.goto('http://127.0.0.1:8000/Preview/?quick=1',{waitUntil:'domcontentloaded',timeout:60000});
           await page.waitForSelector('#avatar-stage canvas',{timeout:30000});
@@ -76,7 +79,7 @@ jobs:
           if(!before.ready||before.rendering.shadowsEnabled!==true||before.population.agents!==54||before.population.mindGraphs!==54||before.population.instanced!==0||before.styles.styledResidents!==54||before.styles.uniqueOutfitStyles<6||before.styles.uniqueHairStyles<4||!Number.isFinite(before.perf.fps)||before.perf.fps<=0)throw new Error('Desktop runtime check failed: '+JSON.stringify(before));
           await page.locator('#enter').evaluate(el=>el.click());
           await page.waitForFunction(()=>document.getElementById('start').style.display==='none',null,{timeout:10000});
-          try{await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__?.populationState?.();return !!s&&s.skinned>0&&s.crowdAssets>0&&s.crowdSkinnedMeshes>0;},null,{timeout:60000});}catch(e){const diagnostic=await page.evaluate(()=>({population:window.__ACCRA_DEBUG__?.populationState?.(),debug:window.__ACCRA_DEBUG__?.crowdLoadErrors,nearestResidentDistance:window.__ACCRA_DEBUG__?.nearestResidentDistance,requests:window.__ACCRA_FAILED_REQUESTS__||[]}));throw new Error('Resident GLB preload timed out: '+JSON.stringify(diagnostic));}
+          try{await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__?.populationState?.();return !!s&&s.skinned>0&&s.crowdAssets>0&&s.crowdSkinnedMeshes>0;},null,{timeout:60000});}catch(e){const diagnostic=await page.evaluate(()=>({population:window.__ACCRA_DEBUG__?.populationState?.(),debug:window.__ACCRA_DEBUG__?.crowdLoadErrors,nearestResidentDistance:window.__ACCRA_DEBUG__?.nearestResidentDistance,requests:window.__ACCRA_FAILED_REQUESTS__||[],crowdRequests}));throw new Error('Resident GLB preload timed out: '+JSON.stringify(diagnostic));}
           const crowdLoaded=await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState());
           if(crowdLoaded.skinned<1||crowdLoaded.crowdAssets<1||crowdLoaded.crowdSkinnedMeshes<1||failedCrowdAssets.length)throw new Error('Authored crowd GLB load failed: '+JSON.stringify({crowdLoaded,failedCrowdAssets}));
           try{await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.populationState?.().crowdRunClipInstalledCount>0,null,{timeout:60000});}catch(e){throw new Error('Optional Run clip did not attach: '+JSON.stringify(await page.evaluate(()=>window.__ACCRA_DEBUG__.populationState())));}
