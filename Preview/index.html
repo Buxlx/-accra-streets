@@ -1124,29 +1124,45 @@ function pumpMeshoptDecodeQueue(){
   if(!worker&&!meshoptWorkerDisabled&&meshoptWorkers.length<2){
    try{
     worker=new Worker(new URL('./meshopt-decode-worker.js',import.meta.url),{type:'module'});
-    worker.ready=false;worker.busy=false;worker.currentJob=null;
+    worker.ready=false;worker.busy=false;worker.currentJob=null;worker.startupTimer=null;
+    const disableWorker=(reason)=>{
+     meshoptWorkerDisabled=true;
+     if(worker.startupTimer)clearTimeout(worker.startupTimer);
+     if(worker.currentJob?.timer)clearTimeout(worker.currentJob.timer);
+     const job=worker.currentJob;worker.currentJob=null;worker.busy=false;
+     worker.terminate();
+     if(job)syncMeshoptJob(job);
+     for(const pending of meshoptDecodeQueue.splice(0))syncMeshoptJob(pending);
+     if(reason)crowdLoadErrors.push('Meshopt worker fallback: '+reason);
+     pumpMeshoptDecodeQueue();
+    };
+    worker.startupTimer=setTimeout(()=>{if(!worker.ready)disableWorker('decoder worker startup timeout');},10000);
     worker.onmessage=event=>{
      const data=event.data||{};
-     if(data.ready){worker.ready=true;pumpMeshoptDecodeQueue();return;}
+     if(data.ready){worker.ready=true;if(worker.startupTimer)clearTimeout(worker.startupTimer);worker.startupTimer=null;pumpMeshoptDecodeQueue();return;}
      const job=worker.currentJob;worker.currentJob=null;worker.busy=false;
-     if(job){if(data.error)job.reject(new Error(data.error));else job.resolve(data.output);}
+     if(job?.timer)clearTimeout(job.timer);
+     if(job){if(data.error){try{syncMeshoptJob(job);}catch(error){job.reject(error);}}else job.resolve(data.output);}
      pumpMeshoptDecodeQueue();
     };
-    worker.onerror=event=>{
-     meshoptWorkerDisabled=true;
-     const job=worker.currentJob;worker.currentJob=null;worker.busy=false;
-     if(job)job.reject(new Error(event.message||'Meshopt worker failed'));
-     for(const pending of meshoptDecodeQueue.splice(0))syncMeshoptJob(pending);
-     pumpMeshoptDecodeQueue();
-    };
+    worker.onerror=event=>disableWorker(event.message||'worker error');
     meshoptWorkers.push(worker);
    }catch(error){meshoptWorkerDisabled=true;}
   }
   if(meshoptWorkerDisabled){syncMeshoptJob(meshoptDecodeQueue.shift());continue;}
   if(!worker)return;
   const job=meshoptDecodeQueue.shift();worker.busy=true;worker.currentJob=job;
-  try{worker.postMessage({id:job.id,count:job.count,stride:job.stride,source:job.source,mode:job.mode,filter:job.filter},[job.source]);}
-  catch(error){worker.busy=false;worker.currentJob=null;meshoptWorkerDisabled=true;job.reject(error);}
+  job.timer=setTimeout(()=>{
+   if(worker.currentJob===job){
+    worker.currentJob=null;worker.busy=false;
+    try{syncMeshoptJob(job);}catch(error){job.reject(error);}
+    worker.terminate();meshoptWorkerDisabled=true;
+    for(const pending of meshoptDecodeQueue.splice(0))syncMeshoptJob(pending);
+    pumpMeshoptDecodeQueue();
+   }
+  },30000);
+  try{worker.postMessage({id:job.id,count:job.count,stride:job.stride,source:job.source.slice(0),mode:job.mode,filter:job.filter});}
+  catch(error){clearTimeout(job.timer);worker.busy=false;worker.currentJob=null;meshoptWorkerDisabled=true;syncMeshoptJob(job);}
  }
 }
 function decodeMeshoptBufferAsync(count,stride,source,mode,filter){
