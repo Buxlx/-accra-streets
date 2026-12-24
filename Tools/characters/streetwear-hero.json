@@ -34,11 +34,11 @@
     "carry": "backpack",
     "garmentStyles": {
       "oversized_tee": {
-        "pattern": "solid",
+        "pattern": "ankara",
         "color": "#e7e1d4"
       },
       "shoulder_drape": {
-        "pattern": "solid",
+        "pattern": "kente",
         "color": "#758c83"
       },
       "racing_jacket": {
