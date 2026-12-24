@@ -1162,7 +1162,7 @@ const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 let crowdTemplateLoadQueue=Promise.resolve();
-let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunLoadError=null;
+let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null,freeMotionLibraryPromise=null,freeMotionLibrary=null,freeMotionInstalledFor=null;
 let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 async function getAraCreateCharacter(){
@@ -1389,7 +1389,15 @@ async function attachDetailedResident(p){
    const authoredRun=clips.find(c=>/run|jog/i.test(c.name));
    p.crowdMixer=new THREE.AnimationMixer(actor);
    p.crowdActions={idle:idle?p.crowdMixer.clipAction(idle):null,walk:walk?p.crowdMixer.clipAction(walk):null,run:authoredRun?p.crowdMixer.clipAction(authoredRun):null};
-   if(authoredRun)crowdRunClipInstalledCount++;
+   if(authoredRun){crowdRunClipInstalledCount++;p.crowdRunMode='authored-run';}
+   else if(walk){
+    // The crowd LOD exports contain Idle/Walk only. Give them an immediate
+    // jog-speed Walk variant so sprinting never drops to a frozen/idle pose;
+    // replace it with the full authored player Run clip when that loads.
+    const jog=walk.clone();jog.name='RunFallback_'+p.id;jog.duration=Math.max(.25,walk.duration/1.55);
+    p.crowdActions.run=p.crowdMixer.clipAction(jog);p.crowdRunMode='retimed-walk';
+    crowdRunClipInstalledCount++;crowdRunFallbackCount++;
+   }
    p.crowdAnimWeights={idle:1,walk:0,run:0};
    // Desynchronise residents so a whole street does not breathe or step in unison.
    const phaseSeed=((p.id+1)*2654435761)>>>0;
@@ -1409,11 +1417,12 @@ async function attachDetailedResident(p){
    if(!authoredRun&&targetSkinnedMesh){
     getCrowdRunTemplate().then(source=>{
      if(p.crowdActor!==actor||!p.crowdMixer)return;
+     const previous=p.crowdActions?.run;
+     if(p.crowdRunMode==='retimed-walk'&&previous){previous.stop();crowdRunFallbackCount=Math.max(0,crowdRunFallbackCount-1);}
      const action=p.crowdMixer.clipAction(source.clip);
      action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(0);action.play();
      action.time=((phaseSeed>>>11)%1000)/1000*Math.max(.01,action.getClip().duration);
-     p.crowdActions.run=action;
-     crowdRunClipInstalledCount++;
+     p.crowdActions.run=action;p.crowdRunMode='authored-run';
     }).catch(error=>{crowdRunLoadError=String(error?.message||error);console.warn('Optional crowd Run animation unavailable; authored Idle/Walk remain active.',error);});
    }
   }
@@ -1444,7 +1453,7 @@ function updateCrowdStreaming(dt){
    scene.remove(p.crowdActorRoot);
    crowdLoadedActors=Math.max(0,crowdLoadedActors-1);
    crowdSkinnedMeshesTotal=Math.max(0,crowdSkinnedMeshesTotal-removedSkinned);
-   if(p.crowdActions?.run)crowdRunClipInstalledCount=Math.max(0,crowdRunClipInstalledCount-1);
+   if(p.crowdActions?.run)crowdRunClipInstalledCount=Math.max(0,crowdRunClipInstalledCount-1);if(p.crowdRunMode==='retimed-walk')crowdRunFallbackCount=Math.max(0,crowdRunFallbackCount-1);
    p.crowdActorRoot=null;p.crowdActor=null;p.crowdMixer=null;p.crowdActions=null;p.crowdAnimWeights=null;
    p.crowdFaceMeshes=null;p.crowdHeadBone=null;p.crowdType=null;p.crowdOutfitMaterialCount=0;
    p.crowdBlinkTimer=null;p.crowdBlinkPulse=0;p.crowdTalkClock=0;
@@ -1519,7 +1528,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:crowdCache.filter(Boolean).length,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:71,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
