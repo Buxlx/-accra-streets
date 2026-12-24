@@ -405,9 +405,32 @@ bpy.ops.export_scene.gltf(
     export_cameras=False,
     export_lights=False
 )
+
+# Export a matching skeletal-mesh interchange file for the Unreal Engine path.
+import addon_utils
+try:
+    if not hasattr(bpy.ops.export_scene, "fbx"):
+        addon_utils.enable("io_scene_fbx", default_set=True, persistent=True)
+    if not hasattr(bpy.ops.export_scene, "fbx"):
+        raise RuntimeError("Blender's official FBX exporter is unavailable")
+except Exception as exc:
+    raise RuntimeError("Could not enable Blender's official FBX exporter") from exc
+fbx_path = os.path.join(OUT, "TIDEMARK_MPFb_Prototype.fbx")
+bpy.ops.export_scene.fbx(
+    filepath=fbx_path,
+    use_selection=True,
+    object_types={"ARMATURE", "MESH"},
+    use_mesh_modifiers=True,
+    add_leaf_bones=False,
+    bake_anim=False,
+    axis_forward="-Z",
+    axis_up="Y",
+    path_mode="COPY"
+)
 print("TIDEMARK_MPFB_RESULT", {
     "blend": blend_path,
     "glb": glb_path,
+    "fbx": fbx_path,
     "preview": preview_path,
     "bones": len(rig.data.bones),
     "vertices": len(human.data.vertices),
