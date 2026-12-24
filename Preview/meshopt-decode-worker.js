@@ -12,7 +12,8 @@ self.onmessage = ({ data }) => {
       data.mode,
       data.filter
     );
-    self.postMessage({ id: data.id, output }, [output]);
+    const decoded = new Uint8Array(output);
+    self.postMessage({ id: data.id, output: decoded }, [decoded.buffer]);
   } catch (error) {
     self.postMessage({ id: data.id, error: String(error?.message || error) });
   }
