@@ -1,0 +1,111 @@
+"""Import the exported Unreal interchange FBX in a clean Blender process.
+Checks that animations, skeleton, weighted meshes and embedded textures survive
+an actual FBX round-trip rather than only checking names in the binary file.
+"""
+import bpy
+import addon_utils
+import os
+import sys
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if not args:
+    raise RuntimeError("Pass the FBX file path after --")
+fbx_path = os.path.abspath(args[0])
+if not os.path.isfile(fbx_path):
+    raise RuntimeError("FBX file does not exist: " + fbx_path)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+try:
+    if not hasattr(bpy.ops.import_scene, "fbx"):
+        addon_utils.enable("io_scene_fbx", default_set=False)
+    if not hasattr(bpy.ops.import_scene, "fbx"):
+        raise RuntimeError("Blender FBX importer is unavailable")
+except Exception as exc:
+    raise RuntimeError("Could not enable Blender's FBX importer") from exc
+
+bpy.ops.import_scene.fbx(
+    filepath=fbx_path,
+    use_anim=True,
+    use_custom_props=True,
+    ignore_leaf_bones=True,
+    automatic_bone_orientation=False,
+    force_connect_children=False
+)
+
+armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+if not armatures:
+    raise RuntimeError("FBX round-trip imported no armature")
+rig = max(armatures, key=lambda obj: len(obj.data.bones))
+bone_count = len(rig.data.bones)
+if bone_count < 50:
+    raise RuntimeError("FBX round-trip rig has too few bones: " + str(bone_count))
+
+mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+weighted_meshes = []
+for obj in mesh_objects:
+    has_armature = any(
+        modifier.type == "ARMATURE" and modifier.object is not None
+        for modifier in obj.modifiers
+    )
+    if has_armature and obj.vertex_groups:
+        weighted_meshes.append(obj)
+if len(weighted_meshes) < 18:
+    raise RuntimeError("FBX round-trip did not preserve enough weighted meshes: " + str(len(weighted_meshes)))
+
+required_clips = (
+    "TIDEMARK_Idle",
+    "TIDEMARK_Walk",
+    "TIDEMARK_Run",
+    "TIDEMARK_JumpStart",
+    "TIDEMARK_JumpAir",
+    "TIDEMARK_JumpLand",
+)
+action_names = [action.name for action in bpy.data.actions]
+missing_clips = [name for name in required_clips if not any(name in found for found in action_names)]
+if missing_clips:
+    raise RuntimeError("FBX round-trip animation takes are missing: " + repr(missing_clips))
+
+images = list(bpy.data.images)
+image_names = [image.name for image in images]
+required_embedded_maps = (
+    "TIDEMARK_RustRed_Repair_Webbing_BaseColour",
+    "TIDEMARK_Oxidised_Copper_Stitch_BaseColour",
+    "TIDEMARK_StormCharcoal_Boot_Leather_BaseColour",
+    "TIDEMARK_SaltWorn_Indigo_BaseColour",
+    "TIDEMARK_SeaGlass_Clasp_BaseColour",
+    "TIDEMARK_Rubber_SaltSole_BaseColour",
+    "TIDEMARK_Charcoal_Hair_BaseColour",
+    "TIDEMARK_SaltStitch_Thread_BaseColour",
+)
+missing_maps = [name for name in required_embedded_maps if not any(name in found for found in image_names)]
+if missing_maps:
+    raise RuntimeError("FBX round-trip embedded texture maps are missing: " + repr(missing_maps))
+
+packed_images = [image for image in images if image.packed_file is not None]
+if len(packed_images) < 8:
+    raise RuntimeError("FBX round-trip imported too few packed images: " + str(len(packed_images)))
+
+linked_materials = []
+for material in bpy.data.materials:
+    if not material.use_nodes or "TIDEMARK_" not in material.name:
+        continue
+    nodes = material.node_tree.nodes
+    principled = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if not principled:
+        continue
+    color_input = principled.inputs.get("Base Color")
+    connected = color_input and any(link.from_node.type == "TEX_IMAGE" for link in color_input.links)
+    if connected:
+        linked_materials.append(material.name)
+
+print("PASS FBX round-trip", {
+    "file_mb": round(os.path.getsize(fbx_path) / 1048576, 2),
+    "rig_bones": bone_count,
+    "mesh_objects": len(mesh_objects),
+    "weighted_mesh_objects": len(weighted_meshes),
+    "animation_actions": action_names,
+    "image_count": len(images),
+    "packed_image_count": len(packed_images),
+    "embedded_tidemark_maps": required_embedded_maps,
+    "textured_tidemark_materials": linked_materials,
+})
