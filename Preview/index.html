@@ -817,9 +817,9 @@ const npcDialogue=[
 ];
  // Persistent neighbourhood reputation and individual NPC memories.
  const SOCIAL_KEY='accra-streets-neighbourhood-v1';
- function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},folkloreBounty:{status:'locked',giver:-1,counts:{Mmoatia:0,Adze:0,Sasabonsam:0}},spiritEssence:0,coastalShrineBlessing:false,playerProgress:{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0},conqueredCreatures:[],companionBonds:{},npcs:Array.from({length:54},(_,i)=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0,mind:{mood:'neutral',fear:0,curiosity:.25,respect:0,needs:{hunger:.25+(i%4)*.13,fatigue:.12+(i%5)*.1,social:.2,rest:0,work:0},memories:[],beliefs:{playerKindness:0,playerAggression:0,playerRecklessness:0},relationships:{},goals:[]}}))};}
+ function freshSocial(){return {reputation:0,events:0,courierQuest:{status:'available',giver:-1,deliveries:0,reward:0},coastalCache:{status:'locked',claimed:false,giver:-1},folkloreBounty:{status:'locked',giver:-1,counts:{Mmoatia:0,Adze:0,Sasabonsam:0}},communityQuest:{status:'available',giver:2,helped:[]},spiritEssence:0,coastalShrineBlessing:false,playerProgress:{cash:30,xp:0,stamina:100,health:100,maxHealth:100,damageReduction:0,defeated:0},conqueredCreatures:[],companionBonds:{},npcs:Array.from({length:54},(_,i)=>({trust:0,encounters:0,lastMemory:'',witnessedFolklore:0,mind:{mood:'neutral',fear:0,curiosity:.25,respect:0,needs:{hunger:.25+(i%4)*.13,fatigue:.12+(i%5)*.1,social:.2,rest:0,work:0},memories:[],beliefs:{playerKindness:0,playerAggression:0,playerRecklessness:0},relationships:{},goals:[]}}))};}
  function loadSocial(){
-  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.folkloreBounty={...base.folkloreBounty,...(saved.folkloreBounty||{}),counts:{...base.folkloreBounty.counts,...(saved.folkloreBounty?.counts||{})}};base.coastalShrineBlessing=!!saved.coastalShrineBlessing;base.spiritEssence=Math.max(0,Number(saved.spiritEssence)||0);base.playerProgress={...base.playerProgress,...(saved.playerProgress||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.companionBonds=saved.companionBonds&&typeof saved.companionBonds==='object'?saved.companionBonds:{};base.npcs=base.npcs.map((n,i)=>{const old=saved.npcs[i]||{};return {...n,...old,mind:{...n.mind,...(old.mind||{}),beliefs:{...n.mind.beliefs,...(old.mind?.beliefs||{})},relationships:{...(old.mind?.relationships||{})},memories:Array.isArray(old.mind?.memories)?old.mind.memories.slice(-12):[],goals:Array.isArray(old.mind?.goals)?old.mind.goals:[]}}});return base;}catch{return freshSocial();}
+  try{const saved=JSON.parse(localStorage.getItem(SOCIAL_KEY)||'null');if(!saved||!Array.isArray(saved.npcs))return freshSocial();const base=freshSocial();base.reputation=Number(saved.reputation)||0;base.events=Number(saved.events)||0;base.courierQuest={...base.courierQuest,...(saved.courierQuest||{})};base.coastalCache={...base.coastalCache,...(saved.coastalCache||{})};base.folkloreBounty={...base.folkloreBounty,...(saved.folkloreBounty||{}),counts:{...base.folkloreBounty.counts,...(saved.folkloreBounty?.counts||{})}};base.communityQuest={...base.communityQuest,...(saved.communityQuest||{}),helped:Array.isArray(saved.communityQuest?.helped)?saved.communityQuest.helped:[]};base.coastalShrineBlessing=!!saved.coastalShrineBlessing;base.spiritEssence=Math.max(0,Number(saved.spiritEssence)||0);base.playerProgress={...base.playerProgress,...(saved.playerProgress||{})};base.conqueredCreatures=Array.isArray(saved.conqueredCreatures)?saved.conqueredCreatures:[];base.companionBonds=saved.companionBonds&&typeof saved.companionBonds==='object'?saved.companionBonds:{};base.npcs=base.npcs.map((n,i)=>{const old=saved.npcs[i]||{};return {...n,...old,mind:{...n.mind,...(old.mind||{}),beliefs:{...n.mind.beliefs,...(old.mind?.beliefs||{})},relationships:{...(old.mind?.relationships||{})},memories:Array.isArray(old.mind?.memories)?old.mind.memories.slice(-12):[],goals:Array.isArray(old.mind?.goals)?old.mind.goals:[]}}});return base;}catch{return freshSocial();}
  }
  const neighbourhoodSocial=loadSocial();
 const npcMindGraph=(index)=>{const record=neighbourhoodSocial.npcs[index],mind=record.mind,agent=pedestrians[index];return {id:'resident-'+String(index+1).padStart(2,'0'),nodes:{identity:{name:npcNames[index],role:npcRoles[index%9],ageBand:20+(index*7)%36,temperament:['reserved','curious','sociable','cautious','ambitious'][index%5]},personality:{temperament:['reserved','curious','sociable','cautious','ambitious'][index%5],values:['family','security','community','achievement'][index%4],riskTolerance:.2+(index%6)*.11},needs:{...(agent?.life?.needs||mind.needs||{hunger:.25,fatigue:.12,rest:0,work:0,social:.2}),safety:mind.fear||.2,belonging:mind.respect||.35},emotionalState:{mood:mind.mood,fear:mind.fear||0,curiosity:mind.curiosity||0,respect:mind.respect||0,anger:mind.anger||0,stress:mind.stress||0,confidence:mind.confidence||.5},perception:{lastObserved:mind.lastObserved||null,knownPlayerActions:mind.knownPlayerActions||[],awareness:mind.awareness||0},memories:mind.memories,beliefs:mind.beliefs,relationships:mind.relationships,goals:mind.goals,knowledge:{knownLocations:mind.knownLocations||[],rumours:mind.rumours||[]}},edges:[['identity','personality'],['personality','goals'],['needs','goals'],['perception','memories'],['memories','beliefs'],['beliefs','emotionalState'],['relationships','emotionalState'],['emotionalState','goals'],['goals','memories'],['knowledge','goals']]};};
@@ -907,6 +907,29 @@ let lastMovementHudState='',lastMovementHudSpeed=-1,lastMovementHudEnergy=-1,las
  const value=[title,copy,prompt,neighbourhoodSocial.reputation].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
  document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
 }
+function beginCommunityQuest(npcIndex){
+ const quest=neighbourhoodSocial.communityQuest;
+ if(quest.status!=='available')return false;
+ quest.status='active';quest.giver=npcIndex;quest.helped=[];saveSocial();
+ rememberNpc(npcIndex,'accepted_neighbourhood_support_project',1,1);
+ say('COMMUNITY SUPPORT · Check in with three different residents and offer practical help. Reward: 75 XP + ₵25 + neighbourhood reputation.');
+ return true;
+}
+function helpResident(index){
+ const quest=neighbourhoodSocial.communityQuest;
+ if(quest.status!=='active'){say('They appreciate the offer, but there is no organised neighbourhood request right now.');return false;}
+ if(index===quest.giver){say('The student is coordinating the project. Speak with other residents to help.');return false;}
+ if(quest.helped.includes(index)){say(npcNames[index]+' has already received your help. Check in with someone else.');return false;}
+ quest.helped.push(index);rememberNpc(index,'received_player_help',.65,.5);
+ const count=quest.helped.length;
+ if(count>=3){
+  quest.status='complete';playerCombat.xp+=75;playerCombat.cash+=25;neighbourhoodSocial.reputation=Math.min(100,neighbourhoodSocial.reputation+3);
+  rememberNpc(quest.giver,'completed_neighbourhood_support_project',2,3);
+  say('COMMUNITY SUPPORT COMPLETE · Three residents helped · +75 XP · ₵25 · +3 reputation. People are beginning to look out for one another.');
+  savePlayerProgress();
+ }else say('You helped '+npcNames[index]+'. Community support: '+count+'/3 residents. '+(3-count)+' more to go.');
+ saveSocial();return true;
+}
 function beginCourierQuest(npcIndex){
  courierQuest.status='carrying';courierQuest.giver=npcIndex;rememberNpc(npcIndex,'accepted_courier_job',1,1);
  courierMarker.visible=true;
@@ -965,13 +988,13 @@ function renderJournal(){
  const courier=courierQuest.status==='available'?'Available: ask a resident about a parcel':courierQuest.status==='carrying'?'Active: deliver the sealed parcel to the trotro stop':'Complete: +60 XP and ₵20 earned';
  const cache=coastalCacheQuest.status==='locked'?'Locked: build trust with the fisher or reach reputation +4':coastalCacheQuest.status==='active'?'Active: recover the green-beacon cache at the market lane':'Complete: +90 XP and ₵35 earned';
  const shrine=neighbourhoodSocial.coastalShrineBlessing?'Discovered: permanent +15 max health and 20% spirit damage resistance':coastalCacheQuest.claimed?'Unlocked: find the stone arch beyond the market lane':'Locked: recover the fisher’s coastal cache first';
- const bounty=neighbourhoodSocial.folkloreBounty;const bountyText=bounty.status==='locked'?(coastalCacheQuest.claimed?'Available: ask the fisher for the night watch contract':'Locked: recover the coastal cache first'):bounty.status==='complete'?'Complete: +180 XP and ₵80 earned':'Active: Mmoatia '+bounty.counts.Mmoatia+'/1 · Adze '+bounty.counts.Adze+'/1 · Sasabonsam '+bounty.counts.Sasabonsam+'/1';
+ const community=neighbourhoodSocial.communityQuest;const communityText=community.status==='available'?'Available: ask the university student about a community project':community.status==='active'?'Active: help '+community.helped.length+'/3 different residents':'Complete: +75 XP and ₵25 earned';const bounty=neighbourhoodSocial.folkloreBounty;const bountyText=bounty.status==='locked'?(coastalCacheQuest.claimed?'Available: ask the fisher for the night watch contract':'Locked: recover the coastal cache first'):bounty.status==='complete'?'Complete: +180 XP and ₵80 earned':'Active: Mmoatia '+bounty.counts.Mmoatia+'/1 · Adze '+bounty.counts.Adze+'/1 · Sasabonsam '+bounty.counts.Sasabonsam+'/1';
  const allies=conqueredCompanions.length?conqueredCompanions.map(a=>{const bond=companionBond(a);return a.creature.kind+' · RANK '+bond.level+' · '+bond.kills+' victories';}).join('<br>'):'None yet';
  const relationships=neighbourhoodSocial.npcs.map((n,i)=>'<div class="journal-row"><span>'+npcNames[i]+' · '+npcRoles[i%9]+'</span><b>TRUST '+(n.trust>0?'+':'')+n.trust+'</b></div>').join('');
  journalPanel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:10px;letter-spacing:.2em;color:#7ed9b5;font-weight:900">PLAYER JOURNAL</div><button id="journal-close" type="button" style="border:1px solid #ffffff33;border-radius:6px;background:#ffffff10;color:#fff;padding:5px 9px;cursor:pointer">CLOSE</button></div>'+
  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px"><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">CASH</small><br><b>₵'+playerCombat.cash+'</b></div><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">XP</small><br><b>'+playerCombat.xp+'</b></div><div style="padding:9px;background:#ffffff0c;border-radius:7px"><small style="color:#9eaaa4">ALLIES</small><br><b>'+conqueredCompanions.length+'</b></div></div>'+
  '<div style="color:#e8bd7c;font-size:9px;letter-spacing:.15em;margin:10px 0 5px">MISSIONS</div>'+
- '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Neighbourhood courier</b><br>'+courier+'</div>'+
+ '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Neighbourhood support</b><br>'+communityText+'</div>'+'<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Neighbourhood courier</b><br>'+courier+'</div>'+
  '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Coastal supply recovery</b><br>'+cache+'</div>'+
  '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Hidden coastal shrine</b><br>'+shrine+'</div>'+
  '<div style="padding:9px;background:#ffffff0c;border-radius:7px;margin-bottom:7px"><b>Night watch contract</b><br>'+bountyText+'</div>'+
@@ -1002,7 +1025,7 @@ else if(intent==='memory'){const tokens=text.toLowerCase().split(/[^a-z0-9]+/).f
 else if(intent==='personal'){reply=profile.greeting+' '+profile.cadence+' I care about '+profile.interest+', and I am trying to '+profile.ambition+'. '+profile.detail;}
 else if(intent==='help'){reply=index===1?'If you need a tune-up, keep building trust and I may be able to help. Check your tyres, fluids and brakes before a long trip.':index===7?'Keep your eyes open near the coast. I share useful leads with people who have shown they can be relied on.':'Tell me what is happening. I may know someone nearby, or at least point you in the right direction.';addNpcMemory(index,'player_asked_for_help',.35);}
 else{reply=previous?'You mentioned something along these lines before. '+profile.cadence+' I am still thinking about '+profile.interest+'.':'That is interesting. '+profile.cadence+' I have not thought about it quite that way. What makes it important to you?';addNpcMemory(index,'shared_open_conversation',.25);}
-n.trust=Math.max(-5,Math.min(10,(n.trust||0)+trustDelta));n.encounters=(n.encounters||0)+1;mind.relationships=mind.relationships||{};mind.relationships.player={trust:n.trust,encounters:n.encounters,lastInteraction:intent};mind.lastTopic=intent;mind.lastConversationAt=Math.round(clock.elapsedTime);mind.lastPlayerStatement=playerWords;mind.lastReply=reply;mind.mood=(mind.fear||0)>.62?'afraid':(mind.anger||0)>.58?'angry':n.trust>2?'warm':mind.mood||'neutral';mind.conversationLog.push({speaker:'npc',text:reply,at:Math.round(clock.elapsedTime),encounter:n.encounters});if(mind.conversationLog.length>80)mind.conversationLog.splice(0,mind.conversationLog.length-80);neighbourhoodSocial.reputation=Math.max(-100,Math.min(100,neighbourhoodSocial.reputation+repDelta));neighbourhoodSocial.events++;npcMindDirty=true;saveSocial();document.getElementById('accra-conversation-line').textContent=reply;document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase()+' · '+mind.mood.toUpperCase()+' · TRUST '+(n.trust>0?'+':'')+n.trust+' · '+n.encounters+' MEETINGS';speakNpcLine(index,reply);setTalkStatus('Resident remembers this conversation. You can continue or choose a topic.');}
+n.trust=Math.max(-5,Math.min(10,(n.trust||0)+trustDelta));n.encounters=(n.encounters||0)+1;mind.relationships=mind.relationships||{};mind.relationships.player={trust:n.trust,encounters:n.encounters,lastInteraction:intent};mind.lastTopic=intent;mind.lastConversationAt=Math.round(clock.elapsedTime);mind.lastPlayerStatement=text;mind.lastReply=reply;mind.mood=(mind.fear||0)>.62?'afraid':(mind.anger||0)>.58?'angry':n.trust>2?'warm':mind.mood||'neutral';mind.conversationLog.push({speaker:'npc',text:reply,at:Math.round(clock.elapsedTime),encounter:n.encounters});if(mind.conversationLog.length>80)mind.conversationLog.splice(0,mind.conversationLog.length-80);neighbourhoodSocial.reputation=Math.max(-100,Math.min(100,neighbourhoodSocial.reputation+repDelta));neighbourhoodSocial.events++;npcMindDirty=true;saveSocial();document.getElementById('accra-conversation-line').textContent=reply;document.getElementById('accra-conversation-role').textContent=npcRoles[index%npcRoles.length].toUpperCase()+' · '+mind.mood.toUpperCase()+' · TRUST '+(n.trust>0?'+':'')+n.trust+' · '+n.encounters+' MEETINGS';speakNpcLine(index,reply);setTalkStatus('Resident remembers this conversation. You can continue or choose a topic.');}
 let chasmEnabled=false,chasmBusy=false,chasmHealthChecked=false;
 async function checkChasmHealth(){try{const response=await fetch('http://127.0.0.1:7341/health',{method:'GET',mode:'cors',cache:'no-store',signal:AbortSignal.timeout(2200)});if(!response.ok)throw new Error('HTTP '+response.status);chasmHealthChecked=true;return true;}catch(error){chasmHealthChecked=false;return false;}}
 function appendNpcConversation(index,speaker,text){const n=neighbourhoodSocial.npcs[index],mind=n.mind||(n.mind={});mind.conversationLog=mind.conversationLog||[];mind.conversationLog.push({speaker,text,at:Math.round(clock.elapsedTime),encounter:n.encounters||0});if(mind.conversationLog.length>80)mind.conversationLog.splice(0,mind.conversationLog.length-80);saveSocial();}
@@ -1056,6 +1079,30 @@ function talkToPedestrian(index){
     {label:'Ask for local advice',action:()=>{rememberNpc(index,'asked_for_local_advice',1,1);say('They share a useful shortcut and promise to keep an eye out for work.');}},
     {label:'Thank them',action:()=>{rememberNpc(index,'thanked_after_delivery',1,1);say('A good reputation is built one favour at a time.');}},
     {label:'Say goodbye',action:()=>say('You part on good terms.')}
+   ]);return;
+  }
+ }
+ // The university student coordinates a persistent, multi-resident community quest.
+ if(index===2){
+  const quest=neighbourhoodSocial.communityQuest;
+  if(quest.status==='available'){
+   showConversation(index,'I am putting together a small neighbourhood support project. People are busy, and some residents could use a hand with everyday things. Would you help me check in on three people?',[
+    {label:'Join the community project · 75 XP + ₵25',action:()=>beginCommunityQuest(index)},
+    {label:'Ask what kind of help is needed',action:()=>say('Nothing dramatic. Listen, help with a small task, share useful directions, or make sure someone is alright. Ask three different residents.')},
+    {label:'Maybe later',action:()=>say('No pressure. The project will be here when you are ready.')}
+   ]);return;
+  }
+  if(quest.status==='active'){
+   showConversation(index,'How is the project going? We are trying to make sure nobody gets overlooked.',[
+    {label:'Check progress · '+quest.helped.length+'/3 residents',action:()=>say('You have checked in with '+quest.helped.length+' of 3 residents: '+(quest.helped.map(i=>npcNames[i]).join(', ')||'none yet')+'.')},
+    {label:'I will keep helping',action:()=>say('Thank you. Small acts of care make a neighbourhood stronger.')},
+    {label:'I need a moment',action:()=>say('Take your time. There is no deadline.')}
+   ]);return;
+  }
+  if(quest.status==='complete'){
+   showConversation(index,'I heard what you did. People have been talking about it, and not just because of the reward. Thank you.',[
+    {label:'Ask what changed',action:()=>{rememberNpc(index,'asked_about_community_impact',.5,.5);say('Residents have started checking in on each other. That is the kind of progress I hoped for.');}},
+    {label:'Thank them',action:()=>say('The student smiles. “We should do this more often.”')}
    ]);return;
   }
  }
@@ -1152,6 +1199,7 @@ function talkToPedestrian(index){
  const personalLine=profile.cadence+' I have been thinking about '+profile.ambition+'. '+profile.detail+'.';
  const line=prior===0?profile.greeting+' '+personalLine:(profile.greeting+' '+(prior%2?profile.cadence+' Last time we spoke, I was thinking about '+profile.interest+'.':'I have not forgotten our last conversation. '+profile.detail+'.')+' '+moodLine);
  showConversation(index,line+' '+(moodLine?'':'What would you like to talk about?'),[
+  {label:'Offer practical help',action:()=>helpResident(index)},
   {label:'Ask about '+profile.interest,action:()=>{rememberNpc(index,'asked_about_'+profile.interest.replaceAll(' ','_'),.25,.25);say(profile.cadence+' I have been learning more about '+profile.interest+'. It keeps me curious, and I am trying to get better at it every week.');}},
   {label:'Ask about their plans',action:()=>{rememberNpc(index,'asked_about_personal_goal',.35,.3);say('My next big step is to '+profile.ambition+'. '+profile.detail+'. I will get there one step at a time.');}},
   {label:'Share a little encouragement',action:()=>{rememberNpc(index,'encouraged_personal_goal',.8,.7);say('That means something. People rarely ask about the things we are working towards.');}},
