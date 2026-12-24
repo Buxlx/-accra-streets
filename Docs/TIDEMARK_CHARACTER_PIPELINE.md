@@ -14,22 +14,28 @@ The workflow installs MPFB as a Blender extension using its manifest and Blender
 
 The build downloads the official MakeHuman system asset pack and installs it into MPFB's user data directory. It supplies CC0 skin, eye, eyebrow, eyelash, teeth, hair and clothing assets. The pilot uses an African male skin preset, afro hair mesh, facial assets and a worksuit garment as a rigged clothing foundation.
 
-The asset pack is about 267 MB, so it is downloaded at build time rather than copied into the game repository. The workflow verifies the archive and checks for the specific skin and hair files before generation.
+The asset pack is downloaded at build time rather than copied into the game repository. The workflow verifies the archive and required skin/hair assets before generation.
 
 ### TIDEMARK finish: Blender
 
-TIDEMARK art direction is not delegated to MPFB presets. Blender authors the repair harness, salt-thread seams, reclaimed sea-glass fastener, compact waist salvage pouch, copper buckle and paired coastal-repair boots. Each added component is assigned to the relevant game-rig bones.
+TIDEMARK art direction is not delegated to MPFB presets. Blender authors:
+- A narrow rust-red repair harness with salt-thread seams.
+- A reclaimed sea-glass clasp and compact waist salvage pouch with copper hardware.
+- Paired coastal-repair boots with shaped toe boxes, separate rubber outsoles and copper lace eyelets.
+- UVs and packed tileable base-colour textures for indigo cloth, rust webbing, metal, sea-glass, hair, thread, boot leather and rubber.
 
-The material pipeline now generates packed, tileable base-colour images and UVs for TIDEMARK cloth, repair webbing, leather, rubber, metal and glass. This is necessary because Blender-only procedural noise/bump networks do not reliably transfer to glTF/FBX. The worksuit is still the imported foundation garment; the prototype is not yet the final bespoke multi-panel outfit.
+The material textures are actual generated image assets connected to Principled BSDF Base Color, packed into the .blend and embedded in the GLB. Procedural Noise/Bump nodes alone are not considered exportable material maps. The automated gate requires packed images and verifies material-specific base-colour texture links.
+
+The worksuit is still the imported foundation garment. This character is not yet wearing final bespoke multi-panel TIDEMARK tailoring; that needs a dedicated garment sculpt/retopo stage and visual fitting review.
 
 ### Animation
 
-The prototype exports three separate in-place animation actions:
-- TIDEMARK_Idle — subtle breathing / posture shift.
+The prototype exports three separate in-place actions:
+- TIDEMARK_Idle — subtle breathing and posture shift.
 - TIDEMARK_Walk — alternating leg and arm cycle.
 - TIDEMARK_Run — stronger alternating stride and forward lean.
 
-These are first-pass procedural cycles for rig/export verification. They still need visual review, foot-plant cleanup, root-motion policy, jump/fall/land clips, facial controls, and retargeting/integration with the game's animation state machine.
+These are first-pass procedural cycles for rig/export verification, not motion-captured final animation. They need foot-plant cleanup, root-motion policy, jump/fall/land clips, facial controls, and retargeting/integration with the game's animation state machine.
 
 ## Automated experimental pilot
 
@@ -43,30 +49,29 @@ The workflow:
 2. Installs Mesa/EGL runtime libraries for headless preview rendering.
 3. Installs MPFB as a real Blender extension.
 4. Downloads and validates the official CC0 MakeHuman system asset pack.
-5. Creates an African human base with skin, the 53-bone game_engine rig, face assets, afro hair and worksuit.
-6. Adds the TIDEMARK accessories, boots and packed material textures.
+5. Creates an African human base with a 53-bone game_engine rig, face assets, afro hair and worksuit.
+6. Adds the rig-weighted TIDEMARK accessories, boots and packed material maps.
 7. Saves the .blend source, exports a browser .glb and Unreal interchange .fbx, and renders a .png inspection image.
-8. Validates the GLB header, 50+ joint rig, skinned nodes, weighted primitives, named accessories, packed textures and separate animation clips. It validates the binary FBX header and the three animation-take names before artifact upload.
+8. Validates the GLB header, 50+ joint rig, skinned nodes, named accessories, weighted mesh primitives, packed images, material-specific base-colour textures and separate animation clips. It validates the binary FBX and the three named animation takes.
+9. Uploads generated files even when validation fails, so a failed pipeline can be diagnosed without promoting its artifact.
 
-Latest successful character build before the boot/texture refinement produced a 14.23 MB GLB with 53 joints, 13 meshes, 13 weighted primitives and separate Idle/Walk/Run clips; the FBX was 4.15 MB and contained the three take names. The newer boot/texture changes require their own passing build before those components are considered validated.
-
-The current character remains an isolated experimental archetype, not a production-ready player replacement. A successful FBX export is not equivalent to a verified import in Unreal Engine 5.8.
-
-### Optional specialist mesh generation
-
-- TRELLIS.2 (MIT) is a candidate for accessories, creature anatomy and unusual shapes. Its official repository documents a Linux/NVIDIA setup requiring at least 24 GB VRAM, so it is not assumed available in the CPU-only GitHub runner.
-- Stable Fast 3D is a lighter image-to-mesh option with approximately 6 GB VRAM documented and a Community License. Treat its output as a prop/accessory source, not a finished rigged person.
-- Hunyuan3D-2 has non-commercial licensing constraints; it is not a default for a potentially commercial game.
+A previous geometry/animation build passed with 53 joints, 23 meshes, 23 weighted primitives and Idle/Walk/Run takes. The first toe-box boot revision also generated successfully and its geometry/rig checks passed; validation exposed that custom TIDEMARK materials did not yet carry exportable base-colour maps. The source now creates packed UV-based albedo images and the material checks remain strict. That texture-corrected build still needs its own complete green run before the new files are accepted.
 
 ## Acceptance gates before replacing shipped characters
 
 1. Distinct face and body silhouette; no generic template repetition.
-2. Bespoke TIDEMARK garment construction, footwear and material response verified in neutral and coastal lighting.
-3. Clean deforming topology, named skeleton, usable facial controls and reviewed Idle/Walk/Run/Jump/Fall/Land clips.
+2. Bespoke TIDEMARK garment construction and footwear verified in neutral and coastal lighting.
+3. Clean deforming topology, named skeleton, facial controls and reviewed Idle/Walk/Run/Jump/Fall/Land clips.
 4. GLB triangle, packed texture and download budgets validated for mobile.
 5. FBX imported and inspected in Unreal Engine 5.8; export alone is not import verification.
 6. Browser selector and in-world character visually inspected; no miniature proxy flash, failed preload or locomotion mismatch.
 7. Existing four player archetypes and crowd assets remain available until all replacement gates pass.
+
+## Optional specialist mesh generation
+
+- TRELLIS.2 (MIT) is a candidate for accessories, creature anatomy and unusual shapes. Its official repository documents a Linux/NVIDIA setup requiring at least 24 GB VRAM, so it is not assumed available on the CPU-only GitHub runner.
+- Stable Fast 3D is a lighter image-to-mesh option with approximately 6 GB VRAM documented and a Community License. Treat its output as a prop/accessory source, not a finished rigged person.
+- Hunyuan3D-2 has non-commercial licensing constraints; it is not a default for a potentially commercial game.
 
 ## References
 
