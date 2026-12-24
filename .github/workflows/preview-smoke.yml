@@ -195,6 +195,17 @@ jobs:
           const witness=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,c=d.witnessBlockerSample();return {clear:d.witnessLineOfSight(-110,110,-100,110),blocked:c?d.witnessLineOfSight(c.x-c.hx-3,c.z,c.x+c.hx+3,c.z):null,blocker:c};});
           if(!witness.clear||witness.blocked!==false)throw new Error('NPC witness occlusion validation failed: '+JSON.stringify(witness));
           console.log('PASS: 54 unique resident provider profiles, private-memory policy, climate state and wall-occluded witness checks');
+          const communityBefore=await page.evaluate(()=>({quest:window.__ACCRA_DEBUG__.communityQuestState(),progress:window.__ACCRA_DEBUG__.progressState(),reputation:window.__ACCRA_DEBUG__.neighbourhoodState().reputation}));
+          const communityAccepted=await page.evaluate(()=>window.__ACCRA_DEBUG__.beginCommunityQuest(2));
+          if(!communityAccepted)throw new Error('University student could not start the neighbourhood support project');
+          const rejectedGiver=await page.evaluate(()=>window.__ACCRA_DEBUG__.helpResident(2));
+          const firstHelp=await page.evaluate(()=>window.__ACCRA_DEBUG__.helpResident(0));
+          const duplicateHelp=await page.evaluate(()=>window.__ACCRA_DEBUG__.helpResident(0));
+          const secondHelp=await page.evaluate(()=>window.__ACCRA_DEBUG__.helpResident(1));
+          const thirdHelp=await page.evaluate(()=>window.__ACCRA_DEBUG__.helpResident(3));
+          const communityAfter=await page.evaluate(()=>({quest:window.__ACCRA_DEBUG__.communityQuestState(),progress:window.__ACCRA_DEBUG__.progressState(),reputation:window.__ACCRA_DEBUG__.neighbourhoodState().reputation}));
+          if(rejectedGiver!==false||!firstHelp||duplicateHelp!==false||!secondHelp||!thirdHelp||communityAfter.quest.status!=='complete'||communityAfter.quest.helped.length!==3||communityAfter.progress.xp!==communityBefore.progress.xp+75||communityAfter.progress.cash!==communityBefore.progress.cash+25||communityAfter.reputation!==communityBefore.reputation+3)throw new Error('Community support quest acceptance, unique-resident checks, reward or persistence failed: '+JSON.stringify({communityBefore,rejectedGiver,firstHelp,duplicateHelp,secondHelp,thirdHelp,communityAfter}));
+          console.log('PASS: community support quest rejects the coordinator and duplicate residents, completes three unique check-ins, awards XP/cash/reputation and persists');
           await page.keyboard.press('r');
           await page.waitForFunction(() => window.__ACCRA_DEBUG__.weatherState().raining === true);
           const rainBefore = await page.evaluate(() => window.__ACCRA_DEBUG__.weatherState());
