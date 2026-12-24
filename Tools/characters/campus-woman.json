@@ -33,16 +33,15 @@
     "carry": "handbag",
     "garmentStyles": {
       "camp_shirt": {
-        "pattern": "tropical",
-        "color": "#d48b2e",
-        "color2": "#17463e"
+        "pattern": "solid",
+        "color": "#304b50"
       },
       "baggy_jeans": {
         "pattern": "denim",
-        "color": "#33455a"
+        "color": "#30383d"
       }
     },
-    "detail": "medium",
+    "detail": "high",
     "rig": "game",
     "faceBones": true,
     "faceShapes": true,
@@ -50,8 +49,6 @@
     "restPose": "A",
     "animations": true,
     "teeth": "teeth_base",
-    "tongue": true,
-    "attractiveness": 0.84,
-    "breastSize": 0.58
+    "tongue": true
   }
 }
