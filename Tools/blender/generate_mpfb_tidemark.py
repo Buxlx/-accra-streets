@@ -141,7 +141,7 @@ else:
 for polygon in hair.data.polygons:
     polygon.material_index = 0
 
-# TIDEMARK repair harness: a narrow, body-conforming salvage strap rather than a flat decal.
+# TIDEMARK repair harness: a narrow, body-conforming strap from shoulder to waist.
 coords = [human.matrix_world @ vertex.co for vertex in human.data.vertices]
 lo = Vector((min(v.x for v in coords), min(v.y for v in coords), min(v.z for v in coords)))
 hi = Vector((max(v.x for v in coords), max(v.y for v in coords), max(v.z for v in coords)))
@@ -152,28 +152,29 @@ if width <= 0 or height <= 0 or depth <= 0:
     raise RuntimeError("MPFB base mesh has invalid dimensions")
 
 def front_surface_y(x, z):
-    # The preview camera looks from -Y. Sample the actual body surface near each
-    # harness point so the strap hugs the torso instead of floating in front.
+    # The preview camera looks from -Y. Sample body vertices close to the
+    # harness point; keep the accessory just clear of the textile surface.
     candidates = [
         v.y for v in coords
-        if abs(v.x - x) <= width * 0.075 and abs(v.z - z) <= height * 0.032
+        if abs(v.x - x) <= width * 0.055 and abs(v.z - z) <= height * 0.026
     ]
     if not candidates:
-        candidates = [v.y for v in coords if abs(v.z - z) <= height * 0.035]
+        candidates = [v.y for v in coords if abs(v.z - z) <= height * 0.028]
     if not candidates:
         return lo.y + depth * 0.18
-    return min(candidates) - 0.012
+    return min(candidates) - 0.008
 
-# Diagonal from one shoulder, across the sternum, to the opposite hip.
+# Start on the shoulder and stop at the waist; avoid the head and upper thigh.
 centerline_xz = [
-    (lo.x + width * 0.285, lo.z + height * 0.845),
-    (lo.x + width * 0.405, lo.z + height * 0.735),
-    (lo.x + width * 0.535, lo.z + height * 0.615),
-    (lo.x + width * 0.665, lo.z + height * 0.485),
-    (lo.x + width * 0.715, lo.z + height * 0.405),
+    (lo.x + width * 0.355, lo.z + height * 0.755),
+    (lo.x + width * 0.435, lo.z + height * 0.695),
+    (lo.x + width * 0.525, lo.z + height * 0.625),
+    (lo.x + width * 0.615, lo.z + height * 0.565),
+    (lo.x + width * 0.685, lo.z + height * 0.515),
 ]
 centerline = [(x, z, front_surface_y(x, z)) for x, z in centerline_xz]
-half_widths = [width * 0.034, width * 0.039, width * 0.041, width * 0.039, width * 0.032]
+half_widths = [width * 0.020, width * 0.022, width * 0.023, width * 0.022, width * 0.019]
+webbing = pbr("TIDEMARK_RustRed_Repair_Webbing", (0.105, 0.025, 0.018), 0.88, 0.0, 88, 0.18)
 sling_verts = []
 for index, (cx, cz, cy) in enumerate(centerline):
     previous = centerline[max(0, index - 1)]
@@ -192,15 +193,15 @@ sling_faces = [
 ]
 sling_mesh = bpy.data.meshes.new("TIDEMARK_WovenRepairSling_Mesh")
 sling_mesh.from_pydata(sling_verts, [], sling_faces)
-sling_mesh.materials.append(rust)
+sling_mesh.materials.append(webbing)
 sling_mesh.update()
-sling = bpy.data.objects.new("TIDEMARK_Asymmetric_RepairSling", sling_mesh)
+sling = bpy.data.objects.new("TIDEMARK_Asymmetric_RepairHarness", sling_mesh)
 bpy.context.collection.objects.link(sling)
 sling_solid = sling.modifiers.new("Reclaimed textile thickness", "SOLIDIFY")
-sling_solid.thickness = 0.008
-sling_bevel = sling.modifiers.new("Worn but finished harness edges", "BEVEL")
-sling_bevel.width = 0.003
-sling_bevel.segments = 3
+sling_solid.thickness = 0.006
+sling_bevel = sling.modifiers.new("Worn webbing edges", "BEVEL")
+sling_bevel.width = 0.002
+sling_bevel.segments = 2
 
 bone_name = next(
     (bone.name for bone in rig.data.bones if "spine_02" in bone.name.lower()),
@@ -237,13 +238,13 @@ bind_accessory(sling, [
     {spine01: 0.36, pelvis: 0.64},
 ], bone_name)
 
-# Two pale salt-thread seams follow both edges of the strap.
+# Pale salt-thread seams track both edges of the narrow webbing.
 stitch_curve = bpy.data.curves.new("TIDEMARK_SaltStitch_Curve", "CURVE")
 stitch_curve.dimensions = "3D"
-stitch_curve.bevel_depth = 0.0015
+stitch_curve.bevel_depth = 0.0011
 stitch_curve.bevel_resolution = 3
 salt_thread = pbr("TIDEMARK_SaltStitch_Thread", (0.68, 0.62, 0.49), 0.86, 0.0, 120, 0.05)
-for edge_sign in (-0.72, 0.72):
+for edge_sign in (-0.70, 0.70):
     spline = stitch_curve.splines.new("POLY")
     spline.points.add(len(centerline) - 1)
     for i, (cx, cz, cy) in enumerate(centerline):
@@ -254,7 +255,7 @@ for edge_sign in (-0.72, 0.72):
         px, pz = -tz / tangent_length, tx / tangent_length
         spline.points[i].co = (
             cx + px * half_widths[i] * edge_sign,
-            cy - 0.006,
+            cy - 0.004,
             cz + pz * half_widths[i] * edge_sign,
             1
         )
@@ -269,53 +270,32 @@ stitch = bpy.context.object
 stitch.name = "TIDEMARK_SaltStitch_Seams"
 bind_accessory(stitch, fallback_bone=spine02)
 
-# Reclaimed sea-glass fastener, flattened like a real hardware tab.
-midpoint = centerline[2]
-bpy.ops.mesh.primitive_uv_sphere_add(
-    segments=24, ring_count=12, radius=max(0.012, width * 0.013),
-    location=(midpoint[0], midpoint[2] - 0.012, midpoint[1])
-)
-clasp = bpy.context.object
-clasp.name = "TIDEMARK_Reclaimed_SeaGlass_Fastener"
-clasp.scale = (1.15, 0.48, 0.82)
-clasp.data.materials.append(sea_glass)
-for polygon in clasp.data.polygons:
-    polygon.use_smooth = True
-bind_accessory(clasp, fallback_bone=spine02)
-
-# A small repaired utility pouch shifts the silhouette at the hip.
-hip_x, hip_z, hip_y = centerline[-1]
-bpy.ops.mesh.primitive_cube_add(size=1, location=(
-    hip_x + width * 0.105,
-    front_surface_y(hip_x + width * 0.105, hip_z - height * 0.035) - 0.032,
-    hip_z - height * 0.035
-))
+# A compact pouch sits on the waist at the harness endpoint, not out in space.
+hip_x, hip_z, _hip_y = centerline[-1]
+pouch_x = min(hi.x - width * 0.08, hip_x + width * 0.045)
+pouch_z = hip_z - height * 0.005
+pouch_y = front_surface_y(pouch_x, pouch_z) - 0.018
+bpy.ops.mesh.primitive_cube_add(size=1, location=(pouch_x, pouch_y, pouch_z))
 pouch = bpy.context.object
 pouch.name = "TIDEMARK_Repaired_Salvage_Pouch"
-pouch.dimensions = (width * 0.17, depth * 0.20, height * 0.105)
+pouch.dimensions = (width * 0.105, depth * 0.15, height * 0.070)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 pouch.data.materials.append(cloth)
 pouch_bevel = pouch.modifiers.new("Rounded battered pouch seams", "BEVEL")
-pouch_bevel.width = 0.012
+pouch_bevel.width = 0.008
 pouch_bevel.segments = 3
 bind_accessory(pouch, fallback_bone=pelvis)
 
-# The copper buckle is deliberately small; the strap carries the silhouette.
-bpy.ops.mesh.primitive_cube_add(
-    size=1,
-    location=(
-        pouch.location.x,
-        pouch.location.y - pouch.dimensions.y * 0.5 - 0.008,
-        pouch.location.z
-    )
-)
+# Small oxidised-copper tab on the front plane of the pouch.
+buckle_y = pouch.location.y - pouch.dimensions.y * 0.5 - 0.003
+bpy.ops.mesh.primitive_cube_add(size=1, location=(pouch_x, buckle_y, pouch_z))
 buckle = bpy.context.object
 buckle.name = "TIDEMARK_Oxidised_Copper_Buckle"
-buckle.dimensions = (width * 0.055, 0.012, height * 0.034)
+buckle.dimensions = (width * 0.038, 0.006, height * 0.027)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 buckle.data.materials.append(rust)
 buckle_bevel = buckle.modifiers.new("Soft copper hardware edges", "BEVEL")
-buckle_bevel.width = 0.004
+buckle_bevel.width = 0.002
 buckle_bevel.segments = 2
 bind_accessory(buckle, fallback_bone=pelvis)
 
