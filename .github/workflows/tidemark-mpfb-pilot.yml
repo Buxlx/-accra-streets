@@ -119,6 +119,10 @@ jobs:
               "TIDEMARK_Reclaimed_SeaGlass_Fastener",
               "TIDEMARK_Repaired_Salvage_Pouch",
               "TIDEMARK_Oxidised_Copper_Buckle",
+              "TIDEMARK_CoastalRepair_Boot_L",
+              "TIDEMARK_CoastalRepair_Boot_R",
+              "TIDEMARK_SaltSole_L",
+              "TIDEMARK_SaltSole_R",
           )
           missing_nodes = [name for name in required_nodes if name not in node_names]
           assert not missing_nodes, f"TIDEMARK accessories missing from GLB: {missing_nodes}"
@@ -129,7 +133,14 @@ jobs:
               for primitive in mesh.get("primitives", [])
               if "JOINTS_0" in primitive.get("attributes", {}) and "WEIGHTS_0" in primitive.get("attributes", {})
           ]
-          assert len(skinned_primitives) >= 4, f"Expected multiple deforming character pieces, found {len(skinned_primitives)}"
+          assert len(skinned_primitives) >= 18, f"Expected skinned body, garment, harness, pouch, boots and boot hardware, found {len(skinned_primitives)}"
+          images = doc.get("images", [])
+          assert len(images) >= 8, f"Expected packed exportable TIDEMARK texture images, found {len(images)}"
+          materials_by_name = {material.get("name", ""): material for material in doc.get("materials", [])}
+          for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
+              material = next((v for k, v in materials_by_name.items() if material_name in k), None)
+              assert material and material.get("pbrMetallicRoughness", {}).get("baseColorTexture"), f"Packed color texture missing for {material_name}"
+          print(f"PASS packed TIDEMARK base-colour textures: {len(images)} images")
           animation_names = [animation.get("name", "") for animation in doc.get("animations", [])]
           for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run"):
               assert any(clip in name for name in animation_names), f"GLB animation clip missing: {clip}; found {animation_names}"
