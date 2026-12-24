@@ -1282,6 +1282,24 @@ function getClip(gltf,kind){
  const clip=gltf.animations.find(c=>c.name.toLowerCase().includes(kind))||null;
  return clip?filterAvatarClipForRig(gltf.scene,clip).clip:null;
 }
+function getLegacyJumpClip(gltf){
+ const clip=gltf.animations.find(c=>/\\bjump\\b/i.test(c.name)&&!/(jumpstart|jumpair|jumpland)/i.test(c.name))||null;
+ return clip?filterAvatarClipForRig(gltf.scene,clip).clip:null;
+}
+function activatePlayerClip(name,loop=false){
+ const action=playerActions[name];
+ if(!action)return false;
+ if(activePlayerAction!==action){
+  action.reset();
+  action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+  action.clampWhenFinished=!loop;
+  action.fadeIn(.12).play();
+  if(activePlayerAction)activePlayerAction.fadeOut(.12);
+  activePlayerAction=action;
+ }
+ activePlayerAnim=name;
+ return true;
+}
 function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
  if(playerMixer)playerMixer.stopAllAction();if(playerRetargetMixer)playerRetargetMixer.stopAllAction();playerRetargetMixer=null;
@@ -1300,9 +1318,20 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 
  playerMixer=new THREE.AnimationMixer(hero);playerLegs=null;playerUsesAraRuntime=false;
  const walkClip=getClip(gltf,'walk'),runClip=getClip(gltf,'run'),idleClip=getClip(gltf,'idle');
- playerActions={Idle:idleClip?playerMixer.clipAction(idleClip):null,Walk:walkClip?playerMixer.clipAction(walkClip):null,Run:runClip?playerMixer.clipAction(runClip):null};
+ const jumpStartClip=getClip(gltf,'jumpstart'),jumpAirClip=getClip(gltf,'jumpair'),jumpLandClip=getClip(gltf,'jumpland'),legacyJumpClip=getLegacyJumpClip(gltf);
+ playerActions={
+  Idle:idleClip?playerMixer.clipAction(idleClip):null,
+  Walk:walkClip?playerMixer.clipAction(walkClip):null,
+  Run:runClip?playerMixer.clipAction(runClip):null,
+  JumpStart:jumpStartClip?playerMixer.clipAction(jumpStartClip):null,
+  JumpAir:jumpAirClip?playerMixer.clipAction(jumpAirClip):null,
+  JumpLand:jumpLandClip?playerMixer.clipAction(jumpLandClip):null,
+  Jump:legacyJumpClip?playerMixer.clipAction(legacyJumpClip):null
+ };
  playerUsesAuthoredClips=!!(walkClip&&runClip);activePlayerAction=null;activePlayerAnim='';
- playerAnimationClips=['Idle','Walk','Run'];playerAvatarReady=true;selectedAvatarPreset=index;installFreeMotionLibrary(hero);
+ araJumpState='ground';araJumpElapsed=0;
+ playerAnimationClips=['Idle','Walk','Run',...(playerActions.JumpStart?['JumpStart']:[]),...(playerActions.JumpAir?['JumpAir']:[]),...(playerActions.JumpLand?['JumpLand']:[]),...(playerActions.Jump?['Jump']:[])];
+ playerAvatarReady=true;selectedAvatarPreset=index;installFreeMotionLibrary(hero);
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
  if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerSkinnedMeshes=playerSkinnedMeshes;window.__ACCRA_DEBUG__.playerVertexCount=playerVertexCount;window.__ACCRA_DEBUG__.playerMaterialCount=playerMaterials.size;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
  say('Loaded '+assetName+' avatar.');
