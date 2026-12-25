@@ -3362,7 +3362,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const idle=playerActions.Idle,walk=playerActions.Walk,run=playerActions.Run;
     const runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
     const walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
-    for(const [action,weight] of [[idle,idleWeight],[walk,walkWeight],[run,runWeight]])if(action){
+    const rigNames=Object.keys(playerRigBones||{}).map(n=>n.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,''));
+    const hasLegRig=rigNames.includes('leftupleg')&&rigNames.includes('rightupleg')&&rigNames.includes('leftleg')&&rigNames.includes('rightleg');
+    for(const [action,weight] of [[idle,idleWeight],[walk,hasLegRig?0:walkWeight],[run,hasLegRig?0:runWeight]])if(action){
      if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
      action.setEffectiveWeight(weight);
     }
@@ -3373,9 +3375,62 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   }
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
- const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones))rigPoseBase[name]=bone.rotation.clone();if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones){const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<0?1:0,lean=onGround?lateral*.07:0,jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1),stride=THREE.MathUtils.clamp(horizontalSpeed/2.8,0,1),gaitRate=THREE.MathUtils.lerp(5.2,11.2,THREE.MathUtils.clamp(horizontalSpeed/5.6,0,1)),gaitPhase=clock.elapsedTime*gaitRate,armPump=onGround?Math.sin(gaitPhase)*(sprinting?.32:.19)*stride:0;landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);const pose=(name,x=0,y=0,z=0)=>{let bone=playerRigBones[name];if(!bone){if(!(name in playerPoseBoneCache)){const wanted=name.toLowerCase().replace(/[^a-z0-9]/g,'');playerPoseBoneCache[name]=Object.values(playerRigBones).find(b=>b.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'')===wanted)||null;}bone=playerPoseBoneCache[name];}const base=bone&&rigPoseBase[bone.name];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};const turnDelta=THREE.MathUtils.euclideanModulo(player.rotation.y-(player.userData.animationYaw??player.rotation.y)+Math.PI,Math.PI*2)-Math.PI;player.userData.animationYaw=player.rotation.y;const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0;pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.075:0)+braking,0,lean+turnLean);pose('Spine1',0,-lateral*.075,-lean*.5-turnLean*.35);pose('Hips',0,lateral*.08,onGround?Math.sin(gaitPhase*.5)*.018*stride-turnLean*.28:0);pose('Head',rising*.045+falling*.02,0,-lean*.22-turnLean*.22);for(const n of ['LeftArm','RightArm'])pose(n,-jumpPose*.08-rising*.07+(n==='LeftArm'?armPump:-armPump),0,(n==='LeftArm'?-1:1)*(jumpPose*.2+lean*.55+rising*.08));pose('LeftUpLeg',-jumpPose*.1-rising*.09-falling*.035-landingImpact*.14);pose('RightUpLeg',-jumpPose*.1-rising*.09-falling*.035-landingImpact*.14);for(const n of ['LeftLeg','RightLeg'])pose(n,landingImpact*.16);
- // Quiet human stance: soft knees, asymmetric relaxed shoulders and low-amplitude
- // breathing/balance corrections. Blend out immediately as locomotion begins.
+ const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones))rigPoseBase[name]=bone.rotation.clone();if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones){
+ const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
+ const moving=onGround&&horizontalSpeed>.12,runBlend=THREE.MathUtils.smoothstep(horizontalSpeed,2.65,4.35);
+ const jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1);
+ landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);
+ const resolveBone=(name)=>{
+  if(playerRigBones[name])return playerRigBones[name];
+  if(!(name in playerPoseBoneCache)){
+   const wanted=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+   playerPoseBoneCache[name]=Object.values(playerRigBones).find(b=>b.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'')===wanted)||null;
+  }
+  return playerPoseBoneCache[name];
+ };
+ const pose=(name,x=0,y=0,z=0)=>{const bone=resolveBone(name),base=bone&&rigPoseBase[bone.name];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
+ const turnDelta=THREE.MathUtils.euclideanModulo(player.rotation.y-(player.userData.animationYaw??player.rotation.y)+Math.PI,Math.PI*2)-Math.PI;
+ player.userData.animationYaw=player.rotation.y;
+ const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
+ const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0;
+ const gaitLength=THREE.MathUtils.lerp(1.28,1.95,runBlend);
+ let gaitPhase=player.userData.gaitPhase||0;
+ if(moving)gaitPhase+=horizontalSpeed*dt/gaitLength*Math.PI*2;
+ player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
+ const phase=player.userData.gaitPhase;
+ const walkAmp=THREE.MathUtils.lerp(.34,.49,runBlend),kneeAmp=THREE.MathUtils.lerp(.72,1.02,runBlend);
+ const stride=THREE.MathUtils.clamp(horizontalSpeed/3.0,0,1);
+ const leftPhase=phase,rightPhase=phase+Math.PI;
+ const leg=(side,p)=>{
+  const swing=Math.sin(p),lift=Math.max(0,Math.sin(p));
+  const hip=swing*walkAmp*stride;
+  const knee=.055+Math.pow(lift,1.45)*kneeAmp*stride;
+  const ankle=-hip*.32-(Math.max(0,-Math.cos(p))*.16*stride);
+  const upper=side+'UpLeg',lower=side+'Leg',foot=side+'Foot',toe=side+'ToeBase';
+  pose(upper,hip-(jumpPose*.1+rising*.09+falling*.035+landingImpact*.14),0,side==='Left'?-.012*lateral: .012*lateral);
+  pose(lower,knee+landingImpact*.16,0,0);
+  pose(foot,ankle+Math.max(0,-Math.sin(p))*.11*stride,0,0);
+  pose(toe,Math.max(0,-Math.cos(p))*.12*stride,0,0);
+  return {hip,knee,lift};
+ };
+ const left=leg('Left',leftPhase),right=leg('Right',rightPhase);
+ // Arms counter-swing against the opposite legs; elbows stay softly flexed.
+ const armSwing=THREE.MathUtils.lerp(.20,.29,runBlend)*stride;
+ pose('LeftArm',-jumpPose*.08-rising*.07-Math.sin(rightPhase)*armSwing,0,-.025+lean*.55);
+ pose('RightArm',-jumpPose*.08-rising*.07-Math.sin(leftPhase)*armSwing,0,.025+lean*.55);
+ pose('LeftForeArm',-.12+Math.max(0,Math.sin(rightPhase))*.12*stride);
+ pose('RightForeArm',-.12+Math.max(0,Math.sin(leftPhase))*.12*stride);
+ pose('LeftHand',-.018,Math.sin(rightPhase)*.018*stride,0);
+ pose('RightHand',-.018,Math.sin(leftPhase)*.018*stride,0);
+ const supportShift=moving?Math.cos(phase)*.018*stride:0;
+ const bodyBob=moving?Math.sin(phase*2)*(.018+.012*runBlend):0;
+ pose('Hips',bodyBob,0,Math.sin(phase)*.025*stride-turnLean*.28);
+ pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.055:0)+braking+bodyBob*.35,0,lateral*.07+turnLean);
+ pose('Spine1',0,-lateral*.045,-lateral*.035-turnLean*.35);
+ pose('Head',rising*.045+falling*.02-bodyBob*.2,0,-lateral*.018-turnLean*.22);
+ pose('LeftShoulder',0,0,-Math.sin(rightPhase)*.018*stride);
+ pose('RightShoulder',0,0,-Math.sin(leftPhase)*.018*stride);
+ // Relaxed asymmetric idle pose, with restrained breathing and balance shifts.
  const idleBlend=onGround?1-THREE.MathUtils.smoothstep(horizontalSpeed,.08,.42):0;
  if(idleBlend>.001){
   const idleClock=clock.elapsedTime,breath=Math.sin(idleClock*1.25)*.012*idleBlend;
@@ -3392,16 +3447,17 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose('RightArm',-.012*idleBlend,0,.085*idleBlend);
   pose('LeftForeArm',-.13*idleBlend);
   pose('RightForeArm',-.09*idleBlend);
-  // Small wrist/hand settling keeps the fingers from looking locked while
-  // the forearms counterbalance the slow torso and shoulder movement.
   const wristWave=Math.sin(idleClock*.78+.6)*.018*idleBlend;
   const wristCounter=Math.sin(idleClock*.78+.6+Math.PI*.72)*.014*idleBlend;
   pose('LeftHand',-.018*idleBlend,wristWave,-.012*idleBlend);
   pose('RightHand',-.012*idleBlend,-wristCounter,.014*idleBlend);
-  // Subtle head and shoulder counter-rotation follows the shifting support leg.
   pose('LeftShoulder',0,0,-settle*.22);
   pose('RightShoulder',0,0,settle*.18);
- }}
+ }
+ if(window.__ACCRA_DEBUG__){
+  window.__ACCRA_DEBUG__.gaitState={mode:moving?(runBlend>.5?'procedural-run':'procedural-walk'):'idle',phase:+phase.toFixed(3),leftHip:+left.hip.toFixed(3),rightHip:+right.hip.toFixed(3),leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),strideLength:+gaitLength.toFixed(2),alternating:Math.abs(left.hip+right.hip)<.02};
+ }
+}
  if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third&&playerAvatarReady;
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
