@@ -546,7 +546,12 @@ const rust=rustPBR,glass=new THREE.MeshPhysicalMaterial({color:0x263f45,roughnes
 // Share one neutral weathering atlas across architectural colour variants: facade
 // stains, mineral grain and roughness stay varied without allocating a texture set
 // for every house colour or increasing draw calls.
-const facadeSurface=weathered(0xffffff,.94),trimSurface=weathered(0xffffff,.82),roofSurface=weathered(0xffffff,.97);
+const facadeSurface=tileSurface(weathered(0xffffff,.965),3.2,2.2),trimSurface=tileSurface(weathered(0xffffff,.86),5.5,3.5),roofSurface=tileSurface(weathered(0xffffff,.985),4.2,3.2);
+// Accra's coastal facades need readable mineral grain and runoff at street distance:
+// scale the shared scan-like procedural atlas to wall-sized detail, not tiny speckles.
+facadeSurface.normalScale.set(.58,.58);facadeSurface.bumpScale=.072;
+trimSurface.normalScale.set(.34,.34);trimSurface.bumpScale=.035;
+roofSurface.normalScale.set(.52,.52);roofSurface.bumpScale=.062;
 function tintedSurface(template,colour,roughness=template.roughness){
  const material=template.clone();material.color.setHex(colour);material.roughness=roughness;material.normalScale.set(.42,.42);return material;
 }
