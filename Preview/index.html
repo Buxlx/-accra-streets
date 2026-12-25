@@ -3638,18 +3638,18 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  travelVelocityDirection.set(horizontalVelocity.x,0,horizontalVelocity.y);
  const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(travelVelocityDirection.normalize()):1;
  const travelMode=Math.abs(inputStrafe)>.35&&Math.abs(inputForward)<.35?'strafe':inputForward<-.1&&Math.abs(inputStrafe)<.35?'backward':Math.abs(inputForward)>.1&&Math.abs(inputStrafe)>.35?'diagonal':moving?'forward':'idle';
- const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):player.position.y;
+ const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):0;
  const alignLandingToGround=(landing,footState,contact='heel')=>{
   const localOffset=contact==='toe'?footState.toeLocal:footState.heelLocal;
   GAIT_IK.offsetWorld.copy(localOffset).applyQuaternion(footState.lastFootQ);
   landing.y=footGroundAt(landing.x+GAIT_IK.offsetWorld.x,landing.z+GAIT_IK.offsetWorld.z)-GAIT_IK.offsetWorld.y;
  };
  const makeFootState=(name)=>{
-  const bone=resolveBone(name),world=bone.getWorldPosition(new THREE.Vector3()),footQ=bone.getWorldQuaternion(new THREE.Quaternion()),rootPos=player.getWorldPosition(new THREE.Vector3()),inverseQ=footQ.clone().invert();
-  const heelWorld=world.clone().addScaledVector(forwardWorld,-.07);heelWorld.y=rootPos.y;
+  const bone=resolveBone(name),world=bone.getWorldPosition(new THREE.Vector3()),footQ=bone.getWorldQuaternion(new THREE.Quaternion()),inverseQ=footQ.clone().invert();
+  const heelWorld=world.clone().addScaledVector(forwardWorld,-.07);heelWorld.y=footGroundAt(heelWorld.x,heelWorld.z);
   const toeBone=resolveBone(name.replace('Foot','ToeBase'));
   const toeWorld=toeBone?toeBone.getWorldPosition(new THREE.Vector3()):world.clone().addScaledVector(forwardWorld,.16);
-  toeWorld.y=rootPos.y;
+  toeWorld.y=footGroundAt(toeWorld.x,toeWorld.z);
   return {rest:player.worldToLocal(world.clone()),planted:world.clone(),start:world.clone(),landing:world.clone(),swingTangent:new THREE.Vector3(),landingDirection:new THREE.Vector3(),landingStride:0,heelLocal:heelWorld.sub(world).applyQuaternion(inverseQ),toeLocal:toeWorld.sub(world).applyQuaternion(inverseQ),contactType:'heel',lastAnkle:world.clone(),lastFootQ:footQ,lastPhase:0,initialized:false,inSwing:false,duty:stanceRatio};
  };
  const restState=player.userData.gaitRest||(player.updateWorldMatrix(true,true),player.userData.gaitRest={
@@ -3715,7 +3715,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     GAIT_IK.dir.subVectors(GAIT_IK.target,GAIT_IK.a);
     if(GAIT_IK.dir.length()>initialReach*.94){
      GAIT_IK.dir.setLength(initialReach*.94);
-     footState.planted.copy(GAIT_IK.a).add(GAIT_IK.dir).add(GAIT_IK.offsetWorld);
+     footState.planted.copy(GAIT_IK.a).add(GAIT_IK.dir).add(GAIT_IK.offsetWorld);footState.planted.y=footGroundAt(footState.planted.x,footState.planted.z);
     }
     footState.lastPhase=p;footState.inSwing=moving&&!stance;
     if(!stance){
