@@ -1756,7 +1756,7 @@ function sampleHumanGaitCurve(p,keys){
 const GAIT_IK={
  a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),target:new THREE.Vector3(),
  pole:new THREE.Vector3(),poleTarget:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),
- current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),
+ current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),curDir:new THREE.Vector3(),curHinge:new THREE.Vector3(),curBinormal:new THREE.Vector3(),newDir:new THREE.Vector3(),newHinge:new THREE.Vector3(),newBinormal:new THREE.Vector3(),v1:new THREE.Vector3(),v2:new THREE.Vector3(),m0:new THREE.Matrix4(),m1:new THREE.Matrix4(),
  rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
  parentWorldQ:new THREE.Quaternion(),deltaQ:new THREE.Quaternion(),desiredWorldQ:new THREE.Quaternion()
 };
@@ -1785,9 +1785,25 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  const along=(upperLength*upperLength+distance*distance-lowerLength*lowerLength)/(2*distance);
  const height=Math.sqrt(Math.max(0,upperLength*upperLength-along*along));
  q.desiredKnee.copy(q.a).addScaledVector(q.dir,along).addScaledVector(q.pole,height);
- q.current.subVectors(q.b,q.a).normalize();
- q.wanted.subVectors(q.desiredKnee,q.a).normalize();
- q.deltaQ.setFromUnitVectors(q.current,q.wanted);
+ // Align a full thigh frame, not just its direction: preserving the knee's
+ // hinge plane prevents the twisty, corkscrew leg produced by a one-vector solve.
+ q.curDir.subVectors(q.b,q.a).normalize();
+ q.v1.subVectors(q.c,q.a);
+ if(q.v1.lengthSq()<1e-8)q.v1.copy(q.curDir);
+ q.v1.normalize();
+ q.v2.subVectors(poleWorld,q.a);
+ q.v2.addScaledVector(q.v1,-q.v2.dot(q.v1));
+ if(q.v2.lengthSq()<1e-8){q.v2.copy(q.curDir);q.v2.addScaledVector(q.v1,-q.v2.dot(q.v1));}
+ q.v2.normalize();
+ q.curHinge.crossVectors(q.v1,q.v2);
+ q.curHinge.addScaledVector(q.curDir,-q.curHinge.dot(q.curDir)).normalize();
+ q.curBinormal.crossVectors(q.curDir,q.curHinge).normalize();
+ q.newDir.subVectors(q.desiredKnee,q.a).normalize();
+ q.newHinge.crossVectors(q.dir,q.pole).normalize();
+ q.newBinormal.crossVectors(q.newDir,q.newHinge).normalize();
+ q.m0.makeBasis(q.curDir,q.curHinge,q.curBinormal).transpose();
+ q.m1.makeBasis(q.newDir,q.newHinge,q.newBinormal).multiply(q.m0);
+ q.deltaQ.setFromRotationMatrix(q.m1);
  root.getWorldQuaternion(q.rootWorldQ);
  q.desiredWorldQ.copy(q.deltaQ).multiply(q.rootWorldQ);
  root.parent?.getWorldQuaternion(q.parentWorldQ);
@@ -2199,13 +2215,14 @@ function updateCrowdStreaming(dt){
   if(p.crowdMixer){
    const speed=p.velocity?.length?.()||0,weights=p.crowdAnimWeights,actions=p.crowdActions;
    if(weights&&actions&&!actions.fallback){
-    const moving=THREE.MathUtils.clamp((speed-.08)/.72,0,1),running=THREE.MathUtils.clamp((speed-1.55)/1.25,0,1);
+    const moving=THREE.MathUtils.smoothstep(speed,.08,.85),running=THREE.MathUtils.smoothstep(speed,1.7,3.0);
     const targetRun=actions.run?running:0,targetWalk=actions.walk?moving*(1-targetRun):0,targetIdle=Math.max(0,1-targetWalk-targetRun);
     const blend=1-Math.exp(-5.5*dt);
     weights.idle+=(targetIdle-weights.idle)*blend;weights.walk+=(targetWalk-weights.walk)*blend;weights.run+=(targetRun-weights.run)*blend;
     for(const key of ['idle','walk','run'])if(actions[key])actions[key].setEffectiveWeight(weights[key]);
-    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(speed/1.05,.72,1.42)*(p.crowdWalkRate||1);
-    if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(speed/2.55,.78,1.28)*(p.crowdWalkRate||1);
+    if(actions.idle)actions.idle.timeScale=p.crowdIdleRate||1;
+    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(Math.sqrt(Math.max(.01,speed/1.05)),.72,1.42)*(p.crowdWalkRate||1);
+    if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(Math.sqrt(Math.max(.01,speed/2.55)),.78,1.28)*(p.crowdWalkRate||1);
    }else{
     const moving=speed>.08;
     p.crowdMixer.timeScale=moving?THREE.MathUtils.clamp(speed/.95,.55,1.85):(p.crowdIdleRate||1);
