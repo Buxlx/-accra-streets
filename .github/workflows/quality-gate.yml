@@ -91,7 +91,9 @@ jobs:
             player:window.__ACCRA_DEBUG__.playerAsset,
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             population:window.__ACCRA_DEBUG__.populationState(),
-            graphics:window.__ACCRA_DEBUG__.graphicsState?.()
+            graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
+            terrain:window.__ACCRA_DEBUG__.terrainState?.(),
+            water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!menu.ready||!menu.rendering.sharedWebGLContext)throw new Error('Menu/player bootstrap failed: '+JSON.stringify(menu));
           if(menu.population.agents!==54||menu.population.mindGraphs!==54)throw new Error('Resident simulation did not initialise: '+JSON.stringify(menu.population));
@@ -111,6 +113,12 @@ jobs:
           }));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
           if(game.rendering.drawCalls>450||game.rendering.triangles>1500000)throw new Error('Renderer exceeds the configured baseline geometry budget: '+JSON.stringify(game.rendering));
+          if(!game.terrain||game.terrain.sandVertices<10000||!game.terrain.sandNormal||!game.terrain.sandRoughness||!game.terrain.roadNormal||!game.terrain.roadRoughness)throw new Error('Coastal terrain PBR regression: '+JSON.stringify(game.terrain));
+          if(!game.water?.causticMap||!game.water?.openSea)throw new Error('Coastal water system missing: '+JSON.stringify(game.water));
+          const seaOffsetBefore=game.water.seaNormalOffset?.x;
+          await page.waitForTimeout(300);
+          const seaOffsetAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x);
+          if(!Number.isFinite(seaOffsetBefore)||Math.abs(seaOffsetAfter-seaOffsetBefore)<0.00001)throw new Error('Open-sea normal map is not animating: '+JSON.stringify({seaOffsetBefore,seaOffsetAfter}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
           console.log('PASS: player bootstrap, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
