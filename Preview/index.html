@@ -2285,7 +2285,7 @@ function applyResidentIdentityVariation(actor,residentId){
  const seed=((residentId+1)*2654435761)>>>0,hue=((seed>>>8)%360)/360;
  const skinFactor=.92+(residentId%7)*.025,skinWarmth=(((residentId*3)%5)-2)*.012;
  const stature=1+(((residentId*5)%9)-4)*.008,build=1+((((seed>>>3)%9)-4)*.006);
- const outfitPattern=/\\b(cloth|fabric|shirts?|tees?|jackets?|hoodies?|trousers?|pants?|jeans?|denim|dresses?|skirts?|uniform|jerseys?|coats?|sweaters?|outfits?|garments?|sneakers?|shoes?|backpack|handbag|bags?|scarves?|hair|braids?|beard|boots?|drape)\\b/i,hardwarePattern=/\\b(gold|metal|hardware|buckles?|chains?|watch|zipper|buttons?|midsole|outsole)\\b/i;
+ const outfitPattern=/\b(cloth|fabric|shirts?|tees?|jackets?|hoodies?|trousers?|pants?|jeans?|denim|dresses?|skirts?|uniform|jerseys?|coats?|sweaters?|outfits?|garments?|sneakers?|shoes?|backpack|handbag|bags?|scarves?|hair|braids?|beard|boots?|drape)\b/i,hardwarePattern=/\b(gold|metal|hardware|buckles?|chains?|watch|zipper|buttons?|midsole|outsole)\b/i;
  let outfitMaterials=0,skinMaterials=0;const variantMaterials=[];
  actor.traverse(mesh=>{
   if(!mesh.isMesh)return;
