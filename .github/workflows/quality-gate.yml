@@ -121,16 +121,16 @@ jobs:
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
           console.log('GAIT_DIAGNOSTICS',JSON.stringify(gait));
-          if(!gait?.legRigMapped||!gait?.toeBoneMapped||gait.travelMode!=='forward'||gait.travelAlignment<.98||gait.stepsPerMinute<75||gait.stepsPerMinute>110||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+          if(!gait?.legRigMapped||!gait?.toeBoneMapped||gait.travelMode!=='forward'||gait.travelAlignment<.98||gait.stepsPerMinute<75||gait.stepsPerMinute>110||Math.abs(gait.leftContactY)>.025||Math.abs(gait.rightContactY)>.025||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
 
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',true));
-          await page.waitForTimeout(380);
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.right&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='strafe',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState}));throw new Error('Strafe input did not reach the gait controller: '+JSON.stringify(state));});
           const strafeGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',false));
           console.log('STRAFE_GAIT_DIAGNOSTICS',JSON.stringify(strafeGait));
           if(strafeGait?.travelMode!=='strafe'||strafeGait.travelAlignment<.98)throw new Error('Side-step foot planning is not aligned with actual lateral travel: '+JSON.stringify(strafeGait));
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',true));
-          await page.waitForTimeout(380);
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.back&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='backward',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState}));throw new Error('Backward input did not reach the gait controller: '+JSON.stringify(state));});
           const reverseGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',false));
           console.log('BACKWARD_GAIT_DIAGNOSTICS',JSON.stringify(reverseGait));
@@ -145,7 +145,7 @@ jobs:
 
           const legProportions=await page.evaluate(()=>window.__ACCRA_DEBUG__?.playerLegProportionState);
           console.log('PLAYER_LEG_PROPORTION',JSON.stringify(legProportions));
-          if(!legProportions||legProportions.height<1.68||legProportions.height>1.82||legProportions.ratioAfter<.46)throw new Error('Player avatar height or leg proportions are outside the adult human target: '+JSON.stringify(legProportions));
+          if(!legProportions||legProportions.height<1.68||legProportions.height>1.82||legProportions.ratioAfter<.50)throw new Error('Player avatar height or leg proportions are outside the adult human target: '+JSON.stringify(legProportions));
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             perf:window.__ACCRA_DEBUG__.performanceState(),
