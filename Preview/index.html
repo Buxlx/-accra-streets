@@ -1742,7 +1742,7 @@ let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null;
 let playerRestPose={};let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
-const PLAYER_RIG_ALIASES={Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],Head:['head'],LeftUpLeg:['thighl'],RightUpLeg:['thighr'],LeftLeg:['calfl'],RightLeg:['calfr'],LeftFoot:['footl'],RightFoot:['footr'],LeftArm:['upperarml'],RightArm:['upperarmr'],LeftForeArm:['lowerarml'],RightForeArm:['lowerarmr'],LeftHand:['handl'],RightHand:['handr'],LeftShoulder:['claviclel'],RightShoulder:['clavicler']};
+const PLAYER_RIG_ALIASES={Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],Head:['head'],LeftUpLeg:['thighl'],RightUpLeg:['thighr'],LeftLeg:['calfl'],RightLeg:['calfr'],LeftFoot:['footl'],RightFoot:['footr'],LeftArm:['upperarml'],RightArm:['upperarmr'],LeftForeArm:['lowerarml'],RightForeArm:['lowerarmr'],LeftHand:['handl'],RightHand:['handr'],LeftShoulder:['claviclel'],RightShoulder:['clavicler'],LeftToeBase:['lefttoebase'],RightToeBase:['righttoebase']};
 const HUMAN_GAIT_CURVES={
  hip:[[0,.22],[.02,.20],[.12,.13],[.31,-.025],[.50,-.20],[.62,-.12],[.75,.11],[.87,.27],[1,.22]],
  knee:[[0,.035],[.02,.045],[.12,.19],[.31,.075],[.50,.09],[.62,.31],[.75,.78],[.87,.48],[1,.035]],
@@ -3538,6 +3538,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
   const footState=restState[side.toLowerCase()],thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
   let duty=footState.initialized?(footState.duty??stanceRatio):stanceRatio,stance=p<duty;
+  // Detect touchdown on phase wrap even when a short, reach-limited stance
+  // duty was crossed between rendered frames. Never let a foot miss landing.
+  if(footState.initialized&&footState.inSwing&&p<footState.lastPhase){duty=stanceRatio;footState.duty=duty;stance=true;}
   const curvePhase=stance?(p/duty)*.62:.62+((p-duty)/(1-duty))*.38;
   const hip=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.hip),knee=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.knee),ankle=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.ankle),toe=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.toe);
   const loading=THREE.MathUtils.smoothstep(curvePhase,0,.12)*(1-THREE.MathUtils.smoothstep(curvePhase,.12,.22));
@@ -3620,7 +3623,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    ankleBone.getWorldPosition(footState.lastAnkle);ankleBone.getWorldQuaternion(footState.lastFootQ);
    footState.lastPhase=p;ikErrors[side.toLowerCase()]=ikError;
   }
-  return {phase:p,hip:hipAngle,knee:kneeAngle,ankle:ankleAngle,toe,stance,lift:swingProgress,ikError};
+  return {phase:p,hip:hipAngle,knee:kneeAngle,ankle:ankleAngle,toe,stance,lift:swingProgress,ikError,duty:footState.duty??duty,contact:footState.contactType};
  };
  const left=leg('Left',0),right=leg('Right',.5);
  // Contralateral arm swing is deliberately smaller than leg excursion.
@@ -3670,7 +3673,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    leftHip:+left.hip.toFixed(3),rightHip:+right.hip.toFixed(3),
    leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),
    leftAnkle:+left.ankle.toFixed(3),rightAnkle:+right.ankle.toFixed(3),
-   leftStance:left.stance,rightStance:right.stance,
+   leftStance:left.stance,rightStance:right.stance,leftDuty:+left.duty.toFixed(3),rightDuty:+right.duty.toFixed(3),leftContact:left.contact,rightContact:right.contact,
    strideLength:+gaitLength.toFixed(2),stanceRatio:+stanceRatio.toFixed(3),jogBlend:+jogBlend.toFixed(3),runBlend:+runBlend.toFixed(3),flightPhase:stanceRatio<.5,
    legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg')&&resolveBone('LeftFoot')&&resolveBone('RightFoot')),ikLeft:+ikErrors.left.toFixed(4),ikRight:+ikErrors.right.toFixed(4),ikUpper:+(GAIT_IK.lastUpper||0).toFixed(3),ikLower:+(GAIT_IK.lastLower||0).toFixed(3),ikRaw:+(GAIT_IK.lastRawDistance||0).toFixed(3),ikMax:+(GAIT_IK.lastMaxReach||0).toFixed(3),ikDeficit:+(GAIT_IK.lastReachDeficit||0).toFixed(3),
    alternating:Math.abs(left.phase-right.phase)>.49&&Math.abs(left.phase-right.phase)<.51
