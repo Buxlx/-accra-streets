@@ -3377,7 +3377,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  }
  const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones))rigPoseBase[name]=bone.rotation.clone();if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones){
  const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
- const moving=onGround&&horizontalSpeed>.12,runBlend=THREE.MathUtils.smoothstep(horizontalSpeed,2.65,4.35);
+ const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,runBlend=THREE.MathUtils.smoothstep(horizontalSpeed,2.65,4.35);
  const jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1);
  landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);
  const resolveBone=(name)=>{
@@ -3395,11 +3395,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0;
  const gaitLength=THREE.MathUtils.lerp(1.28,1.95,runBlend);
  let gaitPhase=player.userData.gaitPhase||0;
- if(moving)gaitPhase+=horizontalSpeed*dt/gaitLength*Math.PI*2;
+ if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
  const phase=player.userData.gaitPhase;
  const walkAmp=THREE.MathUtils.lerp(.34,.49,runBlend),kneeAmp=THREE.MathUtils.lerp(.72,1.02,runBlend);
- const stride=THREE.MathUtils.clamp(horizontalSpeed/3.0,0,1);
+ const stride=THREE.MathUtils.clamp(gaitSpeed/3.0,0,1);
  const leftPhase=phase,rightPhase=phase+Math.PI;
  const leg=(side,p)=>{
   const swing=Math.sin(p),lift=Math.max(0,Math.sin(p));
