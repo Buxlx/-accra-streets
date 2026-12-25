@@ -3578,7 +3578,19 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   const footState=restState[side.toLowerCase()],thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
   if(footState.initialized&&footState.wasMoving!==moving)footState.initialized=false;
   footState.wasMoving=moving;
-  let duty=footState.initialized?(footState.duty??(moving?stanceRatio:1)):(moving?stanceRatio:1),stance=moving?p<duty:true;
+  let duty=footState.initialized?(footState.duty??(moving?stanceRatio:1)):(moving?stanceRatio:1);
+  // When speed rises from walking into a run, shorten an existing stance
+  // immediately. Carrying a 62% walking stance into a 34% running stance
+  // leaves the support foot behind the hip and overstretches the knee.
+  if(moving&&footState.initialized&&duty>stanceRatio+.035){
+   duty=stanceRatio;footState.duty=duty;
+   if(footState.inSwing){
+    const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
+    GAIT_IK.target.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-p)+.10);
+    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));
+   }
+  }
+  let stance=moving?p<duty:true;
   // Detect touchdown on phase wrap even when a short, reach-limited stance
   // duty was crossed between rendered frames. Never let a foot miss landing.
   if(moving&&footState.initialized&&footState.inSwing&&p<footState.lastPhase){duty=stanceRatio;footState.duty=duty;stance=true;}
