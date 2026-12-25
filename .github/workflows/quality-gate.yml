@@ -107,9 +107,10 @@ jobs:
             bones:window.__ACCRA_DEBUG__?.playerBoneCount,
             skinnedMeshes:window.__ACCRA_DEBUG__?.playerSkinnedMeshes,
             vertices:window.__ACCRA_DEBUG__?.playerVertexCount,
-            clips:window.__ACCRA_DEBUG__?.playerAnimationClips
+            clips:window.__ACCRA_DEBUG__?.playerAnimationClips,
+            surfaces:window.__ACCRA_DEBUG__?.humanMaterialState
           }));
-          if(!avatarQuality.asset||/Amani instant fallback/i.test(avatarQuality.asset)||avatarQuality.bones<50||avatarQuality.skinnedMeshes<1||avatarQuality.vertices<10000||!avatarQuality.clips?.includes('Walk')||!avatarQuality.clips?.includes('Run'))throw new Error('Full player avatar rig, mesh density or authored locomotion clips are incomplete: '+JSON.stringify(avatarQuality));
+          if(!avatarQuality.asset||/Amani instant fallback/i.test(avatarQuality.asset)||avatarQuality.bones<50||avatarQuality.skinnedMeshes<1||avatarQuality.vertices<10000||!avatarQuality.clips?.includes('Walk')||!avatarQuality.clips?.includes('Run')||!avatarQuality.surfaces?.skinNormalAssigned||!avatarQuality.surfaces?.fabricNormalAssigned)throw new Error('Full player avatar rig, mesh density or authored locomotion clips are incomplete: '+JSON.stringify(avatarQuality));
           await page.locator('#enter').click();
           await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:60000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
@@ -120,14 +121,27 @@ jobs:
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
           console.log('GAIT_DIAGNOSTICS',JSON.stringify(gait));
-          if(!gait?.legRigMapped||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+          if(!gait?.legRigMapped||!gait?.toeBoneMapped||gait.travelMode!=='forward'||gait.travelAlignment<.98||gait.stepsPerMinute<75||gait.stepsPerMinute>110||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',true));
+          await page.waitForTimeout(380);
+          const strafeGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',false));
+          console.log('STRAFE_GAIT_DIAGNOSTICS',JSON.stringify(strafeGait));
+          if(strafeGait?.travelMode!=='strafe'||strafeGait.travelAlignment<.98)throw new Error('Side-step foot planning is not aligned with actual lateral travel: '+JSON.stringify(strafeGait));
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',true));
+          await page.waitForTimeout(380);
+          const reverseGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',false));
+          console.log('BACKWARD_GAIT_DIAGNOSTICS',JSON.stringify(reverseGait));
+          if(reverseGait?.travelMode!=='backward'||!reverseGait.backpedal||reverseGait.travelAlignment<.98)throw new Error('Backward foot placement is not aligned with reverse movement: '+JSON.stringify(reverseGait));
 
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45,null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
           const runGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('ShiftLeft',false);window.__ACCRA_DEBUG__.setKey('KeyW',false);});
           console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
-          if(!runGait?.legRigMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||!runGait.flightPhase||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
+          if(!runGait?.legRigMapped||!runGait.toeBoneMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||runGait.stepsPerMinute<150||runGait.stepsPerMinute>205||runGait.toeClearance<.08||!runGait.flightPhase||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
 
           const legProportions=await page.evaluate(()=>window.__ACCRA_DEBUG__?.playerLegProportionState);
           console.log('PLAYER_LEG_PROPORTION',JSON.stringify(legProportions));
@@ -154,7 +168,7 @@ jobs:
           if(!Number.isFinite(game.water.foamSwash)||Math.abs(waterAfter.foamSwash-game.water.foamSwash)<0.0001)throw new Error('Shoreline foam swash is not animating: '+JSON.stringify({before:game.water.foamSwash,after:waterAfter.foamSwash}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
-          console.log('PASS: full-detail player rig and authored locomotion clips, player bootstrap, measured walk/jog/run cadence, planted-foot IK reach correction and alternating gait under real movement input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
+          console.log('PASS: full-detail player rig and authored clips, skin/fabric PBR detail, mocap-calibrated cadence, toe articulation, forward/strafe/backward foot planning, walk/jog/run transitions, planted-foot IK and alternating gait under real movement input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
           console.log('NOTE: SwiftShader is a software renderer; its FPS is telemetry only and is not accepted as a physical-GPU 60 FPS benchmark.');
           await browser.close();
           JS
