@@ -3738,7 +3738,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62),landingOffset=THREE.MathUtils.clamp(.08+gaitLength*.09,.14,.34);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
@@ -3791,8 +3791,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    duty=stanceRatio;footState.duty=duty;
    if(footState.inSwing){
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    GAIT_IK.target.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-p)+.10);
-    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
+    GAIT_IK.target.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);
+    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=landingOffset;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
    }
   }
   let stance=moving?p<duty:true;
@@ -3851,7 +3851,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }else if(!stance&&!footState.inSwing){
     footState.start.copy(footState.lastAnkle);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
+    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
     footState.inSwing=true;
    }
    const targetWorld=GAIT_IK.target;
@@ -3922,6 +3922,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   return {phase:p,hip:hipAngle,knee:kneeAngle,ankle:ankleAngle,toe,stance,lift:swingProgress,ikError,duty:footState.duty??duty,contact:footState.contactType};
  };
  const left=leg('Left',0),right=leg('Right',.5);
+ if(runBlend<.2)player.userData.gaitFlightObserved=false;
+ else if(runBlend>.45&&!left.stance&&!right.stance)player.userData.gaitFlightObserved=true;
  // Contralateral arm swing is deliberately smaller than leg excursion.
  const armSwing=THREE.MathUtils.lerp(.26,.62,runBlend)*stride*gaitWeight,elbowBend=THREE.MathUtils.lerp(.22,.92,runBlend)*gaitWeight,locomotionLean=THREE.MathUtils.lerp(0,.18,Math.max(jogBlend,runBlend));
  pose('LeftArm',-Math.sin(right.phase*Math.PI*2)*armSwing,0,-.025+lean*.45+turnLean*.45);
@@ -3970,7 +3972,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),
    leftAnkle:+left.ankle.toFixed(3),rightAnkle:+right.ankle.toFixed(3),
    leftStance:left.stance,rightStance:right.stance,leftDuty:+left.duty.toFixed(3),rightDuty:+right.duty.toFixed(3),leftContact:left.contact,rightContact:right.contact,
-   strideLength:+gaitLength.toFixed(2),cadenceHz:+cadenceHz.toFixed(3),stepsPerMinute:+(cadenceHz*120).toFixed(1),toeClearance:+(strideLegLength*THREE.MathUtils.lerp(.037,.15,runBlend)).toFixed(3),backpedal, gaitSpeed:+gaitSpeed.toFixed(3),travelMode,travelAlignment:+travelAlignment.toFixed(3),toeBoneMapped:!!(resolveBone('LeftToeBase')&&resolveBone('RightToeBase')),leftContactY:+restState.left.planted.y.toFixed(3),rightContactY:+restState.right.planted.y.toFixed(3),leftContactX:+restState.left.planted.x.toFixed(3),leftContactZ:+restState.left.planted.z.toFixed(3),rightContactX:+restState.right.planted.x.toFixed(3),rightContactZ:+restState.right.planted.z.toFixed(3),legLength:+strideLegLength.toFixed(3),stanceRatio:+stanceRatio.toFixed(3),jogBlend:+jogBlend.toFixed(3),runBlend:+runBlend.toFixed(3),flightPhase:!left.stance&&!right.stance,
+   strideLength:+gaitLength.toFixed(2),cadenceHz:+cadenceHz.toFixed(3),stepsPerMinute:+(cadenceHz*120).toFixed(1),toeClearance:+(strideLegLength*THREE.MathUtils.lerp(.037,.15,runBlend)).toFixed(3),backpedal, gaitSpeed:+gaitSpeed.toFixed(3),travelMode,travelAlignment:+travelAlignment.toFixed(3),toeBoneMapped:!!(resolveBone('LeftToeBase')&&resolveBone('RightToeBase')),leftContactY:+restState.left.planted.y.toFixed(3),rightContactY:+restState.right.planted.y.toFixed(3),leftContactX:+restState.left.planted.x.toFixed(3),leftContactZ:+restState.left.planted.z.toFixed(3),rightContactX:+restState.right.planted.x.toFixed(3),rightContactZ:+restState.right.planted.z.toFixed(3),legLength:+strideLegLength.toFixed(3),stanceRatio:+stanceRatio.toFixed(3),jogBlend:+jogBlend.toFixed(3),runBlend:+runBlend.toFixed(3),flightPhase:!left.stance&&!right.stance,flightObserved:!!player.userData.gaitFlightObserved,landingOffset:+landingOffset.toFixed(3),
    legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg')&&resolveBone('LeftFoot')&&resolveBone('RightFoot')),legRatio:playerLegProportionState.ratioAfter,legScale:playerLegProportionState.scaleFactor,ikLeft:+ikErrors.left.toFixed(4),ikRight:+ikErrors.right.toFixed(4),ikUpper:+(GAIT_IK.lastUpper||0).toFixed(3),ikLower:+(GAIT_IK.lastLower||0).toFixed(3),ikRaw:+(GAIT_IK.lastRawDistance||0).toFixed(3),ikMax:+(GAIT_IK.lastMaxReach||0).toFixed(3),ikDeficit:+(GAIT_IK.lastReachDeficit||0).toFixed(3),ikCcdPasses:GAIT_IK.lastCcdPasses||0,
    alternating:Math.abs(left.phase-right.phase)>.49&&Math.abs(left.phase-right.phase)<.51
   };

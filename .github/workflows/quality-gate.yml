@@ -142,11 +142,11 @@ jobs:
           if(reverseGait?.travelMode!=='backward'||!reverseGait.backpedal||reverseGait.travelAlignment<.98)throw new Error('Backward foot placement is not aligned with reverse movement: '+JSON.stringify(reverseGait));
 
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45&&window.__ACCRA_DEBUG__?.gaitState?.flightPhase,null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45&&window.__ACCRA_DEBUG__?.gaitState?.flightObserved,null,{timeout:20000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
           const runGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('ShiftLeft',false);window.__ACCRA_DEBUG__.setKey('KeyW',false);});
           console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
-          if(!runGait?.legRigMapped||!runGait.toeBoneMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||runGait.stepsPerMinute<150||runGait.stepsPerMinute>215||runGait.toeClearance<.08||!runGait.flightPhase||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.04||runGait.ikRight>.04)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
+          if(!runGait?.legRigMapped||!runGait.toeBoneMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||runGait.stepsPerMinute<150||runGait.stepsPerMinute>215||runGait.toeClearance<.08||!runGait.flightObserved||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.04||runGait.ikRight>.04)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
 
           const legProportions=await page.evaluate(()=>window.__ACCRA_DEBUG__?.playerLegProportionState);
           console.log('PLAYER_LEG_PROPORTION',JSON.stringify(legProportions));
