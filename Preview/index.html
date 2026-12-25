@@ -3628,7 +3628,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  stepDirectionWorld.set(horizontalVelocity.x,0,horizontalVelocity.y);
  if(stepDirectionWorld.lengthSq()>.0004)stepDirectionWorld.normalize();
  else stepDirectionWorld.copy(forwardWorld).multiplyScalar(backpedal?-1:1);
- const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(GAIT_IK.travelDirection||(GAIT_IK.travelDirection=new THREE.Vector3()).set(horizontalVelocity.x,0,horizontalVelocity.y).normalize()):1;
+ const travelVelocityDirection=GAIT_IK.travelDirection||(GAIT_IK.travelDirection=new THREE.Vector3());
+ travelVelocityDirection.set(horizontalVelocity.x,0,horizontalVelocity.y);
+ const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(travelVelocityDirection.normalize()):1;
  const travelMode=Math.abs(inputStrafe)>.35&&Math.abs(inputForward)<.35?'strafe':inputForward<-.1&&Math.abs(inputStrafe)<.35?'backward':Math.abs(inputForward)>.1&&Math.abs(inputStrafe)>.35?'diagonal':moving?'forward':'idle';
  const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):player.position.y;
  const alignLandingToGround=(landing,footState,contact='heel')=>{
