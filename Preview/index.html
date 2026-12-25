@@ -3609,7 +3609,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    if(footState.inSwing){
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
     GAIT_IK.target.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-p)+.10);
-    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));
+    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');
    }
   }
   let stance=moving?p<duty:true;
@@ -3637,7 +3637,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     // Start with a real alternating stance: one heel lands ahead of the hips,
     // while the opposite foot is already trailing on its forefoot.
     const initialOffset=moving?(offset<.25?gaitLength*.035:-gaitLength*.05):0;
-    footState.lastAnkle.copy(homeAnkle).addScaledVector(forwardWorld,initialOffset);
+    footState.lastAnkle.copy(homeAnkle).addScaledVector(stepDirectionWorld,initialOffset);
     footState.start.copy(footState.lastAnkle);footState.landing.copy(footState.lastAnkle);
     footState.contactType=backpedal?'toe':moving&&curvePhase>=.31?'toe':'heel';footState.duty=moving?duty:1;
     const initialContactOffset=footState.contactType==='toe'?footState.toeLocal:footState.heelLocal;
@@ -3668,7 +3668,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }else if(!stance&&!footState.inSwing){
     footState.start.copy(footState.lastAnkle);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);
+    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
     footState.inSwing=true;
    }
    const targetWorld=GAIT_IK.target;
@@ -3700,14 +3700,20 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     }
    }
    if(!stance){
-    const t=swingProgress,ease=t*t*(3-2*t);
+    const t=swingProgress;
     if(!footState.inSwing){
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
      footState.inSwing=true;
     }
-    targetWorld.lerpVectors(footState.start,footState.landing,ease);
+    const t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2;
+    targetWorld.copy(footState.start).multiplyScalar(h00).addScaledVector(footState.swingTangent,h10).addScaledVector(footState.landing,h01);
+    // Smoothly re-target a foot already in flight when the player turns or strafes.
+    const desiredLanding=player.localToWorld(GAIT_IK.b.copy(footState.rest)).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);
+    if(footState.landingDirection.dot(stepDirectionWorld)<.985||desiredLanding.distanceTo(footState.landing)>.12){
+     footState.landing.lerp(desiredLanding,1-Math.exp(-5*dt));footState.landingDirection.lerp(stepDirectionWorld,1-Math.exp(-5*dt)).normalize();alignLandingToGround(footState.landing,footState,'heel');
+    }
     const liftT=t<.25?THREE.MathUtils.smoothstep(t,0,.25):1-THREE.MathUtils.smoothstep(t,.25,1);
     targetWorld.y+=liftT*strideLegLength*THREE.MathUtils.lerp(.037,.15,runBlend);
    }
