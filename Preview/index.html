@@ -411,6 +411,61 @@ function makeRockCrackNormalMap(size=128){
  }
  const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=4;texture.needsUpdate=true;return texture;
 }
+
+let humanMicroMaps=null;
+function getHumanMicroMaps(){
+ if(humanMicroMaps)return humanMicroMaps;
+ const size=256,skinHeight=new Float32Array(size*size),fabricHeight=new Float32Array(size*size),skinData=new Uint8Array(size*size*4),fabricData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);
+ const hash=(x,y,seed)=>{const q=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return q-Math.floor(q);};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size,v=y/size,i=y*size+x;
+  const pore=Math.pow(Math.max(0,Math.sin(Math.PI*2*(u*37+v*11))*Math.sin(Math.PI*2*(v*31-u*9))),8);
+  skinHeight[i]=.5+pore*.012+(hash(x>>1,y>>1,3)-.5)*.008+.002*Math.sin(Math.PI*2*(u*9+v*7));
+  const warp=.025*Math.sin(Math.PI*2*(u*3+v*2));
+  fabricHeight[i]=.5+.014*Math.sin(Math.PI*2*(u*38+warp))*Math.sin(Math.PI*2*v*38)+.003*(hash(x,y,11)-.5);
+  const rough=220+Math.floor(hash(x>>1,y>>1,17)*28),o=i*4;
+  roughData[o]=roughData[o+1]=roughData[o+2]=rough;roughData[o+3]=255;
+ }
+ const writeNormal=(height,data,x,y)=>{
+  const l=height[y*size+(x-1+size)%size],r=height[y*size+(x+1)%size],u=height[((y-1+size)%size)*size+x],d=height[((y+1)%size)*size+x];
+  let nx=-(r-l)*11,ny=-(d-u)*11,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*size+x)*4;data[i]=(nx*.5+.5)*255;data[i+1]=(ny*.5+.5)*255;data[i+2]=(nz*.5+.5)*255;data[i+3]=255;
+ };
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){writeNormal(skinHeight,skinData,x,y);writeNormal(fabricHeight,fabricData,x,y);}
+ const texture=(data)=>{const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.4,2.4);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;t.needsUpdate=true;return t;};
+ humanMicroMaps={skinNormal:texture(skinData),fabricNormal:texture(fabricData),skinRoughness:texture(roughData),fabricRoughness:texture(roughData.slice())};
+ return humanMicroMaps;
+}
+function applyHumanMaterialFinish(actor){
+ const maps=getHumanMicroMaps();let skin=0,fabric=0,skinNormalAssigned=0,fabricNormalAssigned=0;
+ actor.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.material)return;
+  const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  for(const material of materials){
+   if(!material)continue;
+   const label=((mesh.name||'')+' '+(material.name||'')).toLowerCase();
+   const isSkin=/(skin|body|face)/.test(label)&&!/(hair|brow|lash|eye|teeth|tongue)/.test(label);
+   const isFabric=/(cloth|fabric|shirt|tee|jacket|hood|trouser|pant|jean|denim|dress|skirt|uniform|jersey|coat|sweater|outfit|garment|worksuit|workwear|woven|knit|thread|stitch|webbing|saltworn)/.test(label);
+   if(isSkin){
+    if(!material.normalMap){material.normalMap=maps.skinNormal;skinNormalAssigned++;}
+    if(!material.roughnessMap)material.roughnessMap=maps.skinRoughness;
+    if(material.normalScale)material.normalScale.set(.075,.075);
+    if(material.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(material.roughness,.48,.68);
+    skin++;material.needsUpdate=true;
+   }else if(isFabric){
+    if(!material.normalMap){material.normalMap=maps.fabricNormal;fabricNormalAssigned++;}
+    if(!material.roughnessMap)material.roughnessMap=maps.fabricRoughness;
+    if(material.normalScale)material.normalScale.set(.085,.085);
+    if(material.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(material.roughness,.76,.96);
+    fabric++;material.needsUpdate=true;
+   }
+  }
+ });
+ const state={skinMaterials:skin,fabricMaterials:fabric,skinNormalAssigned,fabricNormalAssigned,skinNormal:!!maps.skinNormal,fabricNormal:!!maps.fabricNormal};
+ if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.humanMaterialState=state;
+ return state;
+}
+
 const chromeRoughnessMap=makeRoughnessMap(.24,.18,11,false),rustRoughnessMap=makeRoughnessMap(.86,.17,29,true),rockCrackNormalMap=makeRockCrackNormalMap();
 const chromePBR=new THREE.MeshPhysicalMaterial({color:0x8a9697,roughness:.31,roughnessMap:chromeRoughnessMap,metalness:.88,clearcoat:.32,clearcoatRoughness:.22});
 const rustPBR=new THREE.MeshStandardMaterial({color:0x5b4030,roughness:.86,roughnessMap:rustRoughnessMap,metalness:.24});
@@ -1970,6 +2025,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 
  setAvatarShowcase(source,gltf.animations||[]);
  playerRigBones={};player.userData.gaitRest=null;player.userData.gaitPhase=0;player.userData.gaitWeight=0;for(const key of Object.keys(playerPoseBoneCache))delete playerPoseBoneCache[key];playerRestPose={};let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});
+ applyHumanMaterialFinish(hero);
  // Correct short-legged rigs gently before animation. The asset scan showed
  // the primary 1.75 m avatar's hip-to-ankle chain was only ~39% of body height,
  // leaving almost no horizontal reach for a natural heel strike.
@@ -2133,7 +2189,7 @@ async function attachDetailedResident(p){
    const scale=1.72/Math.max(.1,size.y);
    const root=new THREE.Group();root.name='StreamedResident_'+String(p.id+1).padStart(2,'0');
    actor.scale.setScalar(scale);actor.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-   const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);
+   const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);applyHumanMaterialFinish(actor);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=Math.hypot(root.position.x-player.position.x,root.position.z-player.position.z)<CROWD_DETAIL_RADIUS;scene.add(root);
    p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
    p.crowdFaceMeshes=[];actor.traverse(o=>{if(o.isSkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)p.crowdFaceMeshes.push(o);});
