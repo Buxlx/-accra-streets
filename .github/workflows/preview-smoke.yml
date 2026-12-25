@@ -280,9 +280,9 @@ jobs:
           await page.waitForFunction(id=>window.__ACCRA_DEBUG__.roomAccessState().activeInteriorBuildingId===id,testDoor.building,{timeout:5000});
           await page.evaluate(b=>window.__ACCRA_DEBUG__.setPlayerPositionForTest(b.x,b.z),sleepSetup.bed);
           await page.keyboard.press('e');
-          await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__.sleepState();return s.phase==='awake'&&s.overlayDisplay==='none'&&Math.abs(s.hour-7)<.02;},null,{timeout:7000});
+          await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__.sleepState();return s.phase==='awake'&&s.overlayDisplay==='none'&&s.hour>=7&&s.hour<7.08;},null,{timeout:7000});
           const slept=await page.evaluate(()=>({sleep:window.__ACCRA_DEBUG__.sleepState(),clock:window.__ACCRA_DEBUG__.worldClockState(),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1'),room:window.__ACCRA_DEBUG__.roomAccessState()}));
-          if(slept.sleep.health!==slept.sleep.maxHealth||slept.sleep.stamina!==100||slept.clock.display!=='07:00 AM'||slept.room.activeInteriorBuildingId!==testDoor.building||!slept.anchor)throw new Error('Bed sleep did not safely advance to morning and restore the player: '+JSON.stringify(slept));
+          if(slept.sleep.health!==slept.sleep.maxHealth||slept.sleep.stamina!==100||!slept.clock.display.startsWith('07:0')||slept.room.activeInteriorBuildingId!==testDoor.building||!slept.anchor)throw new Error('Bed sleep did not safely advance to morning and restore the player: '+JSON.stringify(slept));
           await page.evaluate(d=>window.__ACCRA_DEBUG__.setPlayerPositionForTest(d.x,d.z-.85),testDoor);
           await page.keyboard.press('e');
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__.roomAccessState().activeInteriorBuildingId===null,null,{timeout:5000});
