@@ -2043,20 +2043,28 @@ async function validateCrowdRunRetargetAssets(){
  for(let type=0;type<crowdAssetPaths.length;type++){
   // QA deliberately loads the four desktop-quality crowd GLBs even when the test viewport is mobile-sized; production mobile LOD policy remains unchanged.
   const template=await loadCrowdCharacterGLB(crowdAssetPaths[type],type),actor=cloneSkinned(template.scene);
+  if(type<(mobileDevice?2:crowdAssetPaths.length)){crowdCache[type]=template;crowdTemplateStatus[type]='loaded';}
   actor.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(actor),size=bounds.getSize(new THREE.Vector3()),scale=1.72/Math.max(.1,size.y);
   actor.scale.setScalar(scale);actor.position.y=-bounds.min.y*scale;actor.updateMatrixWorld(true);
   let targetMesh=null;actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh&&o.skeleton)targetMesh=o;});
   if(!targetMesh)throw new Error('Crowd archetype '+type+' has no skinned target mesh');
+  const protectedNames=/^(mouth|eyes|eyebrows|eyelashes|teeth|tongue|gold|gold chains|watch|watch strap|buckle|hardware)$/i;
+  const collectProtected=()=>{const refs=[];actor.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats)if(m&&protectedNames.test((m.name||'').trim()))refs.push(m);}});return refs;};
+  const protectedBefore=collectProtected(),outfitMaterialCount=applyResidentIdentityVariation(actor,type);
+  actor.updateMatrixWorld(true);
+  const protectedAfter=collectProtected(),faceMaterialsPreserved=protectedBefore.length===protectedAfter.length&&protectedBefore.every((m,i)=>m===protectedAfter[i]);
+  const identity=actor.userData.crowdIdentityState;
+  if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation altered facial details or skipped skin/outfit materials for archetype '+type);
   const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
   const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
   action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
   const probe=findCanonicalCrowdBone(targetMesh.skeleton,'LeftUpLeg'),before=probe.quaternion.clone();
   mixer.update(Math.min(.22,Math.max(.08,compatible.clip.duration*.22)));
   const poseDelta=before.angleTo(probe.quaternion);
-  const result={type,mappedBones:compatible.mappedBones,acceptedTracks:compatible.acceptedTracks,requiredTracks:compatible.requiredTracks.length,poseDelta:+poseDelta.toFixed(5),clip:compatible.clip.name};
+  const result={type,mappedBones:compatible.mappedBones,acceptedTracks:compatible.acceptedTracks,requiredTracks:compatible.requiredTracks.length,poseDelta:+poseDelta.toFixed(5),clip:compatible.clip.name,skinFactor:identity.skinFactor,stature:identity.stature,skinMaterials:identity.skinMaterials,outfitMaterials:outfitMaterialCount,faceMaterialsPreserved};
   mixer.stopAllAction();mixer.uncacheRoot(targetMesh);
-  if(result.mappedBones<11||result.acceptedTracks<25||result.requiredTracks!==11||result.poseDelta<.001)throw new Error('Crowd Run retarget did not drive the target rig for archetype '+type+': '+JSON.stringify(result));
+  if(result.mappedBones<11||result.acceptedTracks<25||result.requiredTracks!==11||result.poseDelta<.001||!result.faceMaterialsPreserved||result.skinMaterials<2||result.outfitMaterials<2)throw new Error('Crowd Run retarget did not drive the target rig for archetype '+type+': '+JSON.stringify(result));
   results.push(result);
  }
  return results;
@@ -2258,45 +2266,60 @@ async function getCrowdTemplate(index){
  if(crowdCache[index])return crowdCache[index];
  if(!crowdLoadPromises[index]){
   crowdTemplateStatus[index]='queued';
-  const task=(mobileDevice
-   ?getAvatarTemplate(selectedAvatarPreset).then(g=>{crowdTemplateProgress[index]={stage:'reused-mobile-player-rig',loaded:1,total:1,ratio:1};return g;})
-   :crowdTemplateLoadQueue.then(()=>{crowdTemplateStatus[index]='loading';return loadCrowdCharacterGLB(crowdAssetPaths[index],index);})
-  ).then(g=>{
+  // Mobile residents use two compact crowd archetypes instead of cloning
+  // the selected player model. Desktop streams all four archetypes.
+  const task=crowdTemplateLoadQueue.then(()=>{
+   crowdTemplateStatus[index]='loading';
+   return loadCrowdCharacterGLB(crowdAssetPaths[index],index);
+  }).then(g=>{
    crowdCache[index]=g;crowdTemplateStatus[index]='loaded';
-   if(!crowdTemplateProgress[index]?.stage?.startsWith('reused-'))crowdTemplateProgress[index]={stage:'loaded',loaded:1,total:1,ratio:1};
+   crowdTemplateProgress[index]={stage:'loaded',loaded:1,total:1,ratio:1};
    return g;
   }).catch(error=>{crowdTemplateStatus[index]='error';crowdLoadPromises[index]=null;throw error;});
   crowdLoadPromises[index]=task;
-  if(!mobileDevice)crowdTemplateLoadQueue=task.catch(()=>{});
+  crowdTemplateLoadQueue=task.catch(()=>{});
  }
  return crowdLoadPromises[index];
 }
 function applyResidentIdentityVariation(actor,residentId){
- const seed=((residentId+1)*2654435761)>>>0;
- const hue=((seed>>>8)%360)/360;
- let outfitMaterials=0;const variantMaterials=[];
+ const seed=((residentId+1)*2654435761)>>>0,hue=((seed>>>8)%360)/360;
+ const skinFactor=.92+(residentId%7)*.025,skinWarmth=(((residentId*3)%5)-2)*.012;
+ const stature=1+(((residentId*5)%9)-4)*.008,build=1+((((seed>>>3)%9)-4)*.006);
+ const outfitPattern=/(cloth|fabric|shirt|tee|jacket|hood|trouser|pant|jean|denim|dress|skirt|uniform|jersey|coat|sweater|outfit|garment|sneaker|shoe|backpack|bag|scarf|hair|braid|beard)/i;
+ let outfitMaterials=0,skinMaterials=0;const variantMaterials=[];
  actor.traverse(mesh=>{
   if(!mesh.isMesh)return;
   const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-  const label=((mesh.name||'')+' '+mats.map(m=>m?.name||'').join(' ')).toLowerCase();
-  if(!/(cloth|fabric|shirt|tee|jacket|hood|trouser|pant|jean|denim|dress|skirt|uniform|jersey|coat|sweater|outfit|garment|sneaker|shoe|backpack|bag|scarf)/.test(label))return;
   const varied=mats.map(material=>{
    if(!material)return material;
+   const matName=(material.name||'').trim().toLowerCase();
+   const isSkin=matName==='skin'||matName==='skin details',isOutfit=outfitPattern.test(matName);
+   // Do not hue-shift eyes, mouth, teeth, brows, lashes, jewellery or hardware.
+   if(!isSkin&&!isOutfit)return material;
    const copy=material.clone();
-   if(copy.color){const hsl={h:0,s:0,l:0};copy.color.getHSL(hsl);copy.color.setHSL((hsl.h+(hue-.5)*.105+1)%1,THREE.MathUtils.clamp(hsl.s*.94+.035,.08,.82),THREE.MathUtils.clamp(hsl.l*(.94+(seed%13)/100),.12,.88));}
-   copy.needsUpdate=true;outfitMaterials++;variantMaterials.push(copy);return copy;
+   if(copy.color&&isSkin){
+    copy.color.r*=skinFactor*(1+skinWarmth);copy.color.g*=skinFactor;copy.color.b*=skinFactor*(1-skinWarmth*.55);skinMaterials++;
+   }else if(copy.color){
+    const hsl={h:0,s:0,l:0};copy.color.getHSL(hsl);
+    copy.color.setHSL((hsl.h+(hue-.5)*.105+1)%1,THREE.MathUtils.clamp(hsl.s*.94+.035,.08,.82),THREE.MathUtils.clamp(hsl.l*(.94+(seed%13)/100),.12,.88));
+    outfitMaterials++;
+   }
+   copy.needsUpdate=true;variantMaterials.push(copy);return copy;
   });
-  mesh.material=Array.isArray(mesh.material)?varied:varied[0];
+  if(varied.some((material,i)=>material!==mats[i]))mesh.material=Array.isArray(mesh.material)?varied:varied[0];
  });
- const build=1+((((seed>>>3)%9)-4)*.006);
- actor.scale.x*=build;actor.scale.z*=2-build;
+ actor.scale.x*=build;actor.scale.z*=2-build;actor.scale.y*=stature;
+ actor.updateMatrixWorld(true);
+ const groundedBounds=new THREE.Box3().setFromObject(actor);
+ actor.position.y-=groundedBounds.min.y;actor.updateMatrixWorld(true);
  actor.userData.crowdVariantMaterials=variantMaterials;
+ actor.userData.crowdIdentityState={skinFactor:+skinFactor.toFixed(3),skinWarmth:+skinWarmth.toFixed(3),stature:+stature.toFixed(3),build:+build.toFixed(3),skinMaterials,outfitMaterials};
  return outfitMaterials;
 }
 async function attachDetailedResident(p){
  if(p.crowdLoading||p.crowdActorRoot)return;
  p.crowdLoading=true;
- const type=p.id%crowdAssetPaths.length;
+ const type=p.id%(mobileDevice?2:crowdAssetPaths.length);
  try{
   const template=await getCrowdTemplate(type);
   if(!p.crowdActorRoot){
@@ -2311,7 +2334,7 @@ async function attachDetailedResident(p){
    actor.scale.setScalar(scale);actor.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);applyHumanMaterialFinish(actor);
    root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=Math.hypot(root.position.x-player.position.x,root.position.z-player.position.z)<CROWD_DETAIL_RADIUS;scene.add(root);
-   p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;
+   p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;p.crowdIdentityState=actor.userData.crowdIdentityState;
    p.crowdFaceMeshes=[];actor.traverse(o=>{if(o.isSkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)p.crowdFaceMeshes.push(o);});
    p.crowdHeadBone=actor.getObjectByName('Head')||null;
    const faceSeed=((p.id+7)*2246822519)>>>0;
@@ -2502,7 +2525,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:new Set(crowdCache.filter(Boolean)).size,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:crowdRunTemplateDiagnostics.trackCount,crowdRunTemplateDiagnostics,crowdRunRetargetedResidents:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).length,crowdRunRetargetDiagnostics:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).slice(0,8).map(p=>({id:p.id,type:p.crowdType,mode:p.crowdRunMode,...p.crowdRunCompatibility})),meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:new Set(crowdCache.filter(Boolean)).size,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:crowdRunTemplateDiagnostics.trackCount,crowdRunTemplateDiagnostics,crowdRunRetargetedResidents:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).length,crowdRunRetargetDiagnostics:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).slice(0,8).map(p=>({id:p.id,type:p.crowdType,mode:p.crowdRunMode,...p.crowdRunCompatibility})),crowdIdentityVariants:pedestrians.filter(p=>p.crowdIdentityState).slice(0,8).map(p=>({id:p.id,type:p.crowdType,...p.crowdIdentityState})),meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
