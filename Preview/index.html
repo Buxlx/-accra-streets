@@ -3598,7 +3598,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     // ankle forward without prematurely releasing a normal walking footplant.
     thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
     const measuredReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.012;
-    if(GAIT_IK.a.distanceTo(targetWorld)>measuredReach*.98){
+    if(GAIT_IK.a.distanceTo(targetWorld)>measuredReach*1.02){
      duty=p;footState.duty=p;stance=false;swingProgress=0;
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
