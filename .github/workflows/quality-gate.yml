@@ -121,6 +121,9 @@ jobs:
           console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
           if(!runGait?.legRigMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||!runGait.flightPhase||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
 
+          const legProportions=await page.evaluate(()=>window.__ACCRA_DEBUG__?.playerLegProportionState);
+          console.log('PLAYER_LEG_PROPORTION',JSON.stringify(legProportions));
+          if(legProportions?.height>1.25&&legProportions.height<2.05&&legProportions.ratioAfter<.44)throw new Error('Player avatar leg proportions remain too short for a natural gait: '+JSON.stringify(legProportions));
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             perf:window.__ACCRA_DEBUG__.performanceState(),
