@@ -1801,8 +1801,8 @@ const PLAYER_RIG_ALIASES={Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],H
 const HUMAN_GAIT_CURVES={
  hip:[[0,.22],[.02,.20],[.12,.13],[.31,-.025],[.50,-.20],[.62,-.12],[.75,.11],[.87,.27],[1,.22]],
  knee:[[0,.035],[.02,.045],[.12,.19],[.31,.075],[.50,.09],[.62,.31],[.75,.78],[.87,.48],[1,.035]],
- ankle:[[0,.055],[.02,.015],[.12,-.13],[.31,.055],[.50,.12],[.62,.24],[.75,.12],[.87,.075],[1,.055]],
- toe:[[0,.02],[.31,.015],[.50,.12],[.62,.20],[.75,.045],[.87,.015],[1,.02]]
+ ankle:[[0,.055],[.02,.015],[.12,-.13],[.31,.055],[.50,.16],[.62,.52],[.75,.19],[.87,.075],[1,.055]],
+ toe:[[0,.02],[.31,.015],[.50,.18],[.62,.32],[.75,.055],[.87,.015],[1,.02]]
 };
 function sampleHumanGaitCurve(p,keys){
  for(let i=1;i<keys.length;i++){
@@ -3804,7 +3804,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  };
  const left=leg('Left',0),right=leg('Right',.5);
  // Contralateral arm swing is deliberately smaller than leg excursion.
- const armSwing=THREE.MathUtils.lerp(.26,.58,runBlend)*stride*gaitWeight,elbowBend=THREE.MathUtils.lerp(.22,.78,runBlend)*gaitWeight;
+ const armSwing=THREE.MathUtils.lerp(.26,.62,runBlend)*stride*gaitWeight,elbowBend=THREE.MathUtils.lerp(.22,.92,runBlend)*gaitWeight,locomotionLean=THREE.MathUtils.lerp(0,.18,Math.max(jogBlend,runBlend));
  pose('LeftArm',-Math.sin(right.phase*Math.PI*2)*armSwing,0,-.025+lean*.45+turnLean*.45);
  pose('RightArm',-Math.sin(left.phase*Math.PI*2)*armSwing,0,.025+lean*.45+turnLean*.45);
  pose('LeftForeArm',-elbowBend+Math.max(0,Math.sin(right.phase*Math.PI*2))*.12*gaitWeight);
@@ -3813,9 +3813,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  pose('RightHand',-.018*gaitWeight,Math.sin(left.phase*Math.PI*2)*.014*gaitWeight,0);
  const supportBias=left.stance&&!right.stance?1:(!left.stance&&right.stance?-1:Math.sin(phase*2)),supportShift=moving?supportBias*.026*stride:0,supportRoll=moving?supportBias*.035*gaitWeight:0;
  const bodyBob=moving?Math.sin(phase*2)*(.012+.008*runBlend):0;
- pose('Hips',bodyBob*.22+Math.sin(phase*2)*.018*gaitWeight,Math.sin(phase)*.085*gaitWeight,supportRoll-turnLean*.25);
+ pose('Hips',bodyBob*.22+Math.sin(phase*2)*.031*gaitWeight,Math.sin(phase)*.085*gaitWeight,supportRoll-turnLean*.25);
  posePosition('Hips',supportShift+Math.sin(phase)*.018*stride*gaitWeight,(.010+.018*runBlend)*Math.cos(phase*2)*gaitWeight,0);
- pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.045:0)+braking+bodyBob*.28,-Math.sin(phase)*.028*gaitWeight,lateral*.055+turnLean-supportShift*.32);
+ pose('Spine',backpedal*.035+landingImpact*.08+locomotionLean+(sprinting&&onGround?.025:0)+braking+bodyBob*.28,-Math.sin(phase)*.028*gaitWeight,lateral*.055+turnLean-supportShift*.32);
  pose('Spine1',0,-lateral*.035-Math.sin(phase)*.018*gaitWeight,-lateral*.025-turnLean*.30-supportShift*.2);
  pose('Head',rising*.04+falling*.018-bodyBob*.18,-Math.sin(phase)*.012*gaitWeight,-lateral*.012-turnLean*.18);
  pose('LeftShoulder',0,0,-Math.sin(right.phase*Math.PI*2)*.014*gaitWeight);
