@@ -161,6 +161,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { Reflector } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
 import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned, retargetClip as retargetAnimationClip } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1113,8 +1114,17 @@ function makeCoastalSea(){
   indices.push(a,c,b,b,c,d);
  }
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);geometry.computeVertexNormals();
- const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,normalMap:coastalSeaNormalMap,normalScale:new THREE.Vector2(.19,.19),roughness:.31,metalness:.025,side:THREE.DoubleSide});
- const sea=new THREE.Mesh(geometry,material);sea.name='TIDEMARK_Southern_Open_Sea';sea.frustumCulled=true;sea.castShadow=false;sea.receiveShadow=false;scene.add(sea);
+ // Reflector uses a local XY plane. Build it from the same curved shoreline
+ // vertices so the reflection terminates at the actual waterline, not a box.
+ const reflectionGeometry=new THREE.BufferGeometry(),reflectionPositions=new Float32Array(positions.length);
+ for(let i=0;i<positions.length/3;i++){reflectionPositions[i*3]=positions[i*3];reflectionPositions[i*3+1]=-positions[i*3+2];reflectionPositions[i*3+2]=0;}
+ reflectionGeometry.setAttribute('position',new THREE.Float32BufferAttribute(reflectionPositions,3));reflectionGeometry.setIndex(indices.slice());reflectionGeometry.computeVertexNormals();
+ const reflector=new Reflector(reflectionGeometry,{clipBias:.0025,textureWidth:256,textureHeight:128,color:0x809b98,multisample:0});
+ reflector.rotation.x=-Math.PI/2;reflector.position.y=-.405;reflector.name='TIDEMARK_Planar_Sea_Reflection';reflector.renderOrder=1;reflector.userData.keepSeparate=true;scene.add(reflector);
+ let reflectionFrames=0;const renderReflection=reflector.onBeforeRender.bind(reflector);
+ reflector.onBeforeRender=function(activeRenderer,activeScene,activeCamera){if(!coastalReflectionEnabled)return;if((reflectionFrames++%3)!==0)return;renderReflection(activeRenderer,activeScene,activeCamera);};
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,normalMap:coastalSeaNormalMap,normalScale:new THREE.Vector2(.19,.19),roughness:.31,metalness:.025,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});
+ const sea=new THREE.Mesh(geometry,material);sea.name='TIDEMARK_Southern_Open_Sea';sea.frustumCulled=true;sea.castShadow=false;sea.receiveShadow=false;sea.renderOrder=2;sea.userData.keepSeparate=true;scene.add(sea);
  const foamPositions=[],foamIndices=[],foamColors=[];
  for(let col=0;col<=xSegments;col++){
   const u=col/xSegments,x=-width/2+u*width,shore=coastalShorelineZ(x),swash=.65+.24*Math.sin(x*.19)+.12*Math.sin(x*.53);
@@ -1124,10 +1134,20 @@ function makeCoastalSea(){
  }
  const foamGeometry=new THREE.BufferGeometry();foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(foamPositions,3));foamGeometry.setAttribute('color',new THREE.Float32BufferAttribute(foamColors,3));foamGeometry.setIndex(foamIndices);foamGeometry.computeVertexNormals();
  const foamMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
- const foam=new THREE.Mesh(foamGeometry,foamMaterial);foam.name='TIDEMARK_Shore_Foam';foam.frustumCulled=true;scene.add(foam);
- return {sea,foam,geometry,normalMap:coastalSeaNormalMap};
+ const foam=new THREE.Mesh(foamGeometry,foamMaterial);foam.name='TIDEMARK_Shore_Foam';foam.frustumCulled=true;foam.userData.keepSeparate=true;scene.add(foam);
+ return {sea,foam,reflector,geometry,normalMap:coastalSeaNormalMap};
 }
-const coastalSeaSystem=makeCoastalSea(),coastalSea=coastalSeaSystem.sea,coastalFoam=coastalSeaSystem.foam;
+let coastalReflectionEnabled=false;
+function setCoastalReflectionEnabled(enabled){
+ coastalReflectionEnabled=!!enabled&&!mobileDevice;
+ coastalSeaSystem.reflector.visible=coastalReflectionEnabled;
+ coastalSea.material.opacity=coastalReflectionEnabled?.48:1;
+ coastalSea.material.transparent=coastalReflectionEnabled;
+ coastalSea.material.depthWrite=!coastalReflectionEnabled;
+ coastalSea.material.needsUpdate=true;
+}
+const coastalSeaSystem=makeCoastalSea(),coastalSea=coastalSeaSystem.sea,coastalFoam=coastalSeaSystem.foam,coastalReflector=coastalSeaSystem.reflector;
+setCoastalReflectionEnabled(false);
 const tidalWater=new THREE.Mesh(tidalWaterGeo,tidalWaterMat);tidalWater.rotation.x=-Math.PI/2;tidalWater.position.y=.045;tidalWater.receiveShadow=true;shrineGrotto.add(tidalWater);const tidalRipples=[],waterImpulses=[];let waterStepCooldown=0,waterSplashCount=0,waterNormalFrame=0,windPhase=0;const windVector=new THREE.Vector2(.65,.22);
 function spawnTidalRipple(x,z,intensity=1){waterImpulses.push({x:x-69,z:z-38,life:0,strength:Math.min(2.2,intensity)});if(waterImpulses.length>12)waterImpulses.shift();const ring=new THREE.Mesh(new THREE.RingGeometry(.08,.16,24),new THREE.MeshBasicMaterial({color:0xa8e7df,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.11,z);ring.scale.setScalar(intensity);scene.add(ring);tidalRipples.push({mesh:ring,life:0,max:.85/intensity});waterSplashCount++;if(intensity>1.4){const second=ring.clone();second.geometry.dispose();second.geometry=new THREE.RingGeometry(.08,.16,24);second.material=ring.material.clone();second.position.y=.12;second.scale.setScalar(.55*intensity);scene.add(second);tidalRipples.push({mesh:second,life:0,max:1.05/intensity});}}
 const grottoFloor=new THREE.Mesh(new THREE.CylinderGeometry(5.8,6.4,.22,48),weathered(0x4c5149));grottoFloor.position.y=-.08;grottoFloor.receiveShadow=true;shrineGrotto.add(grottoFloor);
