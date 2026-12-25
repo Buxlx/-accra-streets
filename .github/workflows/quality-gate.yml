@@ -36,7 +36,7 @@ jobs:
           from pathlib import Path
           import re, struct
           html=Path("Preview/index.html").read_text(encoding="utf-8")
-          match=re.search(r'<script type="module">([\\s\\S]*?)</script>', html)
+          match=re.search(r'<script type="module">([\s\S]*?)</script>', html)
           if not match:
               raise SystemExit("Preview module script missing")
           Path("/tmp/preview.mjs").write_text(match.group(1), encoding="utf-8")
