@@ -136,7 +136,7 @@ jobs:
           const batchQA=await page.evaluate(()=>window.__ACCRA_DEBUG__.staticBatchState());
           console.log('STATIC BATCH PERFORMANCE: '+JSON.stringify(batchQA));
           if(batchQA.mergedMeshes<500||batchQA.drawCallsAfter>1200)throw new Error('Static scene batching did not sufficiently reduce draw calls: '+JSON.stringify(batchQA));
-          if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||desktopPerf.pixelRatio<0.7||desktopPerf.pixelRatio>desktopDpr)throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
+          if(!Number.isFinite(desktopPerf.fps)||desktopPerf.fps<=0||!Number.isFinite(desktopPerf.p90FrameMs)||!Number.isFinite(desktopPerf.p99FrameMs)||desktopPerf.pixelRatio<0.7||desktopPerf.pixelRatio>desktopDpr)throw new Error('Desktop high-resolution rendering/FPS telemetry failed: '+JSON.stringify(desktopPerf));
           console.log('PASS: desktop high-resolution renderer and live FPS telemetry: '+JSON.stringify(desktopPerf));
           const desktopHud=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};};const map=rect('#minimap'),quality=rect('#visual-quality'),street=rect('#street-interaction-hud'),mission=rect('#mission'),combat=rect('#combat-hud'),missionCombatOverlap=mission.x<combat.right&&mission.right>combat.x&&mission.y<combat.bottom&&mission.bottom>combat.y;return {map,quality,street,mission,combat,missionCombatOverlap};});
           if(desktopHud.map.bottom>desktopHud.quality.y||desktopHud.quality.bottom>desktopHud.street.y||desktopHud.missionCombatOverlap)throw new Error('Desktop HUD zones overlap: '+JSON.stringify(desktopHud));
@@ -599,7 +599,7 @@ jobs:
           await mobile.locator('#enter').tap();await mobile.waitForFunction(()=>document.getElementById('start').style.display==='none',null,{timeout:10000});await mobile.waitForSelector('#mobile-controls button[data-hold="ArrowUp"]',{timeout:10000});
           await mobile.waitForTimeout(1200);
           const mobilePerf=await mobile.evaluate(()=>window.__ACCRA_DEBUG__.performanceState());
-          if(!Number.isFinite(mobilePerf.fps)||mobilePerf.fps<=0||mobilePerf.pixelRatio<0.45||!(await mobile.locator('#perf-hud').isVisible()))throw new Error('Mobile adaptive rendering/FPS monitor failed: '+JSON.stringify(mobilePerf));
+          if(!Number.isFinite(mobilePerf.fps)||mobilePerf.fps<=0||!Number.isFinite(mobilePerf.p90FrameMs)||!Number.isFinite(mobilePerf.p99FrameMs)||mobilePerf.pixelRatio<0.45||!(await mobile.locator('#perf-hud').isVisible()))throw new Error('Mobile adaptive rendering/FPS monitor failed: '+JSON.stringify(mobilePerf));
           console.log('PASS: mobile renders above native CSS resolution with live adaptive FPS telemetry: '+JSON.stringify(mobilePerf));
           const touchUi=await mobile.evaluate(()=>({controls:getComputedStyle(document.querySelector('#mobile-controls')).display,forward:!!document.querySelector('#mobile-controls [data-hold="ArrowUp"]'),interact:!!document.querySelector('#mobile-controls [data-tap="KeyE"]'),lookHint:document.querySelector('#mobile-controls .look-hint')?.textContent}));
           if(touchUi.controls==='none'||!touchUi.forward||!touchUi.interact)throw new Error('Mobile touch controls did not render: '+JSON.stringify(touchUi));
