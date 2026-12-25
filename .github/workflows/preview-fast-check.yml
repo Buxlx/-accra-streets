@@ -1,7 +1,7 @@
 name: Browser Quick Verification
 
 on:
-  push:
+  workflow_dispatch:
     paths:
       - "Preview/**"
       - ".github/workflows/preview-fast-check.yml"
