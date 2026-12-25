@@ -1755,7 +1755,7 @@ function sampleHumanGaitCurve(p,keys){
 }
 const GAIT_IK={
  a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),target:new THREE.Vector3(),
- pole:new THREE.Vector3(),poleTarget:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),target:new THREE.Vector3(),
+ pole:new THREE.Vector3(),poleTarget:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),
  current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),
  rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
  parentWorldQ:new THREE.Quaternion(),deltaQ:new THREE.Quaternion(),desiredWorldQ:new THREE.Quaternion()
@@ -1767,11 +1767,13 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  root.getWorldPosition(q.a);middle.getWorldPosition(q.b);foot.getWorldPosition(q.c);
  foot.getWorldQuaternion(q.endWorldQ);
  const upperLength=q.a.distanceTo(q.b),lowerLength=q.b.distanceTo(q.c);
+ q.lastUpper=upperLength;q.lastLower=lowerLength;
  if(upperLength<.05||lowerLength<.05)return Infinity;
  q.dir.subVectors(targetWorld,q.a);
  const rawDistance=q.dir.length();
  if(rawDistance<1e-5)return Infinity;
- const distance=THREE.MathUtils.clamp(rawDistance,Math.abs(upperLength-lowerLength)+.002,upperLength+lowerLength-.002);
+ const maxReach=upperLength+lowerLength-.002,distance=THREE.MathUtils.clamp(rawDistance,Math.abs(upperLength-lowerLength)+.002,maxReach);
+ q.lastRawDistance=rawDistance;q.lastMaxReach=maxReach;q.lastReachDeficit=Math.max(0,rawDistance-maxReach);
  q.dir.multiplyScalar(1/rawDistance);
  q.pole.subVectors(poleWorld,q.a);
  q.pole.addScaledVector(q.dir,-q.pole.dot(q.dir));
