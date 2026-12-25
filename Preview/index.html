@@ -3524,7 +3524,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  }
  const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={},rigPositionBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones)){rigPoseBase[name]=bone.rotation.clone();rigPositionBase[name]=bone.position.clone();}if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones&&playerProceduralGaitEnabled&&araJumpState==='ground'&&activePlayerAnim!=='Jump'&&activePlayerAnim!=='JumpLand'){
  const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
- const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,jogBlend=THREE.MathUtils.smoothstep(gaitSpeed,1.2,1.7),runBlend=THREE.MathUtils.smoothstep(gaitSpeed,2.15,2.85);
+ const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,jogBlend=THREE.MathUtils.smoothstep(gaitSpeed,1.7,2.2),runBlend=THREE.MathUtils.smoothstep(gaitSpeed,2.6,3.2);
  const jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1);
  landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);
  const rigAliases=PLAYER_RIG_ALIASES;
@@ -3552,7 +3552,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
  const phase=player.userData.gaitPhase;
- const stride=THREE.MathUtils.clamp(gaitSpeed/2.2,0,1.25);
+ const stride=THREE.MathUtils.clamp(gaitSpeed/1.4,0,1.3);
  const gaitWeight=THREE.MathUtils.damp(player.userData.gaitWeight??0,moving?1:0,moving?9:7,dt);
  // Normal walking has about 60–62% stance and 38–40% swing. The curves below
  // encode the eight clinical sub-phases rather than a sinusoidal knee kick.
@@ -3688,6 +3688,18 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const liftT=t<.25?THREE.MathUtils.smoothstep(t,0,.25):1-THREE.MathUtils.smoothstep(t,.25,1);
     targetWorld.y+=liftT*strideLegLength*THREE.MathUtils.lerp(.037,.075,runBlend);
    }
+   if(!stance){
+    // Airborne feet may be replanned within the current anatomical reach.
+    // This prevents a long sprint step from asking a short rig to hyperextend.
+    thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
+    const swingReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.025;
+    GAIT_IK.dir.subVectors(targetWorld,GAIT_IK.a);
+    const safeSwingReach=swingReach*.97;
+    if(GAIT_IK.dir.length()>safeSwingReach){
+     GAIT_IK.dir.setLength(safeSwingReach);
+     targetWorld.copy(GAIT_IK.a).add(GAIT_IK.dir);
+    }
+   }
    const poleWorld=shin.getWorldPosition(GAIT_IK.poleTarget).addScaledVector(forwardWorld,.42);
    ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
    ankleBone.getWorldPosition(footState.lastAnkle);ankleBone.getWorldQuaternion(footState.lastFootQ);
@@ -3697,11 +3709,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  };
  const left=leg('Left',0),right=leg('Right',.5);
  // Contralateral arm swing is deliberately smaller than leg excursion.
- const armSwing=.27*stride*gaitWeight;
+ const armSwing=.30*stride*gaitWeight;
  pose('LeftArm',-Math.sin(right.phase*Math.PI*2)*armSwing,0,-.025+lean*.45+turnLean*.45);
  pose('RightArm',-Math.sin(left.phase*Math.PI*2)*armSwing,0,.025+lean*.45+turnLean*.45);
- pose('LeftForeArm',-.16*gaitWeight+Math.max(0,Math.sin(right.phase*Math.PI*2))*.09*gaitWeight);
- pose('RightForeArm',-.16*gaitWeight+Math.max(0,Math.sin(left.phase*Math.PI*2))*.09*gaitWeight);
+ pose('LeftForeArm',-.24*gaitWeight+Math.max(0,Math.sin(right.phase*Math.PI*2))*.12*gaitWeight);
+ pose('RightForeArm',-.24*gaitWeight+Math.max(0,Math.sin(left.phase*Math.PI*2))*.12*gaitWeight);
  pose('LeftHand',-.018*gaitWeight,Math.sin(right.phase*Math.PI*2)*.014*gaitWeight,0);
  pose('RightHand',-.018*gaitWeight,Math.sin(left.phase*Math.PI*2)*.014*gaitWeight,0);
  const supportShift=moving?Math.cos(phase)*.05*stride:0;
