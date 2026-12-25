@@ -2055,7 +2055,7 @@ async function validateCrowdRunRetargetAssets(){
   actor.updateMatrixWorld(true);
   const protectedAfter=collectProtected(),faceMaterialsPreserved=protectedBefore.length===protectedAfter.length&&protectedBefore.every((m,i)=>m===protectedAfter[i]);
   const identity=actor.userData.crowdIdentityState;
-  if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation altered facial details or skipped skin/outfit materials for archetype '+type);
+  if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation QA: '+JSON.stringify({type,faceMaterialsPreserved,skinMaterials:identity.skinMaterials,outfitMaterialCount,protectedBefore:protectedBefore.length,protectedAfter:protectedAfter.length,materials:(targetMesh.material instanceof Array?targetMesh.material:[targetMesh.material]).map(m=>m?.name)}));
   const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
   const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
   action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
