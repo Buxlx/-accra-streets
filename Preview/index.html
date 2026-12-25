@@ -1968,7 +1968,45 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  heroAvatarMesh=hero;player.add(hero);
 
  setAvatarShowcase(source,gltf.animations||[]);
- playerRigBones={};player.userData.gaitRest=null;player.userData.gaitPhase=0;player.userData.gaitWeight=0;for(const key of Object.keys(playerPoseBoneCache))delete playerPoseBoneCache[key];playerRestPose={};let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});for(const [name,bone] of Object.entries(playerRigBones))playerRestPose[name]=bone.rotation.clone();const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
+ playerRigBones={};player.userData.gaitRest=null;player.userData.gaitPhase=0;player.userData.gaitWeight=0;for(const key of Object.keys(playerPoseBoneCache))delete playerPoseBoneCache[key];playerRestPose={};let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});
+ // Correct short-legged rigs gently before animation. The asset scan showed
+ // the primary 1.75 m avatar's hip-to-ankle chain was only ~39% of body height,
+ // leaving almost no horizontal reach for a natural heel strike.
+ hero.updateWorldMatrix(true,true);
+ const avatarBounds=new THREE.Box3().setFromObject(hero),avatarHeight=avatarBounds.max.y-avatarBounds.min.y;
+ const normRigName=name=>name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
+ const findLegBone=(side,kind)=>{
+  const suffix=side==='Left'?'l':'r',wanted=kind==='thigh'?[side.toLowerCase()+'upleg','thigh'+suffix]:kind==='calf'?[side.toLowerCase()+'leg','calf'+suffix]:[side.toLowerCase()+'foot','foot'+suffix];
+  return Object.values(playerRigBones).find(b=>wanted.includes(normRigName(b.name)))||null;
+ };
+ const measureLeg=(side)=>{
+  const thigh=findLegBone(side,'thigh'),calf=findLegBone(side,'calf'),foot=findLegBone(side,'foot');
+  if(!thigh||!calf||!foot)return null;
+  const a=thigh.getWorldPosition(new THREE.Vector3()),b=calf.getWorldPosition(new THREE.Vector3()),c=foot.getWorldPosition(new THREE.Vector3());
+  return {thigh,calf,foot,upper:a.distanceTo(b),lower:b.distanceTo(c),length:a.distanceTo(b)+b.distanceTo(c)};
+ };
+ const leftLegMeasure=measureLeg('Left'),rightLegMeasure=measureLeg('Right');
+ const rawLegLength=leftLegMeasure&&rightLegMeasure?(leftLegMeasure.length+rightLegMeasure.length)*.5:0;
+ const ratioBefore=avatarHeight>0?rawLegLength/avatarHeight:0;
+ let legScaleFactor=1;
+ const stretchAlongChild=(bone,child,factor)=>{
+  const p=child.position,axis=Math.abs(p.x)>=Math.abs(p.y)&&Math.abs(p.x)>=Math.abs(p.z)?'x':Math.abs(p.y)>=Math.abs(p.z)?'y':'z';
+  if(Math.abs(p[axis])>.001)bone.scale[axis]*=factor;
+ };
+ if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.445){
+  legScaleFactor=THREE.MathUtils.clamp(.455/ratioBefore,1,1.18);
+  const segmentScale=Math.sqrt(legScaleFactor);
+  for(const leg of [leftLegMeasure,rightLegMeasure]){
+   stretchAlongChild(leg.thigh,leg.calf,segmentScale);
+   stretchAlongChild(leg.calf,leg.foot,segmentScale);
+  }
+  hero.updateWorldMatrix(true,true);
+ }
+ const finalLeft=measureLeg('Left'),finalRight=measureLeg('Right');
+ const finalLegLength=finalLeft&&finalRight?(finalLeft.length+finalRight.length)*.5:rawLegLength;
+ playerLegProportionState={height:+avatarHeight.toFixed(3),legLengthBefore:+rawLegLength.toFixed(3),legLengthAfter:+finalLegLength.toFixed(3),ratioBefore:+ratioBefore.toFixed(3),ratioAfter:+(avatarHeight?finalLegLength/avatarHeight:0).toFixed(3),scaleFactor:+legScaleFactor.toFixed(3)};
+ if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.playerLegProportionState={...playerLegProportionState};
+ for(const [name,bone] of Object.entries(playerRigBones))playerRestPose[name]=bone.rotation.clone();const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  // Material polish and understated wearable detailing keep the player readable at street distance.
  hero.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const material of mats){if(!material)continue;if(material.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(material.roughness,.48,.92);if(material.metalness!==undefined)material.metalness=THREE.MathUtils.clamp(material.metalness,0,.22);material.needsUpdate=true;}});
  const styleBone=Object.values(playerRigBones||{}).find(b=>/chest|spine2|upperchest/i.test(b.name));
@@ -2713,7 +2751,7 @@ const player=makeHuman(mat(0x754b37),weathered(0x354f5a),2);const playerFallback
 // Soft contact shadow anchors the character to the ground even when the
 // directional shadow map is being reduced for a lower-powered device.
 const contactCanvas=document.createElement('canvas');contactCanvas.width=128;contactCanvas.height=128;const contactCtx=contactCanvas.getContext('2d');const contactGrad=contactCtx.createRadialGradient(64,64,3,64,64,62);contactGrad.addColorStop(0,'rgba(8,12,14,.48)');contactGrad.addColorStop(.45,'rgba(8,12,14,.24)');contactGrad.addColorStop(1,'rgba(8,12,14,0)');contactCtx.fillStyle=contactGrad;contactCtx.fillRect(0,0,128,128);
-const contactTex=new THREE.CanvasTexture(contactCanvas);const playerContactShadow=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.38),new THREE.MeshBasicMaterial({map:contactTex,transparent:true,opacity:.76,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));playerContactShadow.rotation.x=-Math.PI/2;playerContactShadow.position.set(player.position.x,.025,player.position.z);playerContactShadow.renderOrder=2;scene.add(playerContactShadow);let playerRigBones=null,playerProceduralGaitEnabled=false;const playerPoseBoneCache=Object.create(null);let playerAvatarReady=false;let activePlayerAnim='Idle';let playerGaitTime=0;let forcedPlayerMotion=null;let playerGaitBlend=0;let playerAnimationClips=[];let selectedAvatarPreset=0;let heroAvatarMesh=null;const avatarLooks=[{skin:0x754b37,cloth:0x245b56,trousers:0x292b2b,hair:0x100d0b,height:1,width:1},{skin:0x9b674b,cloth:0x465c78,trousers:0x30343b,hair:0x24160f,height:1.035,width:.96},{skin:0x593c30,cloth:0x8b4f3d,trousers:0x3c3530,hair:0x100d0b,height:.985,width:1.055},{skin:0xb47d5d,cloth:0x526d4c,trousers:0x4a4540,hair:0x1b120e,height:1,width:1.08}];
+const contactTex=new THREE.CanvasTexture(contactCanvas);const playerContactShadow=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.38),new THREE.MeshBasicMaterial({map:contactTex,transparent:true,opacity:.76,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));playerContactShadow.rotation.x=-Math.PI/2;playerContactShadow.position.set(player.position.x,.025,player.position.z);playerContactShadow.renderOrder=2;scene.add(playerContactShadow);let playerRigBones=null,playerProceduralGaitEnabled=false,playerLegProportionState={height:0,ratioBefore:0,ratioAfter:0,scaleFactor:1};const playerPoseBoneCache=Object.create(null);let playerAvatarReady=false;let activePlayerAnim='Idle';let playerGaitTime=0;let forcedPlayerMotion=null;let playerGaitBlend=0;let playerAnimationClips=[];let selectedAvatarPreset=0;let heroAvatarMesh=null;const avatarLooks=[{skin:0x754b37,cloth:0x245b56,trousers:0x292b2b,hair:0x100d0b,height:1,width:1},{skin:0x9b674b,cloth:0x465c78,trousers:0x30343b,hair:0x24160f,height:1.035,width:.96},{skin:0x593c30,cloth:0x8b4f3d,trousers:0x3c3530,hair:0x100d0b,height:.985,width:1.055},{skin:0xb47d5d,cloth:0x526d4c,trousers:0x4a4540,hair:0x1b120e,height:1,width:1.08}];
 function recolorHero(index){
  if(!heroAvatarMesh)return;const look=avatarLooks[index]||avatarLooks[0];
  heroAvatarMesh.traverse(o=>{if(!o.isMesh||!o.material)return;
