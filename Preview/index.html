@@ -938,17 +938,66 @@ for(let i=0;i<13;i++){
 for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
 // roadside kiosk + market stalls
 for(let i=0;i<5;i++){const x=-35+i*16;box(x,1.3,15,4.4,2.6,3.2,mat(i%2?0x8b6246:0x4e6c5c));box(x,2.75,15,4.8,.22,3.6,awning);box(x,1.6,13.35,3.5,1.1,.12,dark);for(let j=0;j<3;j++)cyl(x-1+j,1.2,13.2,.28,.28,.35,orange)}
+// A weathered Ghanaian flag catches the sea breeze. Back-lit cloth gets a small
+// view-space subsurface term rather than an expensive transmission render pass.
+function makeFlagClothMaterial(texture){
+ const material=new THREE.MeshPhysicalMaterial({map:texture,roughness:.9,metalness:0,side:THREE.DoubleSide,sheen:.22,sheenColor:0xd9cbb2,sheenRoughness:.82});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uTideFlagLightDir={value:new THREE.Vector3(0,1,0)};
+  shader.uniforms.uTideFlagSSS={value:.28};
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTideFlagLightDir;uniform float uTideFlagSSS;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float tideFlagBackscatter=pow(max(0.0,-dot(normalize(normal),normalize(uTideFlagLightDir))),2.2);outgoingLight+=diffuseColor.rgb*tideFlagBackscatter*uTideFlagSSS;\n#include <opaque_fragment>');
+  material.userData.tideFlagShader=shader;
+ };
+ material.customProgramCacheKey=()=> 'TIDEMARK_FLAG_SUBSURFACE_V1';return material;
+}
+const flagCanvas=document.createElement('canvas');flagCanvas.width=384;flagCanvas.height=224;
+const flagCtx=flagCanvas.getContext('2d');flagCtx.fillStyle='#c83e3a';flagCtx.fillRect(0,0,384,224/3);flagCtx.fillStyle='#e9b84f';flagCtx.fillRect(0,224/3,384,224/3);flagCtx.fillStyle='#315b47';flagCtx.fillRect(0,448/3,384,224/3);
+flagCtx.fillStyle='#17191a';flagCtx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?22:49;const x=192+Math.cos(a)*r,y=112+Math.sin(a)*r;if(k===0)flagCtx.moveTo(x,y);else flagCtx.lineTo(x,y);}flagCtx.closePath();flagCtx.fill();
+const flagTexture=new THREE.CanvasTexture(flagCanvas);flagTexture.colorSpace=THREE.SRGBColorSpace;flagTexture.anisotropy=4;flagTexture.needsUpdate=true;
+const flagGeometry=new THREE.PlaneGeometry(2.65,1.55,18,10),flagBasePositions=flagGeometry.attributes.position.array.slice(),flagPosition=flagGeometry.attributes.position;
+const flagMaterial=makeFlagClothMaterial(flagTexture),coastalFlag=new THREE.Mesh(flagGeometry,flagMaterial);
+coastalFlag.name='TIDEMARK_Wind_Worn_Flag';coastalFlag.position.set(40.3,5.05,14.7);coastalFlag.castShadow=true;coastalFlag.userData.keepSeparate=true;scene.add(coastalFlag);
+cyl(38.98,3.1,14.7,.055,.07,6.2,metal,10);const flagFinial=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),chromePBR);flagFinial.position.set(38.98,6.25,14.7);scene.add(flagFinial);
+let flagNormalFrame=0;
+function updateCoastalFlag(time,dt){
+ const windStrength=.72+currentGust*.48;
+ for(let i=0;i<flagPosition.count;i++){
+  const x=flagBasePositions[i*3],y=flagBasePositions[i*3+1],u=(x+1.325)/2.65;
+  const wave=Math.sin(time*3.15-u*5.4+y*1.15)*.16*u*windStrength;
+  const flutter=Math.sin(time*7.4-u*13.2)*.035*u*windStrength;
+  flagPosition.setZ(i,flagBasePositions[i*3+2]+wave+flutter);
+ }
+ flagPosition.needsUpdate=true;
+ if((flagNormalFrame++%2)===0)flagGeometry.computeVertexNormals();
+ const shader=flagMaterial.userData.tideFlagShader;
+ if(shader){const lightWorld=sun.getWorldDirection(new THREE.Vector3()).negate();lightWorld.transformDirection(camera.matrixWorldInverse);shader.uniforms.uTideFlagLightDir.value.copy(lightWorld);}
+}
+function addVehicleFresnel(material,color=0x5be0d0,strength=.34){
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uTideVehicleRimColor={value:new THREE.Color(color)};
+  shader.uniforms.uTideVehicleRimStrength={value:strength};
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTideVehicleRimColor;uniform float uTideVehicleRimStrength;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float tideVehicleFresnel=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),4.0);outgoingLight+=uTideVehicleRimColor*tideVehicleFresnel*uTideVehicleRimStrength;\n#include <opaque_fragment>');
+ };
+ material.customProgramCacheKey=()=> 'TIDEMARK_VEHICLE_FRESNEL_V1';return material;
+}
+const vehicleCreamPaint=addVehicleFresnel(new THREE.MeshPhysicalMaterial({color:0xd9ded7,roughness:.34,metalness:.12,clearcoat:.72,clearcoatRoughness:.24}),0xb9e4d6,.22);
+const vehicleBluePaint=addVehicleFresnel(new THREE.MeshPhysicalMaterial({color:0x276b83,roughness:.3,metalness:.22,clearcoat:.85,clearcoatRoughness:.19}),0x71d5dc,.42);
 // trotro: blue/cream minibus with windows, bumper, wheels and roof rack
 const van=new THREE.Group();van.position.set(8,.1,1.2);scene.add(van);
 function vbox(x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;van.add(o);return o}
-vbox(0,1.35,0,5.3,2.3,2.35,white);vbox(0,.65,0,5.35,.65,2.4,blue);vbox(0,2.02,0,4.6,.72,2.18,blue);for(let x=-1.7;x<=1.8;x+=1.15)vbox(x,2.02,1.12,.88,.55,.08,mat(0x314d55,.25));vbox(-2.68,1.2,0,.16,.5,2.45,metal);vbox(0,.42,1.22,5.4,.18,.15,metal);for(const x of [-1.75,1.75])for(const z of [-1.18,1.18]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.28,24),dark);w.rotation.x=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;van.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,16),metal);hub.rotation.x=Math.PI/2;hub.position.set(x,.55,z);van.add(hub)}vbox(0,2.78,0,3.4,.12,1.6,metal);for(let x=-1.4;x<=1.4;x+=.45)vbox(x,2.95,0,.07,.28,1.6,metal);
+vbox(0,1.35,0,5.3,2.3,2.35,vehicleCreamPaint);vbox(0,.65,0,5.35,.65,2.4,vehicleBluePaint);vbox(0,2.02,0,4.6,.72,2.18,vehicleBluePaint);for(let x=-1.7;x<=1.8;x+=1.15)vbox(x,2.02,1.12,.88,.55,.08,mat(0x314d55,.25));vbox(-2.68,1.2,0,.16,.5,2.45,metal);vbox(0,.42,1.22,5.4,.18,.15,metal);for(const x of [-1.75,1.75])for(const z of [-1.18,1.18]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.28,24),dark);w.rotation.x=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;van.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,16),metal);hub.rotation.x=Math.PI/2;hub.position.set(x,.55,z);van.add(hub)}vbox(0,2.78,0,3.4,.12,1.6,metal);for(let x=-1.4;x<=1.4;x+=.45)vbox(x,2.95,0,.07,.28,1.6,metal);
+const exhaustFlameMaterial=new THREE.MeshStandardMaterial({color:0x552012,emissive:0xff5414,emissiveIntensity:0,roughness:.38,metalness:0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
+const exhaustFlame=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,9,1),exhaustFlameMaterial);exhaustFlame.name='TIDEMARK_Exhaust_Flame';exhaustFlame.rotation.z=-Math.PI/2;exhaustFlame.position.set(2.83,.39,-.72);exhaustFlame.visible=false;van.add(exhaustFlame);
+const exhaustGlow=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xff7a30,transparent:true,opacity:0,depthWrite:false,toneMapped:false}));exhaustGlow.name='TIDEMARK_Exhaust_Glow';exhaustGlow.position.set(2.76,.39,-.72);van.add(exhaustGlow);
 // Living traffic: cloned trotros circulate through the block on a slow loop.
 const traffic=[];let activeVehicle=null,activeVehicleDriveFrames=0;
 for(let i=0;i<2;i++){
  const bus=van.clone(true),scale=i===0?.78:.68;
  bus.position.set(-48-i*42,.1,i===0?-5.4:5.4);bus.scale.setScalar(scale);scene.add(bus);
  const wheels=[];bus.traverse(o=>{if(o.isMesh&&o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters?.radiusTop>=.5)wheels.push(o)});
- traffic.push({mesh:bus,speed:0,targetSpeed:i===0?5.2:-4.1,z:bus.position.z,direction:i===0?1:-1,scale,wheels,phase:i*1.7,steer:0});
+ traffic.push({mesh:bus,speed:0,targetSpeed:i===0?5.2:-4.1,z:bus.position.z,direction:i===0?1:-1,scale,wheels,phase:i*1.7,steer:0,flame:bus.getObjectByName('TIDEMARK_Exhaust_Flame'),glow:bus.getObjectByName('TIDEMARK_Exhaust_Glow')});
 }
 // Pedestrians: small groups walk the market-side footpath and turn at the block ends.
 const pedestrians=[];
@@ -3026,6 +3075,9 @@ if(activeVehicle){
  t.mesh.position.x=THREE.MathUtils.clamp(t.mesh.position.x,-73,73);
 }
 for(const t of traffic){
+ const throttle=!!(t===activeVehicle&&(keys.KeyW||keys.ArrowUp)&&Math.abs(t.speed)>2.1);
+ if(t.flame){t.flame.visible=throttle;t.flame.scale.set(1,.65+Math.min(.8,Math.abs(t.speed)*.045),1);t.flame.material.emissiveIntensity=throttle?3.8:0;}
+ if(t.glow){t.glow.visible=throttle;t.glow.material.opacity=throttle?.62:0;}
  if(t===activeVehicle)continue;
  // Traffic eases into motion, gently varies cruise speed and carries visible
  // wheel rotation instead of teleporting at a constant linear rate.
