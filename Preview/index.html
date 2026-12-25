@@ -2924,6 +2924,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   if(point.y<.32)return true;
   const radius=.24;
   return cameraCandidates.some(c=>{
+   if(c.kind==='door'&&c.meta?.open)return false;
    if(c.kind!=='wall'&&c.kind!=='door')return false;
    const qx=THREE.MathUtils.clamp(point.x,c.x-c.hx,c.x+c.hx);
    const qz=THREE.MathUtils.clamp(point.z,c.z-c.hz,c.z+c.hz);
