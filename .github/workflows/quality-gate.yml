@@ -92,7 +92,7 @@ jobs:
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             population:window.__ACCRA_DEBUG__.populationState(),
             graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
-            terrain:window.__ACCRA_DEBUG__.terrainState?.(),
+            terrain:window.__ACCRA_DEBUG__.coastalSurfaceState?.(),
             water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!menu.ready||!menu.rendering.sharedWebGLContext)throw new Error('Menu/player bootstrap failed: '+JSON.stringify(menu));
@@ -110,7 +110,7 @@ jobs:
             rooms:window.__ACCRA_DEBUG__.roomAccessState(),
             weather:window.__ACCRA_DEBUG__.weatherState(),
             graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
-            terrain:window.__ACCRA_DEBUG__.terrainState?.(),
+            terrain:window.__ACCRA_DEBUG__.coastalSurfaceState?.(),
             water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
