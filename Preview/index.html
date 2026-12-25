@@ -1754,7 +1754,7 @@ function sampleHumanGaitCurve(p,keys){
  return keys[keys.length-1][1];
 }
 const GAIT_IK={
- a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),
+ a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),target:new THREE.Vector3(),
  pole:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),target:new THREE.Vector3(),
  current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),
  rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
@@ -1776,7 +1776,7 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  q.pole.subVectors(poleWorld,q.a);
  q.pole.addScaledVector(q.dir,-q.pole.dot(q.dir));
  if(q.pole.lengthSq()<1e-6){
-  q.pole.subVectors(q.b,q.a).addScaledVector(q.dir,-q.b.clone().sub(q.a).dot(q.dir));
+  q.pole.subVectors(q.b,q.a);q.pole.addScaledVector(q.dir,-q.pole.dot(q.dir));
  }
  if(q.pole.lengthSq()<1e-6)return Infinity;
  q.pole.normalize();
@@ -3478,8 +3478,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   left:(()=>{const p=resolveBone('LeftFoot').getWorldPosition(new THREE.Vector3());return player.worldToLocal(p.clone());})(),
   right:(()=>{const p=resolveBone('RightFoot').getWorldPosition(new THREE.Vector3());return player.worldToLocal(p.clone());})()
  });
- const playerWorldQ=player.getWorldQuaternion(new THREE.Quaternion());
- const forwardWorld=new THREE.Vector3(0,0,-1).applyQuaternion(playerWorldQ);
+ const playerWorldQ=player.getWorldQuaternion(GAIT_IK.parentWorldQ);
+ const forwardWorld=GAIT_IK.forward.set(0,0,-1).applyQuaternion(playerWorldQ);
  const ikErrors={left:0,right:0};
  const leg=(side,offset)=>{
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
@@ -3499,7 +3499,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   let ikError=0;
   if(onGround&&gaitWeight>.08){
    const rest=restState[side.toLowerCase()],stepReach=gaitLength*.31;
-   const targetLocal=new THREE.Vector3(rest.x,rest.y,rest.z);
+   const targetLocal=GAIT_IK.target.set(rest.x,rest.y,rest.z);
    if(stance)targetLocal.z+=-stepReach+(2*stepReach)*(p/.62);
    else{
     const t=THREE.MathUtils.clamp((p-.62)/.38,0,1),ease=t*t*(3-2*t);
@@ -3508,8 +3508,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }
    const targetWorld=player.localToWorld(targetLocal);
    const thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
-   const kneeWorld=shin.getWorldPosition(new THREE.Vector3());
-   const poleWorld=kneeWorld.addScaledVector(forwardWorld,.42);
+   const poleWorld=shin.getWorldPosition(GAIT_IK.b).addScaledVector(forwardWorld,.42);
    ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
    ikErrors[side.toLowerCase()]=ikError;
   }
