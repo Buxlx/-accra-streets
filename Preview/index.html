@@ -1186,8 +1186,8 @@ function makeWaterCausticMap(size=128){
  }
  const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2.4,2.4);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;return texture;
 }
-const waterCausticMap=makeWaterCausticMap();
-submergedRockMaterial=shrineStone.clone();submergedRockMaterial.emissive.setHex(0x337f7b);submergedRockMaterial.emissiveMap=waterCausticMap;submergedRockMaterial.emissiveIntensity=.28;submergedRockMaterial.roughness=.94;
+const waterCausticMap=makeWaterCausticMap();waterCausticMap.colorSpace=THREE.SRGBColorSpace;
+submergedRockMaterial=shrineStone.clone();submergedRockMaterial.emissive.setHex(0x337f7b);submergedRockMaterial.emissiveMap=waterCausticMap;submergedRockMaterial.emissiveIntensity=.62;submergedRockMaterial.roughness=.94;
 const tidalWaterMat=new THREE.MeshPhysicalMaterial({color:0x2d7375,normalMap:tidalNormalMap,normalScale:new THREE.Vector2(.24,.24),roughness:.24,metalness:.015,transparent:true,opacity:.9,clearcoat:.86,clearcoatRoughness:.13,side:THREE.DoubleSide});
 // Open sea beyond the southern play boundary. The coastline follows a gently
 // irregular Accra-like sandy edge; shallow green-grey water fades to indigo and
@@ -1251,7 +1251,15 @@ setCoastalReflectionEnabled(false);
 const tidalWater=new THREE.Mesh(tidalWaterGeo,tidalWaterMat);tidalWater.rotation.x=-Math.PI/2;tidalWater.position.y=.045;tidalWater.receiveShadow=true;shrineGrotto.add(tidalWater);const tidalRipples=[],waterImpulses=[];let waterStepCooldown=0,waterSplashCount=0,waterNormalFrame=0,windPhase=0;const windVector=new THREE.Vector2(.65,.22);
 function spawnTidalRipple(x,z,intensity=1){waterImpulses.push({x:x-69,z:z-38,life:0,strength:Math.min(2.2,intensity)});if(waterImpulses.length>12)waterImpulses.shift();const ring=new THREE.Mesh(new THREE.RingGeometry(.08,.16,24),new THREE.MeshBasicMaterial({color:0xa8e7df,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.11,z);ring.scale.setScalar(intensity);scene.add(ring);tidalRipples.push({mesh:ring,life:0,max:.85/intensity});waterSplashCount++;if(intensity>1.4){const second=ring.clone();second.geometry.dispose();second.geometry=new THREE.RingGeometry(.08,.16,24);second.material=ring.material.clone();second.position.y=.12;second.scale.setScalar(.55*intensity);scene.add(second);tidalRipples.push({mesh:second,life:0,max:1.05/intensity});}}
 const grottoFloor=new THREE.Mesh(new THREE.CylinderGeometry(5.8,6.4,.22,48),weathered(0x4c5149));grottoFloor.position.y=-.08;grottoFloor.receiveShadow=true;shrineGrotto.add(grottoFloor);
-for(let k=0;k<12;k++){const a=k*Math.PI/6,r=5.1+(k%3)*.25,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15+(k%3)*.18,1),submergedRockMaterial);rock.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);rock.scale.set(1.2,.85,1);rock.rotation.set(k*.13,k*.71,k*.19);rock.castShadow=true;shrineGrotto.add(rock);}
+for(let k=0;k<12;k++){const a=k*Math.PI/6,r=5.1+(k%3)*.25,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15+(k%3)*.18,1),shrineStone);rock.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);rock.scale.set(1.2,.85,1);rock.rotation.set(k*.13,k*.71,k*.19);rock.castShadow=true;shrineGrotto.add(rock);}
+// Five smooth-edged submerged stones sit inside the tidal pool. Their upper
+// faces stay just below the waterline so the caustic atlas reads through the sea.
+for(let k=0;k<5;k++){
+ const angle=k*Math.PI*.4+.18,radius=2.15+(k%2)*.28,size=.39+(k%3)*.045;
+ const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),submergedRockMaterial);
+ stone.name='TIDEMARK_Sunken_Caustic_Rock_'+k;stone.position.set(Math.cos(angle)*radius,-.12,Math.sin(angle)*radius);
+ stone.scale.set(1.08,.25,.88);stone.rotation.set(k*.17,k*.91,k*.11);stone.castShadow=false;stone.receiveShadow=false;shrineGrotto.add(stone);
+}
 const altar=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.8,.82,8),shrineDark);altar.position.set(0,.42,0);altar.castShadow=true;shrineGrotto.add(altar);
 const altarTop=new THREE.Mesh(new THREE.CylinderGeometry(.9,1,.16,8),shrineGold);altarTop.position.set(0,.9,0);shrineGrotto.add(altarTop);
 const altarSigil=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,8,32),new THREE.MeshStandardMaterial({color:0x7ed9b5,emissive:0x4ab998,emissiveIntensity:2.2}));altarSigil.rotation.x=-Math.PI/2;altarSigil.position.y=1.02;shrineGrotto.add(altarSigil);
@@ -2323,7 +2331,7 @@ function createVolumetricDust(){
  });
  const volume=new THREE.Mesh(new THREE.BoxGeometry(164,30,144),material);volume.name='TIDEMARK_Volumetric_Harmattan_Dust';volume.frustumCulled=false;volume.renderOrder=6;volume.userData.keepSeparate=true;return volume;
 }
-volumetricFogVolume=createVolumetricDust();volumetricFogVolume.position.set(player.position.x,10,player.position.z);volumetricFogVolume.visible=!mobileDevice;scene.add(volumetricFogVolume);
+volumetricFogVolume=createVolumetricDust();volumetricFogVolume.position.set(player.position.x,10,player.position.z);volumetricFogVolume.visible=false;scene.add(volumetricFogVolume);
 // Soft, low-cost cloud banks give the coastal sky depth without a full volumetric pass.
 // Shared geometry/material keep draw calls and memory predictable on mobile.
 const weatherClouds=[];
