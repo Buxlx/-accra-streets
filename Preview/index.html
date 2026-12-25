@@ -162,6 +162,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { Reflector } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { SSAOPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned, retargetClip as retargetAnimationClip } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
@@ -257,11 +262,54 @@ const qualityButton=document.createElement('button');qualityButton.id='visual-qu
 function applyVisualQuality(mode){
  qualityProfile.mode=mode;const mobile=qualityProfile.mobile;
  const cfg={AUTO:{min:mobile?.45:.72,max:Math.min(nativeDpr,mobile?.9:1.7),scale:Math.min(nativeDpr,mobile?.55:1.05),shadow:mobile?512:1024,shadows:!mobile},CINEMATIC:{min:mobile?.82:1.25,max:mobile?1.15:1.85,scale:Math.min(nativeDpr,mobile?1:1.75),shadow:mobile?1024:2048,shadows:true},HIGH:{min:mobile?.72:1.0,max:mobile?1:1.55,scale:Math.min(nativeDpr,mobile?.9:1.4),shadow:mobile?768:1536,shadows:!mobile},BALANCED:{min:mobile?.62:.78,max:mobile?.9:1.2,scale:Math.min(nativeDpr,mobile?.7:1.05),shadow:mobile?512:1024,shadows:false},PERFORMANCE:{min:mobile?.42:.62,max:mobile?.68:.9,scale:Math.min(nativeDpr,mobile?.48:.78),shadow:mobile?512:768,shadows:false}}[mode];
- qualityProfile.min=cfg.min;qualityProfile.max=cfg.max;const nextScale=THREE.MathUtils.clamp(cfg.scale,cfg.min,cfg.max);if(Math.abs(renderer.getPixelRatio()-nextScale)>.005){qualityProfile.scale=nextScale;renderer.setPixelRatio(nextScale);}else qualityProfile.scale=renderer.getPixelRatio();const enableShadows=cfg.shadows&&!mobile;if(renderer.shadowMap.enabled!==enableShadows||sun.castShadow!==enableShadows){renderer.shadowMap.enabled=enableShadows;sun.castShadow=enableShadows;}if(sun.shadow.mapSize.x!==cfg.shadow||sun.shadow.mapSize.y!==cfg.shadow){sun.shadow.mapSize.set(cfg.shadow,cfg.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.camera.updateProjectionMatrix();}qualityButton.textContent='VISUAL · '+mode;perfHud.textContent=Math.round(qualityProfile.fps||60)+' FPS · '+qualityProfile.scale.toFixed(2)+'×';qualityButton.style.borderColor=mode==='CINEMATIC'?'#d8b47b':'#ffffff35';
+ qualityProfile.min=cfg.min;qualityProfile.max=cfg.max;const nextScale=THREE.MathUtils.clamp(cfg.scale,cfg.min,cfg.max);if(Math.abs(renderer.getPixelRatio()-nextScale)>.005){qualityProfile.scale=nextScale;renderer.setPixelRatio(nextScale);}else qualityProfile.scale=renderer.getPixelRatio();const enableShadows=cfg.shadows&&!mobile;if(renderer.shadowMap.enabled!==enableShadows||sun.castShadow!==enableShadows){renderer.shadowMap.enabled=enableShadows;sun.castShadow=enableShadows;}if(sun.shadow.mapSize.x!==cfg.shadow||sun.shadow.mapSize.y!==cfg.shadow){sun.shadow.mapSize.set(cfg.shadow,cfg.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.camera.updateProjectionMatrix();}qualityButton.textContent='VISUAL · '+mode;perfHud.textContent=Math.round(qualityProfile.fps||60)+' FPS · '+qualityProfile.scale.toFixed(2)+'×';qualityButton.style.borderColor=mode==='CINEMATIC'?'#d8b47b':'#ffffff35';resizePostProcessing();setPostProcessingProfile(mode);
 }
 qualityButton.addEventListener('click',()=>{qualityModeIndex=(qualityModeIndex+1)%qualityModes.length;applyVisualQuality(qualityModes[qualityModeIndex]);});
-function updatePerformance(now){if(!qualityProfile.lastFrame){qualityProfile.lastFrame=now;return;}const rawElapsed=Math.max(1,now-qualityProfile.lastFrame),elapsed=Math.min(100,rawElapsed);qualityProfile.lastFrame=now;qualityProfile.frameMs=qualityProfile.frameMs*.9+elapsed*.1;framePaceSamples[framePaceIndex]=rawElapsed;framePaceIndex=(framePaceIndex+1)%framePaceSamples.length;framePaceCount=Math.min(framePaceCount+1,framePaceSamples.length);framePaceSummaryElapsed+=rawElapsed;if(rawElapsed>50)framePaceStutters++;if(framePaceSummaryElapsed>=1000&&framePaceCount){const sorted=Array.from(framePaceSamples.subarray(0,framePaceCount)).sort((a,b)=>a-b);qualityProfile.frameP90Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.9)-1)];qualityProfile.frameP99Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.99)-1)];qualityProfile.stutters=framePaceStutters;framePaceStutters=0;framePaceSummaryElapsed=0;}qualityProfile.samples++;qualityProfile.fps=Math.min(120,1000/Math.max(1,qualityProfile.frameMs));if(qualityProfile.mode==='AUTO'&&now-qualityProfile.lastAdjust>450&&qualityProfile.samples>12){qualityProfile.lastAdjust=now;const oldScale=qualityProfile.scale;if(qualityProfile.frameMs>18.5)qualityProfile.scale=Math.max(qualityProfile.min,qualityProfile.scale-.14);else if(qualityProfile.frameMs>18.2)qualityProfile.scale=Math.max(qualityProfile.min,qualityProfile.scale-.07);else if(qualityProfile.frameMs<15.8)qualityProfile.scale=Math.min(qualityProfile.max,qualityProfile.scale+.025);if(Math.abs(oldScale-qualityProfile.scale)>.015)renderer.setPixelRatio(qualityProfile.scale);perfHud.textContent=Math.round(qualityProfile.fps)+' FPS · '+qualityProfile.scale.toFixed(2)+'×';perfHud.style.color=qualityProfile.fps<42?'#ffb28d':qualityProfile.fps<54?'#f2d28c':'#bce9c9';}}
+function updatePerformance(now){if(!qualityProfile.lastFrame){qualityProfile.lastFrame=now;return;}const rawElapsed=Math.max(1,now-qualityProfile.lastFrame),elapsed=Math.min(100,rawElapsed);qualityProfile.lastFrame=now;qualityProfile.frameMs=qualityProfile.frameMs*.9+elapsed*.1;framePaceSamples[framePaceIndex]=rawElapsed;framePaceIndex=(framePaceIndex+1)%framePaceSamples.length;framePaceCount=Math.min(framePaceCount+1,framePaceSamples.length);framePaceSummaryElapsed+=rawElapsed;if(rawElapsed>50)framePaceStutters++;if(framePaceSummaryElapsed>=1000&&framePaceCount){const sorted=Array.from(framePaceSamples.subarray(0,framePaceCount)).sort((a,b)=>a-b);qualityProfile.frameP90Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.9)-1)];qualityProfile.frameP99Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.99)-1)];qualityProfile.stutters=framePaceStutters;framePaceStutters=0;framePaceSummaryElapsed=0;}qualityProfile.samples++;qualityProfile.fps=Math.min(120,1000/Math.max(1,qualityProfile.frameMs));if(qualityProfile.mode==='AUTO'&&now-qualityProfile.lastAdjust>450&&qualityProfile.samples>12){qualityProfile.lastAdjust=now;const oldScale=qualityProfile.scale;if(qualityProfile.frameMs>18.5)qualityProfile.scale=Math.max(qualityProfile.min,qualityProfile.scale-.14);else if(qualityProfile.frameMs>18.2)qualityProfile.scale=Math.max(qualityProfile.min,qualityProfile.scale-.07);else if(qualityProfile.frameMs<15.8)qualityProfile.scale=Math.min(qualityProfile.max,qualityProfile.scale+.025);if(Math.abs(oldScale-qualityProfile.scale)>.015){renderer.setPixelRatio(qualityProfile.scale);resizePostProcessing();}perfHud.textContent=Math.round(qualityProfile.fps)+' FPS · '+qualityProfile.scale.toFixed(2)+'×';perfHud.style.color=qualityProfile.fps<42?'#ffb28d':qualityProfile.fps<54?'#f2d28c':'#bce9c9';}evaluateAutoPostProcessing(now);}
 const hemiLight=new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=!mobileDevice;sun.shadow.mapSize.set(mobileDevice?512:1024,mobileDevice?512:1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.018;sun.shadow.radius=2.2;sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=36;sun.shadow.camera.bottom=-36;sun.shadow.camera.near=.5;sun.shadow.camera.far=145;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);scene.add(sun.target);
+// Screen-space AO and bloom are available on desktop HIGH/CINEMATIC tiers.
+// AUTO only enables them after sustained headroom; mobile keeps baked/material AO.
+let worldComposer=null,ssaoPass=null,bloomPass=null,outputPass=null,volumetricFogVolume=null;
+const postFxState={available:!mobileDevice,enabled:false,ssao:false,bloom:false,renderScale:.5,reflection:false,reason:mobileDevice?'mobile performance fallback':'adaptive AUTO disabled'};
+let autoPostQualified=false,autoGoodFrameWindows=0,lastAutoPostCheck=0;
+if(!mobileDevice){
+ try{
+  worldComposer=new EffectComposer(renderer);
+  worldComposer.addPass(new RenderPass(scene,camera));
+  ssaoPass=new SSAOPass(scene,camera,Math.max(1,Math.round(innerWidth*.5)),Math.max(1,Math.round(innerHeight*.5)),16);
+  ssaoPass.kernelRadius=3.1;ssaoPass.minDistance=.004;ssaoPass.maxDistance=.075;ssaoPass.enabled=false;worldComposer.addPass(ssaoPass);
+  bloomPass=new UnrealBloomPass(new THREE.Vector2(Math.max(1,innerWidth*.5),Math.max(1,innerHeight*.5)),.24,.42,1.08);
+  bloomPass.enabled=false;worldComposer.addPass(bloomPass);
+  outputPass=new OutputPass();worldComposer.addPass(outputPass);
+  postFxState.available=true;postFxState.reason='ready';
+ }catch(error){worldComposer=null;postFxState.available=false;postFxState.reason=String(error?.message||error);console.warn('Optional post-processing disabled:',postFxState.reason);}
+}
+function resizePostProcessing(){
+ if(!worldComposer)return;
+ worldComposer.setPixelRatio(qualityProfile.scale);worldComposer.setSize(innerWidth,innerHeight);
+ ssaoPass?.setSize(Math.max(1,Math.round(innerWidth*postFxState.renderScale)),Math.max(1,Math.round(innerHeight*postFxState.renderScale)));
+ bloomPass?.setSize(Math.max(1,Math.round(innerWidth*.5)),Math.max(1,Math.round(innerHeight*.5)));
+}
+function setPostProcessingProfile(mode){
+ const enabled=!!worldComposer&&!mobileDevice&&(mode==='CINEMATIC'||mode==='HIGH'||(mode==='AUTO'&&autoPostQualified));
+ if(worldComposer)worldComposer.enabled=enabled;
+ if(ssaoPass)ssaoPass.enabled=enabled;
+ if(bloomPass){bloomPass.enabled=enabled;bloomPass.strength=mode==='CINEMATIC'?.28:.18;bloomPass.threshold=1.06;}
+ postFxState.enabled=enabled;postFxState.ssao=enabled&&!!ssaoPass;postFxState.bloom=enabled&&!!bloomPass;postFxState.renderScale=mode==='CINEMATIC'?.5:.38;
+ postFxState.reason=enabled?'quality tier enabled':(mobileDevice?'mobile performance fallback':'adaptive frame budget');
+ resizePostProcessing();
+ if(typeof setCoastalReflectionEnabled==='function')setCoastalReflectionEnabled(!mobileDevice&&(mode==='CINEMATIC'||(mode==='HIGH'&&qualityProfile.fps>42)||(mode==='AUTO'&&autoPostQualified)));
+ postFxState.reflection=!!(!mobileDevice&&(mode==='CINEMATIC'||(mode==='HIGH'&&qualityProfile.fps>42)||(mode==='AUTO'&&autoPostQualified)));
+ if(volumetricFogVolume)volumetricFogVolume.visible=!mobileDevice&&mode!=='PERFORMANCE';
+}
+function evaluateAutoPostProcessing(now){
+ if(qualityProfile.mode!=='AUTO'||now-lastAutoPostCheck<1400)return;
+ lastAutoPostCheck=now;
+ if(qualityProfile.fps>53&&qualityProfile.frameMs<18.5)autoGoodFrameWindows++;
+ else if(qualityProfile.fps<45||qualityProfile.frameMs>22)autoGoodFrameWindows=0;
+ const shouldEnable=autoGoodFrameWindows>=3;
+ if(shouldEnable!==autoPostQualified){autoPostQualified=shouldEnable;setPostProcessingProfile('AUTO');}
+}
 let shadowFollowTimer=0;
 function updatePlayerShadowFrustum(dt){
  shadowFollowTimer+=dt;if(shadowFollowTimer<.22)return;shadowFollowTimer=0;
@@ -3317,8 +3365,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
- const look=target.clone().add(forward.clone().multiplyScalar(5.8));look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}lastFrameCpuMs=performance.now()-frameWorkStart;if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}else{const renderSubmitStart=performance.now();renderer.render(scene,camera);lastFrameRenderSubmitMs=performance.now()-renderSubmitStart;}staticBatchState.drawCallsAfter=renderer.info.render.calls}
+ const look=target.clone().add(forward.clone().multiplyScalar(5.8));look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}lastFrameCpuMs=performance.now()-frameWorkStart;if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}else{const renderSubmitStart=performance.now();if(postFxState.enabled&&worldComposer)worldComposer.render();else renderer.render(scene,camera);lastFrameRenderSubmitMs=performance.now()-renderSubmitStart;}staticBatchState.drawCallsAfter=renderer.info.render.calls}
 window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(document.getElementById('start').style.display!=='none')resizeShowcase();else renderer.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(document.getElementById('start').style.display!=='none')resizeShowcase();else{renderer.setSize(innerWidth,innerHeight);resizePostProcessing();}});
 </script>
 </body></html>
