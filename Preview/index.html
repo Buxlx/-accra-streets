@@ -423,7 +423,7 @@ residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb'
  );
  residentialArchitecturePack.status='loaded';residentialArchitecturePack.buildings=window.__ACCRA_HOUSE_ARCH__.filter(h=>String(h.id).startsWith('res-')).length;setTimeout(optimizeStaticEnvironment,450);
 },undefined,error=>{residentialArchitecturePack.status='unavailable';console.warn('Residential architecture pack not loaded; procedural district remains active.',error?.message||error);});
-window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,groundAlbedo:!!coastalSoil.map,groundNormal:!!coastalSoil.normalMap,groundRepeat:coastalSoil.map?.repeat.toArray(),roadAlbedo:!!road.map,roadNormal:!!road.normalMap,roadRepeat:road.map?.repeat.toArray(),roadRoughness:+road.roughness.toFixed(3),materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,groundAlbedo:!!coastalSoil.map,groundNormal:!!coastalSoil.normalMap,groundRepeat:coastalSoil.map?.repeat.toArray(),roadAlbedo:!!road.map,roadNormal:!!road.normalMap,roadRepeat:road.map?.repeat.toArray(),roadRoughness:+road.roughness.toFixed(3),interiorFloor:{albedo:!!floorTileTexture,normal:!!interiorFloorMaps.normal,roughness:!!interiorFloorMaps.roughness,sharedTextureSet:true},materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
 window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
 window.__ACCRA_DEBUG__.renderingState=()=>({renderer:'WebGLRenderer',webgl2:renderer.capabilities.isWebGL2,maxTextureSize:renderer.capabilities.maxTextureSize,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),pixelRatio:renderer.getPixelRatio(),qualityMode:qualityProfile.mode,frameMs:qualityProfile.frameMs,fps:qualityProfile.fps,samples:qualityProfile.samples,lastAdjust:qualityProfile.lastAdjust,shadowMap:[sun.shadow.mapSize.x,sun.shadow.mapSize.y],shadowsEnabled:renderer.shadowMap.enabled,environment:!!scene.environment,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
 window.__ACCRA_DEBUG__.roomAccessState=()=>({doors:colliders.filter(c=>c.kind==='door').map(c=>({building:c.meta.building,open:!!c.meta.open,x:c.meta.x,z:c.meta.z})),interactables:interactables.length});
@@ -541,7 +541,29 @@ for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){
  floorTileCtx.strokeStyle='rgba(45,43,39,.17)';floorTileCtx.strokeRect(px+1.5,py+1.5,57,57);
  for(let fleck=0;fleck<14;fleck++){const fx=px+3+(fleck*17)%55,fy=py+3+(fleck*29)%55;floorTileCtx.fillStyle='rgba(75,68,57,.11)';floorTileCtx.fillRect(fx,fy,2,2);}
 }
-const floorTileTexture=new THREE.CanvasTexture(floorTileCanvas);floorTileTexture.wrapS=THREE.RepeatWrapping;floorTileTexture.wrapT=THREE.RepeatWrapping;floorTileTexture.colorSpace=THREE.SRGBColorSpace;floorTileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const floorTileTexture=new THREE.CanvasTexture(floorTileCanvas);floorTileTexture.wrapS=THREE.RepeatWrapping;floorTileTexture.wrapT=THREE.RepeatWrapping;floorTileTexture.colorSpace=THREE.SRGBColorSpace;floorTileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());floorTileTexture.repeat.set(1,1);
+// One shared tangent-space normal and roughness atlas for every interior floor.
+// Its shallow bevel profile follows the 4x4 ceramic/t terrazzo tile and grout grid.
+function makeInteriorFloorPbrMaps(){
+ const size=256,normalData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);
+ const heightAt=(x,y)=>{
+  const px=((x%64)+64)%64,py=((y%64)+64)%64,edge=Math.min(px,63-px,py,63-py);
+  const bevel=THREE.MathUtils.smoothstep(edge,1,5);
+  const wear=.012*Math.sin((x*7+y*3)*.17)+.007*Math.cos((x*2-y*5)*.23);
+  return bevel*.055+wear;
+ };
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const dx=(heightAt(x+1,y)-heightAt(x-1,y))*8,dy=(heightAt(x,y+1)-heightAt(x,y-1))*8;
+  let nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*size+x)*4,px=x%64,py=y%64,edge=Math.min(px,63-px,py,63-py);
+  const grout=1-THREE.MathUtils.smoothstep(edge,0,3),rough=THREE.MathUtils.clamp(.73+grout*.19+(.5+.5*Math.sin(x*.13+y*.19))*.055,.62,.98);
+  normalData[i]=(nx*.5+.5)*255;normalData[i+1]=(ny*.5+.5)*255;normalData[i+2]=(nz*.5+.5)*255;normalData[i+3]=255;
+  roughData[i]=roughData[i+1]=roughData[i+2]=rough*255;roughData[i+3]=255;
+ }
+ const makeDataTexture=data=>{const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=true;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.colorSpace=THREE.NoColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;};
+ return {normal:makeDataTexture(normalData),roughness:makeDataTexture(roughData)};
+}
+const interiorFloorMaps=makeInteriorFloorPbrMaps();
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
 const architectureProfiles=[
  {name:'colonial-veranda',wall:0xd4c2a4,trim:0xeee0c5,roof:0x66564a},
@@ -624,8 +646,12 @@ if(arch.name==='colonial-veranda'){
 // Interior fit-out: alternating shop, family room and workshop layouts.
 const insideFloor=z+d/2-wallT-2.1;
 const warmWood=mat([0x76513a,0x493d32,0x8a5a3d,0x4b5554][i%4]),fabric=[mat(0x9b5f42),mat(0x355c60),mat(0x8d795c),mat(0x6e647f)][i%4],tile=mat([0xb8a78a,0x9b9a8e,0xc7b69a,0x777c79,0xaaa89f,0xbcae9a,0x9d927e,0xb7b2a5,0x77736b,0xd1cec3][i%10],.82);
-const floorMap=floorTileTexture.clone();floorMap.repeat.set(Math.max(2,w*.75),Math.max(2,d*.75));floorMap.needsUpdate=true;tile.map=floorMap;tile.color.setHex(0xffffff);
-box(x,.035,z,w-1.0,.03,d-1.0,tile,false);
+const floorRepeatX=Math.max(2,w*.75),floorRepeatY=Math.max(2,d*.75);
+tile.map=floorTileTexture;tile.normalMap=interiorFloorMaps.normal;tile.roughnessMap=interiorFloorMaps.roughness;tile.normalScale.set(.34,.34);tile.color.setHex(0xffffff);tile.needsUpdate=true;
+const interiorFloor=box(x,.035,z,w-1.0,.03,d-1.0,tile,false);
+const floorUv=interiorFloor.geometry.getAttribute('uv');
+for(let uvIndex=0;uvIndex<floorUv.count;uvIndex++)floorUv.setXY(uvIndex,floorUv.getX(uvIndex)*floorRepeatX,floorUv.getY(uvIndex)*floorRepeatY);
+floorUv.needsUpdate=true;
 // Timber skirting and a raised, worn threshold make the room edges legible.
 for(const side of [-1,1])box(x+side*(w/2-.62),.13,z,.065,.20,d-1.25,warmWood,false);
 box(x,.13,z-d/2+.64,w-1.25,.20,.065,warmWood,false);
