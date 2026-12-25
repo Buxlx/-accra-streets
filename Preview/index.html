@@ -1051,7 +1051,7 @@ function makeCoastalSea(){
   const t=row/zSegments,depthBlend=THREE.MathUtils.smoothstep(t,.02,.82);
   for(let col=0;col<=xSegments;col++){
    const u=col/xSegments,x=-width/2+u*width,z=coastalShorelineZ(x)+t*depth;
-   const wave=.018*Math.sin(x*.13+windVector.x*1.4)+.012*Math.sin(x*.31+windVector.y*1.9);
+   const wave=.018*Math.sin(x*.13+1.4)+.012*Math.sin(x*.31+1.9);
    positions.push(x,-.39+wave,z);uvs.push(u*10,t*6);
    colour.copy(shallow).lerp(mid,Math.min(1,depthBlend*1.7));if(depthBlend>.48)colour.lerp(deep,(depthBlend-.48)*1.15);
    const nearFoam=(1-THREE.MathUtils.smoothstep(t,0,.045))*.08;
