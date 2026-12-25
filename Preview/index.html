@@ -2004,7 +2004,8 @@ function getCrowdRunTemplate(){
 async function validateCrowdRunRetargetAssets(){
  const source=await getCrowdRunTemplate(),results=[];
  for(let type=0;type<crowdAssetPaths.length;type++){
-  const template=await getCrowdTemplate(type),actor=cloneSkinned(template.scene);
+  // QA deliberately loads the four desktop-quality crowd GLBs even when the test viewport is mobile-sized; production mobile LOD policy remains unchanged.
+  const template=await loadCrowdCharacterGLB(crowdAssetPaths[type],type),actor=cloneSkinned(template.scene);
   actor.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(actor),size=bounds.getSize(new THREE.Vector3()),scale=1.72/Math.max(.1,size.y);
   actor.scale.setScalar(scale);actor.position.y=-bounds.min.y*scale;actor.updateMatrixWorld(true);
