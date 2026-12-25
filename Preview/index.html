@@ -2367,19 +2367,20 @@ async function preloadAvatarAssets(){
    say('Character assets failed to load. Reload when connected.');return;
   }
   const requestedPreset=selectedAvatarPreset;
-  // The compact fallback is already a complete rigged player. Release the
-  // entry button now; never hold the whole game behind an optional wardrobe
-  // download or avatar upgrade.
   markCrowdAssetPolicy();
-  const enter=document.getElementById('enter');enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';
+  // Keep the fast Amani rig as a loading fallback, but do not let gameplay
+  // start with it. The full wardrobe model is the actual player presentation.
+  const enter=document.getElementById('enter');
+  if(enter){enter.disabled=true;enter.textContent='REFINING CHARACTER…';}
+  const avatarButtons=[...document.querySelectorAll('#avatar-picks button')];
+  avatarButtons.forEach(button=>button.disabled=true);
   if(playerAvatarReady)player.visible=true;
-  if(requestedPreset!==0){
-   getAvatarTemplate(requestedPreset).then(selected=>{if(selectedAvatarPreset===requestedPreset)installCharacter(selected,avatarAssetLabels[requestedPreset],requestedPreset);})
-    .catch(error=>console.warn('Selected wardrobe is still unavailable; keeping the complete fallback character.',error));
-  }else{
-   // Upgrade the compact startup avatar to full streetwear in the background.
-   getAvatarTemplate(0).then(gltf=>{if(selectedAvatarPreset===0)installCharacter(gltf,avatarAssetLabels[0],0);}).catch(error=>console.warn('Streetwear upgrade unavailable; keeping complete startup avatar.',error));
-  }
+  selectAvatar(requestedPreset).catch(error=>{
+   console.warn('Full avatar upgrade unavailable; retaining the complete fallback character.',error);
+  }).finally(()=>{
+   avatarButtons.forEach(button=>button.disabled=false);
+   if(enter){enter.disabled=!playerAvatarReady;enter.textContent=playerAvatarReady?'ENTER DISTRICT':'CHARACTER UNAVAILABLE';}
+  });
  }
  function installAraCharacter(character,label='Ara custom avatar',index=4){
   if(playerMixer)playerMixer.stopAllAction();
