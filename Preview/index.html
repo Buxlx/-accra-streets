@@ -3363,7 +3363,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
     const walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
     const rigNames=Object.keys(playerRigBones||{}).map(n=>n.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,''));
-    const hasLegRig=rigNames.includes('leftupleg')&&rigNames.includes('rightupleg')&&rigNames.includes('leftleg')&&rigNames.includes('rightleg');
+    const hasLegRig=(rigNames.includes('leftupleg')||rigNames.includes('thighl'))&&(rigNames.includes('rightupleg')||rigNames.includes('thighr'))&&(rigNames.includes('leftleg')||rigNames.includes('calfl'))&&(rigNames.includes('rightleg')||rigNames.includes('calfr'));
     for(const [action,weight] of [[idle,idleWeight],[walk,hasLegRig?0:walkWeight],[run,hasLegRig?0:runWeight]])if(action){
      if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
      action.setEffectiveWeight(weight);
@@ -3380,11 +3380,22 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,runBlend=THREE.MathUtils.smoothstep(horizontalSpeed,2.65,4.35);
  const jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1);
  landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);
+ const rigAliases={
+  Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],Head:['head'],
+  LeftUpLeg:['thighl'],RightUpLeg:['thighr'],LeftLeg:['calfl'],RightLeg:['calfr'],
+  LeftFoot:['footl'],RightFoot:['footr'],LeftArm:['upperarml'],RightArm:['upperarmr'],
+  LeftForeArm:['lowerarml'],RightForeArm:['lowerarmr'],LeftHand:['handl'],RightHand:['handr'],
+  LeftShoulder:['claviclel'],RightShoulder:['clavicler']
+ };
  const resolveBone=(name)=>{
   if(playerRigBones[name])return playerRigBones[name];
   if(!(name in playerPoseBoneCache)){
    const wanted=name.toLowerCase().replace(/[^a-z0-9]/g,'');
-   playerPoseBoneCache[name]=Object.values(playerRigBones).find(b=>b.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'')===wanted)||null;
+   const aliases=rigAliases[name]||[];
+   playerPoseBoneCache[name]=Object.values(playerRigBones).find(b=>{
+    const actual=b.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
+    return actual===wanted||aliases.includes(actual);
+   })||null;
   }
   return playerPoseBoneCache[name];
  };
@@ -3455,7 +3466,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose('RightShoulder',0,0,settle*.18);
  }
  if(window.__ACCRA_DEBUG__){
-  window.__ACCRA_DEBUG__.gaitState={mode:moving?(runBlend>.5?'procedural-run':'procedural-walk'):'idle',phase:+phase.toFixed(3),leftHip:+left.hip.toFixed(3),rightHip:+right.hip.toFixed(3),leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),strideLength:+gaitLength.toFixed(2),alternating:Math.abs(left.hip+right.hip)<.02};
+  window.__ACCRA_DEBUG__.gaitState={mode:moving?(runBlend>.5?'procedural-run':'procedural-walk'):'idle',phase:+phase.toFixed(3),leftHip:+left.hip.toFixed(3),rightHip:+right.hip.toFixed(3),leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),strideLength:+gaitLength.toFixed(2),alternating:Math.abs(left.hip+right.hip)<.02,legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg'))};
  }
 }
  if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
