@@ -3485,7 +3485,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  }
  const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={},rigPositionBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones)){rigPoseBase[name]=bone.rotation.clone();rigPositionBase[name]=bone.position.clone();}if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones&&playerProceduralGaitEnabled&&araJumpState==='ground'&&activePlayerAnim!=='Jump'&&activePlayerAnim!=='JumpLand'){
  const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
- const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,jogBlend=THREE.MathUtils.smoothstep(gaitSpeed,1.65,2.35),runBlend=THREE.MathUtils.smoothstep(gaitSpeed,2.8,4.4);
+ const gaitSpeed=actualSpeed??horizontalSpeed,moving=onGround&&gaitSpeed>.12,jogBlend=THREE.MathUtils.smoothstep(gaitSpeed,1.65,2.35),runBlend=THREE.MathUtils.smoothstep(gaitSpeed,2.15,2.85);
  const jumpPose=onGround?0:1,rising=THREE.MathUtils.clamp(vy/5.65,0,1),falling=THREE.MathUtils.clamp(-vy/7,0,1);
  landingImpact=THREE.MathUtils.damp(landingImpact,0,4.8,dt);
  const rigAliases=PLAYER_RIG_ALIASES;
@@ -3532,8 +3532,17 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const ikErrors={left:0,right:0};
  const leg=(side,offset)=>{
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
-  const footState=restState[side.toLowerCase()],duty=footState.initialized?(footState.duty??stanceRatio):stanceRatio;
-  const stance=p<duty,curvePhase=stance?(p/duty)*.62:.62+((p-duty)/(1-duty))*.38;
+  const footState=restState[side.toLowerCase()],thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
+  let duty=footState.initialized?(footState.duty??stanceRatio):stanceRatio,stance=p<duty;
+  // Adaptive footplant release: when a planted foot approaches the measured
+  // two-bone reach, lift it early rather than stretching the knee or sliding
+  // the ankle. The next touchdown adopts the new speed's duty factor.
+  if(onGround&&gaitWeight>.035&&footState.initialized&&stance&&thigh&&shin&&ankleBone){
+   thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
+   const measuredReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.012;
+   if(GAIT_IK.a.distanceTo(footState.planted)>measuredReach*.94){duty=p;footState.duty=p;stance=false;}
+  }
+  const curvePhase=stance?(p/duty)*.62:.62+((p-duty)/(1-duty))*.38;
   const hip=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.hip),knee=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.knee),ankle=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.ankle),toe=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.toe);
   const loading=THREE.MathUtils.smoothstep(curvePhase,0,.12)*(1-THREE.MathUtils.smoothstep(curvePhase,.12,.22));
   const swingProgress=stance?0:THREE.MathUtils.clamp((p-duty)/(1-duty),0,1);
@@ -3546,7 +3555,6 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose(side+'Foot',ankleAngle+landingImpact*.06,0,0);
   pose(side+'ToeBase',toe*gaitWeight,0,0);
   let ikError=0;
-  const thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
   if(!onGround||gaitWeight<.035)footState.initialized=false;
   if(onGround&&gaitWeight>.035){
    if(!footState.initialized){
@@ -3554,7 +3562,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     footState.lastPhase=p;footState.inSwing=!stance;footState.duty=duty;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-stanceRatio+.21));
+     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty+.21));
     }
     footState.initialized=true;
    }
