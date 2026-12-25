@@ -1912,7 +1912,7 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  // world-space CCD refinement then removes residual ankle error caused by
  // different bind-pose axes and non-uniform limb proportions across rigs.
  q.lastCcdPasses=0;
- for(let pass=0;pass<3;pass++){
+ for(let pass=0;pass<6;pass++){
   root.updateWorldMatrix(true,true);root.getWorldPosition(q.a);foot.getWorldPosition(q.c);
   q.current.subVectors(q.c,q.a);q.wanted.subVectors(q.solveTarget,q.a);
   if(q.current.lengthSq()>1e-8&&q.wanted.lengthSq()>1e-8){
@@ -1931,7 +1931,7 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
   }
   q.lastCcdPasses=pass+1;
   middle.updateWorldMatrix(true,true);foot.getWorldPosition(q.c);
-  if(q.c.distanceTo(q.solveTarget)<.00075)break;
+  if(q.c.distanceTo(q.solveTarget)<.002)break;
  }
  middle.updateWorldMatrix(true,true);
  foot.parent.getWorldQuaternion(q.parentWorldQ);
@@ -3738,7 +3738,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62),landingOffset=THREE.MathUtils.clamp(.08+gaitLength*.09,.14,.34);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62),landingOffsetBase=THREE.MathUtils.clamp(.08+gaitLength*.09,.14,.34);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
@@ -3757,6 +3757,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  travelVelocityDirection.set(horizontalVelocity.x,0,horizontalVelocity.y);
  const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(travelVelocityDirection.normalize()):1;
  const travelMode=Math.abs(inputStrafe)>.35&&Math.abs(inputForward)<.35?'strafe':inputForward<-.1&&Math.abs(inputStrafe)<.35?'backward':Math.abs(inputForward)>.1&&Math.abs(inputStrafe)>.35?'diagonal':moving?'forward':'idle';
+ const landingOffset=landingOffsetBase*(travelMode==='strafe'?.58:travelMode==='backward'?.70:travelMode==='diagonal'?.80:1);
  const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):coastalFootGroundHeightAt(x,z);
  const alignLandingToGround=(landing,footState,contact='heel')=>{
   const localOffset=contact==='toe'?footState.toeLocal:footState.heelLocal;
