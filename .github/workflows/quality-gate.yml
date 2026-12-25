@@ -91,6 +91,8 @@ jobs:
           const menu=await page.evaluate(()=>({
             ready:window.__ACCRA_DEBUG__.playerAvatarReady,
             player:window.__ACCRA_DEBUG__.playerAsset,
+            crowdArchetypes:window.__ACCRA_DEBUG__.crowdArchetypes,
+            crowdIdentityVariants:window.__ACCRA_DEBUG__.crowdIdentityVariants,
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             population:window.__ACCRA_DEBUG__.populationState(),
             graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
@@ -161,6 +163,7 @@ jobs:
             terrain:window.__ACCRA_DEBUG__.coastalSurfaceState?.(),
             water:window.__ACCRA_DEBUG__.waterState?.()
           }));
+          if(game.crowdArchetypes<2)throw new Error('Mobile build did not load its two distinct compact crowd archetypes: '+JSON.stringify({crowdArchetypes:game.crowdArchetypes,crowdIdentityVariants:game.crowdIdentityVariants}));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
           if(game.rendering.drawCalls>450||game.rendering.triangles>1500000)throw new Error('Renderer exceeds the configured baseline geometry budget: '+JSON.stringify(game.rendering));
           if(!game.terrain||game.terrain.sandVertices<10000||!game.terrain.sandNormal||!game.terrain.sandRoughness||!game.terrain.roadNormal||!game.terrain.roadRoughness)throw new Error('Coastal terrain PBR regression: '+JSON.stringify(game.terrain));

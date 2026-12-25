@@ -2043,7 +2043,7 @@ async function validateCrowdRunRetargetAssets(){
  for(let type=0;type<crowdAssetPaths.length;type++){
   // QA deliberately loads the four desktop-quality crowd GLBs even when the test viewport is mobile-sized; production mobile LOD policy remains unchanged.
   const template=await loadCrowdCharacterGLB(crowdAssetPaths[type],type),actor=cloneSkinned(template.scene);
-  if(type<(mobileDevice?2:crowdAssetPaths.length)){crowdCache[type]=template;crowdTemplateStatus[type]='loaded';}
+  if(type<(mobileDevice?2:crowdAssetPaths.length)){crowdCache[type]=template;crowdTemplateStatus[type]='loaded';crowdTemplateProgress[type]={stage:'loaded',loaded:1,total:1,ratio:1};}
   actor.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(actor),size=bounds.getSize(new THREE.Vector3()),scale=1.72/Math.max(.1,size.y);
   actor.scale.setScalar(scale);actor.position.y=-bounds.min.y*scale;actor.updateMatrixWorld(true);
@@ -2056,7 +2056,7 @@ async function validateCrowdRunRetargetAssets(){
   const protectedAfter=collectProtected(),protectedBeforeSet=new Set(protectedBefore),protectedAfterSet=new Set(protectedAfter),faceMaterialsPreserved=protectedBeforeSet.size===protectedAfterSet.size&&[...protectedBeforeSet].every(m=>protectedAfterSet.has(m));
   const identity=actor.userData.crowdIdentityState;
   if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation QA: '+JSON.stringify({type,faceMaterialsPreserved,skinMaterials:identity.skinMaterials,outfitMaterialCount,protectedBefore:protectedBefore.length,protectedAfter:protectedAfter.length,materials:(targetMesh.material instanceof Array?targetMesh.material:[targetMesh.material]).map(m=>m?.name),protectedBeforeNames:protectedBefore.map(m=>m.name),protectedAfterNames:protectedAfter.map(m=>m.name)}));
-  const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
+  const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72*identity.stature/Math.max(.5,source.sourceHeight));
   const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
   action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
   const probe=findCanonicalCrowdBone(targetMesh.skeleton,'LeftUpLeg'),before=probe.quaternion.clone();
@@ -2380,7 +2380,7 @@ async function attachDetailedResident(p){
     getCrowdRunTemplate().then(source=>{
      if(p.crowdActor!==actor||!p.crowdMixer)return;
      targetSkinnedMesh.updateWorldMatrix(true,true);
-     const compatible=makeCrowdCompatibleClip(targetSkinnedMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
+     const compatible=makeCrowdCompatibleClip(targetSkinnedMesh,source.sourceSkeleton,source.clip,1.72*(p.crowdIdentityState?.stature||1)/Math.max(.5,source.sourceHeight));
      const previous=p.crowdActions?.run;
      const action=p.crowdMixer.clipAction(compatible.clip);
      action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(0);action.play();
