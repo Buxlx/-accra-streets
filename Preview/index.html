@@ -1753,6 +1753,61 @@ function sampleHumanGaitCurve(p,keys){
  for(let i=1;i<keys.length;i++){const a=keys[i-1],b=keys[i];if(p<=b[0]){const t=THREE.MathUtils.clamp((p-a[0])/Math.max(.0001,b[0]-a[0]),0,1),eased=t*t*(3-2*t);return THREE.MathUtils.lerp(a[1],b[1],eased);}}
  return keys[keys.length-1][1];
 }
+const GAIT_IK={
+ a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),
+ pole:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),target:new THREE.Vector3(),
+ current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),
+ rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
+ parentWorldQ:new THREE.Quaternion(),deltaQ:new THREE.Quaternion(),desiredWorldQ:new THREE.Quaternion()
+};
+function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
+ if(!root||!middle||!foot||middle.parent!==root||foot.parent!==middle)return Infinity;
+ const q=GAIT_IK;
+ root.updateWorldMatrix(true,true);
+ root.getWorldPosition(q.a);middle.getWorldPosition(q.b);foot.getWorldPosition(q.c);
+ foot.getWorldQuaternion(q.endWorldQ);
+ const upperLength=q.a.distanceTo(q.b),lowerLength=q.b.distanceTo(q.c);
+ if(upperLength<.05||lowerLength<.05)return Infinity;
+ q.dir.subVectors(targetWorld,q.a);
+ const rawDistance=q.dir.length();
+ if(rawDistance<1e-5)return Infinity;
+ const distance=THREE.MathUtils.clamp(rawDistance,Math.abs(upperLength-lowerLength)+.002,upperLength+lowerLength-.002);
+ q.dir.multiplyScalar(1/rawDistance);
+ q.pole.subVectors(poleWorld,q.a);
+ q.pole.addScaledVector(q.dir,-q.pole.dot(q.dir));
+ if(q.pole.lengthSq()<1e-6){
+  q.pole.subVectors(q.b,q.a).addScaledVector(q.dir,-q.b.clone().sub(q.a).dot(q.dir));
+ }
+ if(q.pole.lengthSq()<1e-6)return Infinity;
+ q.pole.normalize();
+ const along=(upperLength*upperLength+distance*distance-lowerLength*lowerLength)/(2*distance);
+ const height=Math.sqrt(Math.max(0,upperLength*upperLength-along*along));
+ q.desiredKnee.copy(q.a).addScaledVector(q.dir,along).addScaledVector(q.pole,height);
+ q.current.subVectors(q.b,q.a).normalize();
+ q.wanted.subVectors(q.desiredKnee,q.a).normalize();
+ q.deltaQ.setFromUnitVectors(q.current,q.wanted);
+ root.getWorldQuaternion(q.rootWorldQ);
+ q.desiredWorldQ.copy(q.deltaQ).multiply(q.rootWorldQ);
+ root.parent?.getWorldQuaternion(q.parentWorldQ);
+ if(root.parent)root.quaternion.copy(q.parentWorldQ.invert().multiply(q.desiredWorldQ));
+ else root.quaternion.copy(q.desiredWorldQ);
+ root.updateWorldMatrix(true,true);
+ middle.getWorldPosition(q.b);foot.getWorldPosition(q.c);
+ q.current.subVectors(q.c,q.b).normalize();
+ q.wanted.subVectors(targetWorld,q.b).normalize();
+ q.deltaQ.setFromUnitVectors(q.current,q.wanted);
+ middle.getWorldQuaternion(q.midWorldQ);
+ q.desiredWorldQ.copy(q.deltaQ).multiply(q.midWorldQ);
+ middle.parent?.getWorldQuaternion(q.parentWorldQ);
+ if(middle.parent)middle.quaternion.copy(q.parentWorldQ.invert().multiply(q.desiredWorldQ));
+ else middle.quaternion.copy(q.desiredWorldQ);
+ middle.updateWorldMatrix(true,true);
+ foot.parent.getWorldQuaternion(q.parentWorldQ);
+ foot.quaternion.copy(q.parentWorldQ.invert().multiply(q.endWorldQ));
+ foot.updateWorldMatrix(true,true);
+ foot.getWorldPosition(q.c);
+ return q.c.distanceTo(targetWorld);
+}
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
  const module=await ara3dModulePromise;return module.createCharacter;
@@ -3419,6 +3474,13 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const gaitWeight=THREE.MathUtils.damp(player.userData.gaitWeight??0,moving?1:0,moving?9:7,dt);
  // Normal walking has about 60–62% stance and 38–40% swing. The curves below
  // encode the eight clinical sub-phases rather than a sinusoidal knee kick.
+ const restState=player.userData.gaitRest||(player.updateWorldMatrix(true,true),player.userData.gaitRest={
+  left:(()=>{const p=resolveBone('LeftFoot').getWorldPosition(new THREE.Vector3());return player.worldToLocal(p.clone());})(),
+  right:(()=>{const p=resolveBone('RightFoot').getWorldPosition(new THREE.Vector3());return player.worldToLocal(p.clone());})()
+ });
+ const playerWorldQ=player.getWorldQuaternion(new THREE.Quaternion());
+ const forwardWorld=new THREE.Vector3(0,0,-1).applyQuaternion(playerWorldQ);
+ const ikErrors={left:0,right:0};
  const leg=(side,offset)=>{
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
   const hip=sampleHumanGaitCurve(p,HUMAN_GAIT_CURVES.hip),knee=sampleHumanGaitCurve(p,HUMAN_GAIT_CURVES.knee),ankle=sampleHumanGaitCurve(p,HUMAN_GAIT_CURVES.ankle),toe=sampleHumanGaitCurve(p,HUMAN_GAIT_CURVES.toe);
@@ -3434,7 +3496,24 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose(side+'Leg',kneeAngle+landingImpact*.14,0,0);
   pose(side+'Foot',ankleAngle+landingImpact*.06,0,0);
   pose(side+'ToeBase',toe*gaitWeight,0,0);
-  return {phase:p,hip:hipAngle,knee:kneeAngle,ankle:ankleAngle,toe,stance,lift};
+  let ikError=0;
+  if(onGround&&gaitWeight>.08){
+   const rest=restState[side.toLowerCase()],stepReach=gaitLength*.31;
+   const targetLocal=new THREE.Vector3(rest.x,rest.y,rest.z);
+   if(stance)targetLocal.z+=-stepReach+(2*stepReach)*(p/.62);
+   else{
+    const t=THREE.MathUtils.clamp((p-.62)/.38,0,1),ease=t*t*(3-2*t);
+    targetLocal.z+=stepReach-(2*stepReach)*ease;
+    targetLocal.y+=Math.sin(Math.PI*t)*THREE.MathUtils.lerp(.13,.19,runBlend);
+   }
+   const targetWorld=player.localToWorld(targetLocal);
+   const thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
+   const kneeWorld=shin.getWorldPosition(new THREE.Vector3());
+   const poleWorld=kneeWorld.addScaledVector(forwardWorld,.42);
+   ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
+   ikErrors[side.toLowerCase()]=ikError;
+  }
+  return {phase:p,hip:hipAngle,knee:kneeAngle,ankle:ankleAngle,toe,stance,lift,ikError};
  };
  const left=leg('Left',0),right=leg('Right',.5);
  // Contralateral arm swing is deliberately smaller than leg excursion.
@@ -3485,7 +3564,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    leftAnkle:+left.ankle.toFixed(3),rightAnkle:+right.ankle.toFixed(3),
    leftStance:left.stance,rightStance:right.stance,
    strideLength:+gaitLength.toFixed(2),stanceRatio:.62,
-   legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg')),
+   legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg')&&resolveBone('LeftFoot')&&resolveBone('RightFoot')),ikLeft:+ikErrors.left.toFixed(4),ikRight:+ikErrors.right.toFixed(4),
    alternating:Math.abs(left.phase-right.phase)>.49&&Math.abs(left.phase-right.phase)<.51
   };
  }
