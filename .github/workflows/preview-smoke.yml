@@ -260,11 +260,33 @@ jobs:
           await page.evaluate(d => window.__ACCRA_DEBUG__.setPlayerPosition(d.x,d.z+1.15), testDoor);
           await page.keyboard.press('e');
           await page.waitForFunction(id => window.__ACCRA_DEBUG__.roomAccessState().doors.some(d=>d.building===id&&d.open), testDoor.building, {timeout:5000});
-          await page.evaluate(d => window.__ACCRA_DEBUG__.setPlayerPosition(d.x,d.z-.85), testDoor);
           await page.keyboard.press('e');
-          const roomExit = await page.evaluate(d => ({door:window.__ACCRA_DEBUG__.roomAccessState().doors.find(x=>x.building===d.building),player:window.__ACCRA_DEBUG__.physicsState()}), testDoor);
-          if(roomExit.door.open || roomExit.player.z <= testDoor.z+.45) throw new Error('Player could not leave the room through its doorway: '+JSON.stringify(roomExit));
-          console.log('PASS: room door opens from outside, player crosses the threshold, and E exits cleanly');
+          await page.waitForFunction(id => window.__ACCRA_DEBUG__.roomAccessState().activeInteriorBuildingId===id, testDoor.building, {timeout:5000});
+          await page.evaluate(d => window.__ACCRA_DEBUG__.setPlayerPositionForTest(d.x,d.z-.85), testDoor);
+          await page.keyboard.press('e');
+          const roomExit = await page.evaluate(d => ({room:window.__ACCRA_DEBUG__.roomAccessState(),door:window.__ACCRA_DEBUG__.roomAccessState().doors.find(x=>x.building===d.building),player:window.__ACCRA_DEBUG__.physicsState()}), testDoor);
+          if(roomExit.door.open || roomExit.room.activeInteriorBuildingId!==null || roomExit.player.z <= testDoor.z+.45) throw new Error('Player could not leave the room through its doorway: '+JSON.stringify(roomExit));
+          console.log('PASS: room door opens, player enters, interior state activates, and E exits only at the doorway');
+          const sleepSetup=await page.evaluate(d=>{
+            const api=window.__ACCRA_DEBUG__,bed=api.bedState().find(b=>b.houseId===d.building);
+            if(!bed)throw new Error('No bed belongs to the tested enterable building: '+JSON.stringify({building:d.building,beds:api.bedState().slice(0,5)}));
+            api.advanceWorldClockForTest(22);api.setPlayerConditionForTest(11,5);
+            api.setPlayerPositionForTest(d.x,d.z+1.15);
+            return {bed,door:d,clockBefore:api.worldClockState()};
+          },testDoor);
+          await page.keyboard.press('e');
+          await page.waitForFunction(id=>window.__ACCRA_DEBUG__.roomAccessState().doors.some(d=>d.building===id&&d.open),testDoor.building,{timeout:5000});
+          await page.keyboard.press('e');
+          await page.waitForFunction(id=>window.__ACCRA_DEBUG__.roomAccessState().activeInteriorBuildingId===id,testDoor.building,{timeout:5000});
+          await page.evaluate(b=>window.__ACCRA_DEBUG__.setPlayerPositionForTest(b.x,b.z),sleepSetup.bed);
+          await page.keyboard.press('e');
+          await page.waitForFunction(()=>{const s=window.__ACCRA_DEBUG__.sleepState();return s.phase==='awake'&&s.overlayDisplay==='none'&&Math.abs(s.hour-7)<.02;},null,{timeout:7000});
+          const slept=await page.evaluate(()=>({sleep:window.__ACCRA_DEBUG__.sleepState(),clock:window.__ACCRA_DEBUG__.worldClockState(),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1'),room:window.__ACCRA_DEBUG__.roomAccessState()}));
+          if(slept.sleep.health!==slept.sleep.maxHealth||slept.sleep.stamina!==100||slept.clock.display!=='07:00 AM'||slept.room.activeInteriorBuildingId!==testDoor.building||!slept.anchor)throw new Error('Bed sleep did not safely advance to morning and restore the player: '+JSON.stringify(slept));
+          await page.evaluate(d=>window.__ACCRA_DEBUG__.setPlayerPositionForTest(d.x,d.z-.85),testDoor);
+          await page.keyboard.press('e');
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__.roomAccessState().activeInteriorBuildingId===null,null,{timeout:5000});
+          console.log('PASS: interior bed is interactable, fades through a sleep cycle, persists next-morning time and restores health/stamina');
           // Every resident gets an individual voice, interest, ambition and persisted dialogue record.
           const residents = await page.evaluate(() => window.__ACCRA_DEBUG__.npcConversationState());
           if(residents.length!==54 || new Set(residents.map(n=>n.profile.interest)).size!==54 || new Set(residents.map(n=>n.profile.ambition)).size!==54) throw new Error('NPC conversation identities are not individually distinct: '+JSON.stringify({count:residents.length,interests:new Set(residents.map(n=>n.profile.interest)).size,ambitions:new Set(residents.map(n=>n.profile.ambition)).size}));
