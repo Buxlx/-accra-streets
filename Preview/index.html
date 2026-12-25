@@ -1933,12 +1933,24 @@ const RETARGET_BONE_ALIASES={
  LeftFoot:['footl','leftfoot'],RightFoot:['footr','rightfoot'],
  LeftToeBase:['balll','lefttoebase'],RightToeBase:['ballr','righttoebase']
 };
+const CROWD_RETARGET_REQUIRED={
+ Hips:['hips','pelvis'],Spine:['spine','spine01','spine_01'],Head:['head'],
+ LeftArm:['leftarm','upperarml','upperarm_l'],RightArm:['rightarm','upperarmr','upperarm_r'],
+ LeftUpLeg:['leftupleg','thighl','thigh_l'],RightUpLeg:['rightupleg','thighr','thigh_r'],
+ LeftLeg:['leftleg','calfl','calf_l'],RightLeg:['rightleg','calfr','calf_r'],
+ LeftFoot:['leftfoot','footl','foot_l'],RightFoot:['rightfoot','footr','foot_r']
+};
 function normalizeRigBoneName(name){return String(name||'').toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');}
+function findCanonicalCrowdBone(skeleton,canonical){
+ const candidates=new Set([canonical,...(CROWD_RETARGET_REQUIRED[canonical]||[])].map(normalizeRigBoneName));
+ return skeleton.bones.find(b=>candidates.has(normalizeRigBoneName(b.name)))||null;
+}
 function buildCrowdRetargetNames(targetMesh,sourceSkeleton){
  const sourceByName=new Map(sourceSkeleton.bones.map(b=>[normalizeRigBoneName(b.name),b.name])),names={};
  for(const targetBone of targetMesh.skeleton.bones){
   const targetName=targetBone.name,normalized=normalizeRigBoneName(targetName);
-  const candidates=[normalized,...(RETARGET_BONE_ALIASES[targetName]||[])];
+  const canonical=Object.keys(CROWD_RETARGET_REQUIRED).find(key=>CROWD_RETARGET_REQUIRED[key].some(alias=>normalizeRigBoneName(alias)===normalized)||normalizeRigBoneName(key)===normalized);
+  const candidates=[normalized,...(RETARGET_BONE_ALIASES[canonical||targetName]||[])];
   const finger=targetName.match(/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/);
   if(finger){
    const side=finger[1]==='Left'?'l':'r',segment=String(Number(finger[3])).padStart(2,'0');
@@ -1965,17 +1977,17 @@ function makeCrowdSkinnedClip(targetMesh,sourceClip){
 }
 function makeCrowdCompatibleClip(targetMesh,sourceSkeleton,sourceClip,scale=1){
  const names=buildCrowdRetargetNames(targetMesh,sourceSkeleton);
- const required=['Hips','Spine','Head','LeftArm','RightArm','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot'];
- const missing=required.filter(name=>!names[name]);
+ const required=Object.keys(CROWD_RETARGET_REQUIRED),targetBones=Object.fromEntries(required.map(name=>[name,findCanonicalCrowdBone(targetMesh.skeleton,name)]));
+ const missing=required.filter(name=>!targetBones[name]||!names[targetBones[name].name]);
  if(missing.length)throw new Error('Crowd humanoid retarget map is missing critical bones: '+missing.join(', ')+'; target='+targetMesh.skeleton.bones.slice(0,24).map(b=>b.name).join('|')+'; source='+sourceSkeleton.bones.slice(0,24).map(b=>b.name).join('|'));
- const sourceHip=names.Hips;
+ const sourceHip=names[targetBones.Hips.name];
  const clip=retargetAnimationClip(targetMesh,sourceSkeleton,sourceClip,{
   names,hip:sourceHip,fps:30,scale,
   preserveBoneMatrix:true,preserveBonePositions:true,useTargetMatrix:false
  });
- const requiredTracks=required.filter(name=>clip.tracks.some(track=>track.name.startsWith('.bones['+name+'].')));
+ const requiredTracks=required.filter(name=>clip.tracks.some(track=>track.name.startsWith('.bones['+targetBones[name].name+'].')));
  if(requiredTracks.length!==required.length)throw new Error('Retargeted run clip did not bind every major limb: '+requiredTracks.join(', '));
- return {clip,mappedBones:Object.keys(names).length,acceptedTracks:clip.tracks.length,requiredTracks,droppedMorphTracks:0,droppedMissingNodeTracks:sourceSkeleton.bones.length-Object.keys(names).length,sourceHip};
+ return {clip,mappedBones:Object.keys(names).length,acceptedTracks:clip.tracks.length,requiredTracks,requiredBoneNames:Object.fromEntries(required.map(name=>[name,targetBones[name].name])),droppedMorphTracks:0,droppedMissingNodeTracks:sourceSkeleton.bones.length-Object.keys(names).length,sourceHip};
 }
 let crowdRunTemplateDiagnostics={ready:false,trackCount:0,sourceBoneCount:0,sourceHeight:0,preset:null};
 function getCrowdRunTemplate(){
@@ -2014,7 +2026,7 @@ async function validateCrowdRunRetargetAssets(){
   const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
   const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
   action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
-  const probe=targetMesh.skeleton.getBoneByName('LeftUpLeg'),before=probe.quaternion.clone();
+  const probe=findCanonicalCrowdBone(targetMesh.skeleton,'LeftUpLeg'),before=probe.quaternion.clone();
   mixer.update(Math.min(.22,Math.max(.08,compatible.clip.duration*.22)));
   const poseDelta=before.angleTo(probe.quaternion);
   const result={type,mappedBones:compatible.mappedBones,acceptedTracks:compatible.acceptedTracks,requiredTracks:compatible.requiredTracks.length,poseDelta:+poseDelta.toFixed(5),clip:compatible.clip.name};
