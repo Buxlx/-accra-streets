@@ -1875,7 +1875,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
 // residents stream in only around the player, then are reused from four shared GLBs.
 const crowdActorMixers=[];
-let crowdStreamClock=0,crowdVisibilityClock=0,crowdNearestCache=[],crowdActiveIdsCache=new Set(),crowdDesiredIdsCache=new Set(),crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
+let crowdStreamClock=0,crowdVisibilityClock=0,crowdGameplayWarmup=0,crowdAttachInFlight=false,crowdNearestCache=[],crowdActiveIdsCache=new Set(),crowdDesiredIdsCache=new Set(),crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
 const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:56,CROWD_DETAIL_BUDGET=mobileDevice?2:6,CROWD_PRELOAD_BUDGET=8;
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
@@ -2055,7 +2055,10 @@ function updateCrowdStreaming(dt){
  // Do not decode large facial rigs behind the character-selection screen.
  // The menu already has a complete player preview; resident GLBs are streamed
  // only after the player enters the district, preventing startup contention.
- if(!document.body.classList.contains('game-active')){crowdActiveActors=0;crowdFacialActors=0;return;}
+ if(!document.body.classList.contains('game-active')){crowdGameplayWarmup=0;crowdActiveActors=0;crowdFacialActors=0;return;}
+ // Let the first playable frames settle before starting large morph-rig work.
+ // This avoids a hitch precisely when the player enters the district.
+ if(crowdGameplayWarmup<2.25){crowdGameplayWarmup=Math.min(2.25,crowdGameplayWarmup+dt);return;}
  // Always warm the nearest authored residents, even when the player's spawn is
  // temporarily more than the visible-detail radius from the pedestrian lanes.
  // Rendering remains distance-gated; this only removes the dead zone where no
@@ -2090,8 +2093,12 @@ function updateCrowdStreaming(dt){
  }
  if(crowdStreamClock>=.45){
   crowdStreamClock=0;
-  // Preload the nearest 12 rigged residents; four shared archetypes are reused.
-  for(const item of nearest.slice(0,CROWD_PRELOAD_BUDGET))if(!item.p.crowdActorRoot&&!item.p.crowdLoading)attachDetailedResident(item.p);
+  // Build only one skinned resident at a time. A burst of cloneSkinned calls
+  // can otherwise land in one microtask after a shared GLB finishes parsing.
+  if(!crowdAttachInFlight){
+   const next=nearest.slice(0,CROWD_PRELOAD_BUDGET).find(item=>!item.p.crowdActorRoot&&!item.p.crowdLoading);
+   if(next){crowdAttachInFlight=true;attachDetailedResident(next.p).finally(()=>{crowdAttachInFlight=false;});}
+  }
  }
  crowdActiveActors=0;crowdFacialActors=0;
  for(const p of pedestrians){
