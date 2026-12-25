@@ -97,8 +97,9 @@ jobs:
           if(menu.population.agents!==54||menu.population.mindGraphs!==54)throw new Error('Resident simulation did not initialise: '+JSON.stringify(menu.population));
           if(menu.population.crowdLoading!==0||menu.population.crowdAssets!==0)throw new Error('Crowd GLBs are being decoded before gameplay starts: '+JSON.stringify(menu.population));
           if(menu.graphics&&!menu.graphics.aces)throw new Error('ACES tone mapping is not active: '+JSON.stringify(menu.graphics));
+          await page.waitForFunction(()=>{const b=document.getElementById('enter');return !!b&&!b.disabled;},null,{timeout:15000});
           await page.locator('#enter').click();
-          await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:15000});
+          await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:15000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
