@@ -2326,6 +2326,8 @@ function createVolumetricDust(){
   vertexShader:'varying vec3 vTideWorldPos;void main(){vec4 world=modelMatrix*vec4(position,1.0);vTideWorldPos=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}',
   fragmentShader:[
    'precision mediump float;',
+   '#include <tonemapping_pars_fragment>',
+   '#include <colorspace_pars_fragment>',
    'varying vec3 vTideWorldPos;',
    'uniform float uTime;uniform float uDensity;uniform vec3 uColor;uniform vec3 uCenter;uniform vec3 uHalfSize;uniform vec2 uWind;uniform vec3 uCamera;',
    'float tideHash(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}',
@@ -3421,17 +3423,9 @@ Object.defineProperties(window.__ACCRA_DEBUG__,{
 window.__ACCRA_DEBUG__.residentialArchitectureState=()=>({...residentialArchitecturePack});
 window.__ACCRA_DEBUG__.playerBootstrapState=()=>({...playerBootstrap,elapsedMs:playerBootstrap.startedAt?Math.round(performance.now()-playerBootstrap.startedAt):0});
 window.__ACCRA_DEBUG__.graphicsState=()=>({aces:renderer.toneMapping===THREE.ACESFilmicToneMapping,softShadows:renderer.shadowMap.type===THREE.PCFSoftShadowMap,ssao:!!ssaoPass?.enabled,bloom:!!bloomPass?.enabled,planarReflection:!!coastalReflector?.visible,volumetricDust:!!volumetricFogVolume?.visible,flagSubsurface:typeof flagMaterial?.onBeforeCompile==='function',vehicleFresnel:typeof vehicleBluePaint?.onBeforeCompile==='function',sandNoise:!!coastalSoil.normalMap&&!!coastalSoil.roughnessMap,rockCracks:!!shrineStone.normalMap,chromeRoughness:!!chromePBR.roughnessMap,rustRoughness:!!rustPBR.roughnessMap,waterCaustics:!!waterCausticMap,sunkenRocks:shrineGrotto.children.filter(o=>o.name?.startsWith('TIDEMARK_Sunken_Caustic_Rock_')).length,qualityMode:qualityProfile.mode,postFx:{...postFxState}});
-Object.defineProperty(window.__ACCRA_DEBUG__,'residentialArchitectureState',{
- configurable:false,enumerable:true,get:()=>()=>({...residentialArchitecturePack})
-});
-Object.defineProperty(window.__ACCRA_DEBUG__,'architectureState',{
- configurable:false,enumerable:true,get:()=>()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size})
-});
 
 
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(document.getElementById('start').style.display!=='none')resizeShowcase();else{renderer.setSize(innerWidth,innerHeight);resizePostProcessing();}});
-window.__ACCRA_DEBUG__.residentialArchitectureState=()=>({...residentialArchitecturePack});
-window.__ACCRA_DEBUG__.architectureState=()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size});
 
 </script>
 </body></html>
