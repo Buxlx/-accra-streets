@@ -2037,9 +2037,12 @@ async function preloadAvatarAssets(){
   });
   const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
   playerAnimationClips=['Idle','Walk','Run',...(playerActions.JumpStart?['JumpStart']:[]),...(playerActions.JumpAir?['JumpAir']:[]),...(playerActions.JumpLand?['JumpLand']:[]),...(playerActions.Fall?['Fall']:[])];playerAvatarReady=true;selectedAvatarPreset=index;
+  // Readiness and the entry control are one state transition: a complete
+  // skinned fallback must always be enterable even while a larger preset loads.
+  const readyEnter=document.getElementById('enter');if(readyEnter){readyEnter.disabled=false;readyEnter.textContent='ENTER DISTRICT';}
   document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
   document.getElementById('avatar-customizer').style.display='none';
-  if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index});}
+  if(window.__ACCRA_DEBUG__){Object.assign(window.__ACCRA_DEBUG__,{playerBoneCount:Object.keys(playerRigBones).length,playerAnimationClips,playerAsset:label,playerSkinnedMeshes:skinnedMeshes,playerVertexCount:vertexCount,playerMaterialCount:materialCount,selectedAvatarPreset:index,entryState:()=>{const e=document.getElementById('enter');return {ready:playerAvatarReady,disabled:!!e?.disabled,label:e?.textContent,startDisplay:document.getElementById('start')?.style.display||''};}});}
   say('Loaded '+label+' avatar.');
  }
  async function buildCustomAvatar(){
