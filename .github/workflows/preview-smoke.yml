@@ -168,7 +168,7 @@ jobs:
           const walkLane=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,a=d.locomotionState().cameraYaw,fx=-Math.sin(a),fz=-Math.cos(a);for(let z=44;z>=30;z-=2)for(let x=-30;x<=30;x+=2)if(!d.blockedAt(x,z)&&!d.blockedAt(x+fx*.9,z+fz*.9)&&!d.blockedAt(x+fx*1.8,z+fz*1.8)&&!d.blockedAt(x+fx*3,z+fz*3))return {x,z};throw new Error('No clear forward movement lane outside the traffic corridor');});
           await page.evaluate(p=>window.__ACCRA_DEBUG__.setPlayerPosition(p.x,p.z),walkLane);
           await page.evaluate(() => window.__ACCRA_DEBUG__.setKey('KeyW',true));
-          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.keyW===true&&window.__ACCRA_DEBUG__?.moveLength>0,null,{timeout:5000});
+          await page.waitForFunction(() => window.__ACCRA_DEBUG__?.keyW===true&&window.__ACCRA_DEBUG__?.moveLength>0,null,{timeout:5000}).catch(async error=>{const state=await page.evaluate(()=>({input:window.__ACCRA_DEBUG__?.movementInputState?.(),physics:window.__ACCRA_DEBUG__?.physicsState(),locomotion:window.__ACCRA_DEBUG__?.locomotionState(),performance:window.__ACCRA_DEBUG__?.performanceState(),startDisplay:document.getElementById('start')?.style.display,visibility:document.visibilityState}));throw new Error('Walk input-to-physics diagnostic: '+JSON.stringify({walkLane,state,error:error.message}));});
           await page.waitForTimeout(950);
           const walkMotion = await page.evaluate(() => window.__ACCRA_DEBUG__.locomotionState());
           const walkPhysics = await page.evaluate(() => window.__ACCRA_DEBUG__.physicsState());
