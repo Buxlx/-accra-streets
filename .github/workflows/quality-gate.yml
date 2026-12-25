@@ -111,6 +111,9 @@ jobs:
             surfaces:window.__ACCRA_DEBUG__?.humanMaterialState
           }));
           if(!avatarQuality.asset||/Amani instant fallback/i.test(avatarQuality.asset)||avatarQuality.bones<50||avatarQuality.skinnedMeshes<1||avatarQuality.vertices<10000||!avatarQuality.clips?.includes('Walk')||!avatarQuality.clips?.includes('Run')||!avatarQuality.surfaces?.skinNormalAssigned||!avatarQuality.surfaces?.fabricNormalAssigned)throw new Error('Full player avatar rig, mesh density or authored locomotion clips are incomplete: '+JSON.stringify(avatarQuality));
+          const crowdRetarget=await page.evaluate(()=>window.__ACCRA_DEBUG__.validateCrowdRunRetarget());
+          console.log('CROWD_RUN_RETARGET_DIAGNOSTICS',JSON.stringify(crowdRetarget));
+          if(crowdRetarget.length!==4||crowdRetarget.some(x=>x.mappedBones<11||x.acceptedTracks<25||x.requiredTracks!==11||x.poseDelta<.001))throw new Error('Crowd Run animation failed cross-rig retarget or did not animate a target skeleton: '+JSON.stringify(crowdRetarget));
           await page.locator('#enter').click();
           await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:60000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
@@ -170,7 +173,7 @@ jobs:
           if(!Number.isFinite(game.water.foamSwash)||Math.abs(waterAfter.foamSwash-game.water.foamSwash)<0.0001)throw new Error('Shoreline foam swash is not animating: '+JSON.stringify({before:game.water.foamSwash,after:waterAfter.foamSwash}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
-          console.log('PASS: full-detail player rig and authored clips, skin/fabric PBR detail, mocap-calibrated cadence, toe articulation, forward/strafe/backward foot planning, walk/jog/run transitions, terrain-sampled planted-foot IK and alternating gait under forward/strafe/reverse input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
+          console.log('PASS: full-detail player rig and authored clips, all four crowd rigs with cross-skeleton Run retargeting, skin/fabric PBR detail, mocap-calibrated cadence, toe articulation, forward/strafe/backward foot planning, walk/jog/run transitions, terrain-sampled planted-foot IK and alternating gait under forward/strafe/reverse input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
           console.log('NOTE: SwiftShader is a software renderer; its FPS is telemetry only and is not accepted as a physical-GPU 60 FPS benchmark.');
           await browser.close();
           JS
