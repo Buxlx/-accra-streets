@@ -2521,9 +2521,8 @@ function optimizeStaticEnvironment(){
    shared=material.clone();shared.color?.set(0xffffff);shared.vertexColors=true;shared.needsUpdate=true;
    materialCache.set(signature,shared);
   }
-  // Keep the original base tint before switching to the neutral shared shader.
-  const sourceColor=material.color?.clone()||new THREE.Color(0xffffff);
-  object.material=shared;
+  // Keep source meshes and their materials untouched until a full batch
+  // has merged successfully. Singletons and failed merges retain exact albedo.
   // Every merged geometry receives a normalized vec3 color attribute, so
   // source meshes with and without vertex colors can still be combined safely.
   const attrs='index:'+!!object.geometry.index+'|'+Object.entries(object.geometry.attributes).filter(([name])=>name!=='color').sort((a,b)=>a[0].localeCompare(b[0])).map(([name,attr])=>name+':'+attr.itemSize+':'+attr.normalized+':'+attr.array.constructor.name).join(',');
