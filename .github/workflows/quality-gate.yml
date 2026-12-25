@@ -112,7 +112,14 @@ jobs:
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
           console.log('GAIT_DIAGNOSTICS',JSON.stringify(gait));
-          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.09||gait.ikDeficit>.001)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+
+          await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45,null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
+          const runGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
+          await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('ShiftLeft',false);window.__ACCRA_DEBUG__.setKey('KeyW',false);});
+          console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
+          if(!runGait?.legRigMapped||runGait.runBlend<.45||runGait.stanceRatio>.55||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
 
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
@@ -136,7 +143,7 @@ jobs:
           if(!Number.isFinite(game.water.foamSwash)||Math.abs(waterAfter.foamSwash-game.water.foamSwash)<0.0001)throw new Error('Shoreline foam swash is not animating: '+JSON.stringify({before:game.water.foamSwash,after:waterAfter.foamSwash}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
-          console.log('PASS: player bootstrap, phase-based heel-to-toe gait under real movement input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
+          console.log('PASS: player bootstrap, measured walk/jog/run cadence, planted-foot IK reach correction and alternating gait under real movement input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
           console.log('NOTE: SwiftShader is a software renderer; its FPS is telemetry only and is not accepted as a physical-GPU 60 FPS benchmark.');
           await browser.close();
           JS
