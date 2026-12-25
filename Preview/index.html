@@ -2604,7 +2604,7 @@ cloudMaterial.opacity=THREE.MathUtils.damp(cloudMaterial.opacity,cloudOpacity,1.
 const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);syncRoadWetness();for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
 worldHour=currentWorldHour();nightMode=worldHour>=19||worldHour<6;
 const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5);nightBlend=Math.max(duskBlend,dawnBlend);
-const targetSkyColor.lerpColors(daySkyColor,nightSkyColor,nightBlend);
+targetSkyColor.lerpColors(daySkyColor,nightSkyColor,nightBlend);
 scene.background.lerp(targetSkyColor,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSkyColor,1-Math.exp(-dt*1.8));
 const worldMinute=Math.floor(worldHour*60);if(worldMinute!==lastWorldClockMinute){lastWorldClockMinute=worldMinute;worldClockHud.textContent=formatWorldTime(worldHour)+' · ACCRA';}
 starMat.opacity=THREE.MathUtils.damp(starMat.opacity,nightBlend*.9,1.15,dt);
