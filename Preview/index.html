@@ -1459,6 +1459,9 @@ const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_P
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
 const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
+const playerBootstrap={stage:'idle',asset:null,loadedBytes:0,totalBytes:0,error:null,startedAt:0,elapsedMs:0};
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+window.__ACCRA_DEBUG__.playerBootstrapState=()=>({...playerBootstrap,elapsedMs:playerBootstrap.startedAt?Math.round(performance.now()-playerBootstrap.startedAt):0});
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null;
@@ -1606,7 +1609,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  playerAnimationClips=['Idle','Walk','Run',...(playerActions.JumpStart?['JumpStart']:[]),...(playerActions.JumpAir?['JumpAir']:[]),...(playerActions.JumpLand?['JumpLand']:[]),...(playerActions.Jump?['Jump']:[])];
  playerAvatarReady=true;selectedAvatarPreset=index;installFreeMotionLibrary(hero);
  document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.avatar)===index)));
- if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerSkinnedMeshes=playerSkinnedMeshes;window.__ACCRA_DEBUG__.playerVertexCount=playerVertexCount;window.__ACCRA_DEBUG__.playerMaterialCount=playerMaterials.size;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;}
+ if(window.__ACCRA_DEBUG__){window.__ACCRA_DEBUG__.playerBoneCount=Object.keys(playerRigBones).length;window.__ACCRA_DEBUG__.playerSkinnedMeshes=playerSkinnedMeshes;window.__ACCRA_DEBUG__.playerVertexCount=playerVertexCount;window.__ACCRA_DEBUG__.playerMaterialCount=playerMaterials.size;window.__ACCRA_DEBUG__.playerAnimationClips=playerAnimationClips;window.__ACCRA_DEBUG__.playerAsset=assetName;window.__ACCRA_DEBUG__.selectedAvatarPreset=index;window.__ACCRA_DEBUG__.playerBootstrapState=()=>({...playerBootstrap,elapsedMs:playerBootstrap.startedAt?Math.round(performance.now()-playerBootstrap.startedAt):0});}
  say('Loaded '+assetName+' avatar.');
 }
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
@@ -1898,17 +1901,42 @@ function markCrowdAssetPolicy(){
   crowdRenderMode:'nearby-streamed-authored-skinned-only'
  });
 }
+function loadStartupCharacterGLB(url){
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();playerBootstrap.stage='fetching';playerBootstrap.asset=url;
+  xhr.open('GET',url,true);xhr.responseType='arraybuffer';xhr.timeout=25000;
+  xhr.onprogress=event=>{playerBootstrap.loadedBytes=event.loaded;playerBootstrap.totalBytes=event.total||0;};
+  xhr.onerror=()=>reject(new Error('Startup character network error ('+xhr.status+'): '+url));
+  xhr.ontimeout=()=>reject(new Error('Startup character request timed out after 25 seconds: '+url));
+  xhr.onabort=()=>reject(new Error('Startup character request aborted: '+url));
+  xhr.onload=()=>{
+   if(xhr.status<200||xhr.status>=300){reject(new Error('Startup character HTTP '+xhr.status+': '+url));return;}
+   const buffer=xhr.response;
+   if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20){reject(new Error('Startup character GLB is empty or truncated: '+url));return;}
+   const header=new DataView(buffer);
+   if(header.getUint32(0,true)!==0x46546c67){reject(new Error('Startup character response is not a GLB file (HTTP '+xhr.status+'): '+url));return;}
+   playerBootstrap.loadedBytes=buffer.byteLength;playerBootstrap.totalBytes=buffer.byteLength;playerBootstrap.stage='parsing';
+   const base=new URL('.',new URL(url,location.href)).href;
+   const parseTimer=setTimeout(()=>reject(new Error('Startup character GLB parsing exceeded 30 seconds: '+url)),30000);
+   characterLoader.parse(buffer,base,gltf=>{clearTimeout(parseTimer);playerBootstrap.stage='parsed';resolve(gltf);},error=>{clearTimeout(parseTimer);reject(error);});
+  };
+  playerBootstrap.startedAt=performance.now();xhr.send();
+ });
+}
 async function preloadAvatarAssets(){
-  // A complete, compact skinned avatar is the first visible player. Load it
-  // before larger wardrobe GLBs, then upgrade in the background. Never expose
-  // the primitive construction rig while authored characters are fetched.
+  // Parse the small bundled first-player GLB through the same ArrayBuffer path
+  // used by the working crowd stream. It has no meshopt extension, so the
+  // startup avatar does not need to wait on the meshopt worker pool.
+  // Full wardrobe rigs upgrade it in the background after the first frame.
   playerAvatarReady=false;player.visible=false;for(const child of playerFallbackChildren)child.visible=false;
   const enterNow=document.getElementById('enter');
   if(enterNow){enterNow.disabled=true;enterNow.textContent='PREPARING CHARACTER…';}
   try{
-   const fallback=await loadCharacterGLB('./assets/Accra_Vendor_Amani.glb');
-   installCharacter(fallback,'Amani instant fallback',0);
+   const fallback=await loadStartupCharacterGLB('./assets/Accra_Vendor_Amani.glb');
+   playerBootstrap.stage='installing';installCharacter(fallback,'Amani instant fallback',0);
+   playerBootstrap.stage='ready';playerBootstrap.elapsedMs=Math.round(performance.now()-playerBootstrap.startedAt);
   }catch(error){
+   playerBootstrap.stage='error';playerBootstrap.error=String(error?.message||error);
    console.error('Bundled instant character could not load:',error);
    const enter=document.getElementById('enter');if(enter){enter.disabled=true;enter.textContent='CHARACTER UNAVAILABLE';}
    say('Character assets failed to load. Reload when connected.');return;
