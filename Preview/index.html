@@ -1649,7 +1649,7 @@ function talkToPedestrian(index){
 // morph-target rigs never monopolise the render thread. Fall back to the
 // synchronous decoder if module workers are unavailable on a host.
 const meshoptWorkers=[],meshoptDecodeQueue=[];
-const meshoptWorkerLimit=mobileDevice?4:6;
+const meshoptWorkerLimit=mobileDevice?2:3;
 let meshoptJobId=0,meshoptWorkerDisabled=false,meshoptWorkerFallbackCount=0,meshoptWorkerFallbackReason=null;
 function syncMeshoptJob(job){
  try{const output=new ArrayBuffer(job.count*job.stride);MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output),job.count,job.stride,new Uint8Array(job.source),job.mode,job.filter);job.resolve(new Uint8Array(output));}
@@ -1876,7 +1876,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
 // residents stream in only around the player, then are reused from four shared GLBs.
 const crowdActorMixers=[];
 let crowdStreamClock=0,crowdVisibilityClock=0,crowdNearestCache=[],crowdActiveIdsCache=new Set(),crowdDesiredIdsCache=new Set(),crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
-const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:56,CROWD_DETAIL_BUDGET=mobileDevice?2:8,CROWD_PRELOAD_BUDGET=12;
+const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:56,CROWD_DETAIL_BUDGET=mobileDevice?2:6,CROWD_PRELOAD_BUDGET=8;
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
 const crowdTemplateStatus=['idle','idle','idle','idle'];
@@ -2052,6 +2052,10 @@ function refreshCrowdStreamingSelection(){
  }
 }
 function updateCrowdStreaming(dt){
+ // Do not decode large facial rigs behind the character-selection screen.
+ // The menu already has a complete player preview; resident GLBs are streamed
+ // only after the player enters the district, preventing startup contention.
+ if(!document.body.classList.contains('game-active')){crowdActiveActors=0;crowdFacialActors=0;return;}
  // Always warm the nearest authored residents, even when the player's spawn is
  // temporarily more than the visible-detail radius from the pedestrian lanes.
  // Rendering remains distance-gated; this only removes the dead zone where no
