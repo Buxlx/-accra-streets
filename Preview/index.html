@@ -291,11 +291,19 @@ function surfaceMaps(base){
  const key=typeof base==='number'?base:new THREE.Color(base).getHex();if(surfaceCache.has(key))return surfaceCache.get(key);
  const size=256,baseColor=new THREE.Color(key),data=new Uint8Array(size*size*4),heightData=new Uint8Array(size*size*4),normalData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4);
  const hash=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
- const smoothNoise=(x,y,scale,seed)=>{const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);const a=hash(ix,iy,seed),b=hash(ix+1,iy,seed),c=hash(ix,iy+1,seed),d=hash(ix+1,iy+1,seed);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,ux),THREE.MathUtils.lerp(c,d,ux),uy)};
+ // Integer lattice periods make the generated atlas genuinely seamless under
+ // RepeatWrapping. This avoids the thin, repeating edge seams created by clamping
+ // non-periodic noise at the texture boundary.
+ const periodicNoise=(x,y,cells,seed)=>{
+  const gx=x/size*cells,gy=y/size*cells,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;
+  const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy),wrap=n=>((n%cells)+cells)%cells;
+  const a=hash(wrap(ix),wrap(iy),seed),b=hash(wrap(ix+1),wrap(iy),seed),c=hash(wrap(ix),wrap(iy+1),seed),d=hash(wrap(ix+1),wrap(iy+1),seed);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,ux),THREE.MathUtils.lerp(c,d,ux),uy);
+ };
  const heights=new Float32Array(size*size);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const i=y*size+x,broad=smoothNoise(x,y,82,key),mid=smoothNoise(x,y,23,key+3),grain=smoothNoise(x,y,5,key+7),fine=hash(x,y,key+11);
-  const runoff=Math.pow(Math.max(0,Math.sin((x*.031+y*.017+key)*2.4)),18)*.16;
+  const i=y*size+x,broad=periodicNoise(x,y,3,key),mid=periodicNoise(x,y,12,key+3),grain=periodicNoise(x,y,48,key+7),fine=periodicNoise(x,y,128,key+11);
+  const runoff=Math.pow(Math.max(0,Math.sin(((x*3+y*2)/size)*Math.PI*2+key*.0001)),18)*.16;
   const pock=(fine>.965?-.18:0),h=THREE.MathUtils.clamp(.12+broad*.34+mid*.27+grain*.2+fine*.07-runoff+pock,0,1);
   heights[i]=h;
   const tone=THREE.MathUtils.clamp(.78+(broad-.5)*.28+(mid-.5)*.2+(grain-.5)*.11-runoff*.7, .48,1.12);
@@ -305,7 +313,7 @@ function surfaceMaps(base){
   roughData[i*4]=roughData[i*4+1]=roughData[i*4+2]=rough*255;roughData[i*4+3]=255;
  }
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const i=y*size+x,l=heights[y*size+Math.max(0,x-1)],r=heights[y*size+Math.min(size-1,x+1)],u=heights[Math.max(0,y-1)*size+x],d=heights[Math.min(size-1,y+1)*size+x];
+  const i=y*size+x,l=heights[y*size+(x-1+size)%size],r=heights[y*size+(x+1)%size],u=heights[((y-1+size)%size)*size+x],d=heights[((y+1)%size)*size+x];
   let nx=(l-r)*2.6,ny=(u-d)*2.6,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
   normalData[i*4]=(nx*.5+.5)*255;normalData[i*4+1]=(ny*.5+.5)*255;normalData[i*4+2]=(nz*.5+.5)*255;normalData[i*4+3]=255;
  }
@@ -329,7 +337,22 @@ const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>wea
 const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(0x9b896b,.99),18,12),road=tileSurface(weathered(0x353b3b,.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
 function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
-function ground(){box(0,-.25,0,210,.5,140,coastalSoil,false);box(0,.015,0,210,.12,15,road,false);box(0,.08,8.2,210,.18,2.8,concrete,false);box(0,.08,-8.2,210,.18,2.8,concrete,false);for(let x=-103;x<104;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-103;x<104;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
+function makeCoastalGround(){
+ const geometry=new THREE.BoxGeometry(210,.5,140,42,1,28),position=geometry.attributes.position,normal=geometry.attributes.normal,colors=new Float32Array(position.count*3);
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),z=position.getZ(i),top=normal.getY(i)>.5,k=i*3;
+  if(!top){colors[k]=colors[k+1]=colors[k+2]=.82;continue;}
+  const broad=.5+.5*Math.sin(x*.031+Math.sin(z*.045)*1.6),silt=Math.pow(Math.max(0,Math.sin(z*.052+Math.sin(x*.021)*1.35+.7)),8),grain=.5+.5*Math.sin(x*.17+z*.13)*Math.cos(z*.21-x*.07);
+  const mineral=THREE.MathUtils.clamp(broad*.68+grain*.22+silt*.1,0,1);
+  colors[k]=.86+mineral*.15-silt*.055;
+  colors[k+1]=.85+mineral*.145-silt*.025;
+  colors[k+2]=.79+mineral*.17+silt*.035;
+ }
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ const material=coastalSoil.clone();material.vertexColors=true;material.needsUpdate=true;
+ const mesh=new THREE.Mesh(geometry,material);mesh.position.set(0,-.25,0);mesh.receiveShadow=true;mesh.name='TIDEMARK_Mixed_Sand_Silt_Ground';scene.add(mesh);
+}
+function ground(){makeCoastalGround();box(0,.015,0,210,.12,15,road,false);box(0,.08,8.2,210,.18,2.8,concrete,false);box(0,.08,-8.2,210,.18,2.8,concrete,false);for(let x=-103;x<104;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-103;x<104;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
 ground();
 // Street-surface realism: patched asphalt, worn lane paint, inspection covers,
 // open roadside drains, paving joints and sagging overhead utility cables.
@@ -432,10 +455,19 @@ for(let side of [-1,1]){
   for(let q=-1;q<=1;q++)box(x+q*1.35,2.05,z+d/2+.09,.82,1.15,.08,glass,false);
   addCollider(x,z,w/2+.2,d/2+.2,'wall');
  }
- for(let j=0;j<8;j++){
+ const broadleafCrownGeometry=new THREE.SphereGeometry(1.45,10,8);
+const crownPosition=broadleafCrownGeometry.attributes.position;
+for(let i=0;i<crownPosition.count;i++){
+ const x=crownPosition.getX(i),y=crownPosition.getY(i),z=crownPosition.getZ(i),length=Math.hypot(x,y,z)||1,nx=x/length,ny=y/length,nz=z/length;
+ const lobe=.065*Math.sin(nx*6.1+ny*4.3+nz*5.6)+.038*Math.cos(nx*10.2-ny*5.3+nz*7.1)+.022*Math.sin(ny*12.6+nx*2.4);
+ const radius=1+lobe;crownPosition.setXYZ(i,nx*1.45*radius,ny*1.45*radius,nz*1.45*radius);
+}
+broadleafCrownGeometry.computeVertexNormals();
+const broadleafCrownMaterials=[0x526d4b,0x65764b,0x47654e].map(c=>mat(c,.98));
+for(let j=0;j<8;j++){
   const z=-29+j*8.3,treeX=edgeX+side*(j%2?7: -7);
   cyl(treeX,1.65,z,.16,.22,3.3,mat(0x59422e),8);
-  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,10,8),mat([0x526d4b,0x65764b,0x47654e][j%3]));
+  const crown=new THREE.Mesh(broadleafCrownGeometry,broadleafCrownMaterials[j%3]);
   crown.position.set(treeX,3.8,z);crown.scale.set(1.15,1.35,1.1);crown.castShadow=true;scene.add(crown);windFoliage.push({mesh:crown,phase:j*.83+side,baseY:3.8});
  }
  for(let j=0;j<3;j++){const poleX=edgeX+side*(j*15-15);cyl(poleX,4.1,0,.11,.14,8.2,mat(0x4d514b),8);box(poleX,8.1,0,1.5,.08,.08,metal,false);}
@@ -501,7 +533,14 @@ const interiorStairRamps=[];
 const floorTileCanvas=document.createElement('canvas');floorTileCanvas.width=256;floorTileCanvas.height=256;
 const floorTileCtx=floorTileCanvas.getContext('2d');floorTileCtx.fillStyle='#77736b';floorTileCtx.fillRect(0,0,256,256);
 const floorTilePalette=['#c5b9a4','#b7b1a3','#a99e8c','#d0c6b3','#8d918c','#c0b7a6'];
-for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){floorTileCtx.fillStyle=floorTilePalette[(tx+ty*3)%floorTilePalette.length];floorTileCtx.fillRect(tx*64+2,ty*64+2,60,60);for(let fleck=0;fleck<14;fleck++){const fx=tx*64+5+(fleck*17)%53,fy=ty*64+5+(fleck*29)%53;floorTileCtx.fillStyle='rgba(75,68,57,.10)';floorTileCtx.fillRect(fx,fy,2,2);}}
+for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){
+ const px=tx*64+2,py=ty*64+2,palette=floorTilePalette[(tx+ty*3)%floorTilePalette.length];
+ const tileShade=floorTileCtx.createLinearGradient(px,py,px+60,py+60);tileShade.addColorStop(0,'rgba(255,255,255,.24)');tileShade.addColorStop(.42,palette);tileShade.addColorStop(1,'rgba(45,43,39,.19)');
+ floorTileCtx.fillStyle=tileShade;floorTileCtx.fillRect(px,py,60,60);
+ floorTileCtx.strokeStyle='rgba(242,232,212,.24)';floorTileCtx.lineWidth=1;floorTileCtx.strokeRect(px+.5,py+.5,59,59);
+ floorTileCtx.strokeStyle='rgba(45,43,39,.17)';floorTileCtx.strokeRect(px+1.5,py+1.5,57,57);
+ for(let fleck=0;fleck<14;fleck++){const fx=px+3+(fleck*17)%55,fy=py+3+(fleck*29)%55;floorTileCtx.fillStyle='rgba(75,68,57,.11)';floorTileCtx.fillRect(fx,fy,2,2);}
+}
 const floorTileTexture=new THREE.CanvasTexture(floorTileCanvas);floorTileTexture.wrapS=THREE.RepeatWrapping;floorTileTexture.wrapT=THREE.RepeatWrapping;floorTileTexture.colorSpace=THREE.SRGBColorSpace;floorTileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 for(let i=0;i<13;i++){const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2;const z=-23-(i%2)*1.5;// Four-sided shell with a real doorway opening; interiors are walkable.
 const architectureProfiles=[
