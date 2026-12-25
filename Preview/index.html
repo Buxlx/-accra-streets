@@ -2030,6 +2030,12 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  // the primary 1.75 m avatar's hip-to-ankle chain was only ~39% of body height,
  // leaving almost no horizontal reach for a natural heel strike.
  hero.updateWorldMatrix(true,true);
+ const rawAvatarBounds=new THREE.Box3().setFromObject(hero),rawAvatarHeight=rawAvatarBounds.max.y-rawAvatarBounds.min.y;
+ // Match the crowd's measured 1.72 m adult scale instead of letting the
+ // compact TIDEMARK export make the player look noticeably smaller than NPCs.
+ const targetAvatarHeight=[1.72,1.69,1.75,1.78][index]||1.72;
+ const normalizedScale=rawAvatarHeight>0?targetAvatarHeight/rawAvatarHeight:1;
+ hero.scale.multiplyScalar(normalizedScale);hero.userData.normalizedScale=normalizedScale;hero.updateWorldMatrix(true,true);
  const avatarBounds=new THREE.Box3().setFromObject(hero),avatarHeight=avatarBounds.max.y-avatarBounds.min.y;
  const normRigName=name=>name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
  const findLegBone=(side,kind)=>{
@@ -2061,7 +2067,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  }
  const finalLeft=measureLeg('Left'),finalRight=measureLeg('Right');
  const finalLegLength=finalLeft&&finalRight?(finalLeft.length+finalRight.length)*.5:rawLegLength;
- playerLegProportionState={height:+avatarHeight.toFixed(3),legLengthBefore:+rawLegLength.toFixed(3),legLengthAfter:+finalLegLength.toFixed(3),ratioBefore:+ratioBefore.toFixed(3),ratioAfter:+(avatarHeight?finalLegLength/avatarHeight:0).toFixed(3),scaleFactor:+legScaleFactor.toFixed(3)};
+ playerLegProportionState={height:+avatarHeight.toFixed(3),targetHeight:+targetAvatarHeight.toFixed(3),normalizationScale:+normalizedScale.toFixed(3),legLengthBefore:+rawLegLength.toFixed(3),legLengthAfter:+finalLegLength.toFixed(3),ratioBefore:+ratioBefore.toFixed(3),ratioAfter:+(avatarHeight?finalLegLength/avatarHeight:0).toFixed(3),scaleFactor:+legScaleFactor.toFixed(3)};
  if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.playerLegProportionState={...playerLegProportionState};
  for(const [name,bone] of Object.entries(playerRigBones))playerRestPose[name]=bone.rotation.clone();const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  // Material polish and understated wearable detailing keep the player readable at street distance.
@@ -2823,7 +2829,7 @@ function recolorHero(index){
    else if(n.includes('skin highlights'))m.color.set(new THREE.Color(look.skin).multiplyScalar(1.22));
   }
  });
- heroAvatarMesh.scale.set(look.width,look.height,look.width);
+ const baseScale=heroAvatarMesh.userData.normalizedScale||1;heroAvatarMesh.scale.set(look.width*baseScale,look.height*baseScale,look.width*baseScale);
 }
 
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,landingImpact=0,activeInteriorBuildingId=null,nightMode=false,worldHour=7,nightBlend=0,lastWorldClockMinute=-1,worldClockStartMs=(()=>{try{const key='accra-streets-world-clock-anchor-v1',saved=Number(localStorage.getItem(key));if(Number.isFinite(saved)&&saved>0&&saved<=Date.now())return saved;const now=Date.now();localStorage.setItem(key,String(now));return now;}catch{return Date.now();}})(),sprintRecoveryDelay=0;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
