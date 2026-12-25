@@ -2,10 +2,6 @@ name: Browser Quick Verification
 
 on:
   workflow_dispatch:
-    paths:
-      - "Preview/**"
-      - ".github/workflows/preview-fast-check.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
