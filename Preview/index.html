@@ -1750,7 +1750,18 @@ const HUMAN_GAIT_CURVES={
  toe:[[0,.02],[.31,.015],[.50,.12],[.62,.20],[.75,.045],[.87,.015],[1,.02]]
 };
 function sampleHumanGaitCurve(p,keys){
- for(let i=1;i<keys.length;i++){const a=keys[i-1],b=keys[i];if(p<=b[0]){const t=THREE.MathUtils.clamp((p-a[0])/Math.max(.0001,b[0]-a[0]),0,1),eased=t*t*(3-2*t);return THREE.MathUtils.lerp(a[1],b[1],eased);}}
+ for(let i=1;i<keys.length;i++){
+  const a=keys[i-1],b=keys[i];
+  if(p<=b[0]){
+   const span=Math.max(.0001,b[0]-a[0]),t=THREE.MathUtils.clamp((p-a[0])/span,0,1),t2=t*t,t3=t2*t;
+   const prev=keys[Math.max(0,i-2)],next=keys[Math.min(keys.length-1,i+1)];
+   const m0=(b[1]-prev[1])/Math.max(.0001,b[0]-prev[0])*span;
+   const m1=(next[1]-a[1])/Math.max(.0001,next[0]-a[0])*span;
+   // Cubic Hermite interpolation keeps angular velocity continuous at gait
+   // landmarks; smoothstep per segment was making the joints pause at every key.
+   return (2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b[1]+(t3-t2)*m1;
+  }
+ }
  return keys[keys.length-1][1];
 }
 const GAIT_IK={
@@ -3521,10 +3532,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const ikErrors={left:0,right:0};
  const leg=(side,offset)=>{
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
-  const curvePhase=p<stanceRatio?(p/stanceRatio)*.62:.62+((p-stanceRatio)/(1-stanceRatio))*.38;
+  const footState=restState[side.toLowerCase()],duty=footState.initialized?(footState.duty??stanceRatio):stanceRatio;
+  const stance=p<duty,curvePhase=stance?(p/duty)*.62:.62+((p-duty)/(1-duty))*.38;
   const hip=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.hip),knee=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.knee),ankle=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.ankle),toe=sampleHumanGaitCurve(curvePhase,HUMAN_GAIT_CURVES.toe);
-  const stance=p<stanceRatio,loading=THREE.MathUtils.smoothstep(curvePhase,0,.12)*(1-THREE.MathUtils.smoothstep(curvePhase,.12,.22));
-  const swingProgress=stance?0:THREE.MathUtils.clamp((p-stanceRatio)/(1-stanceRatio),0,1);
+  const loading=THREE.MathUtils.smoothstep(curvePhase,0,.12)*(1-THREE.MathUtils.smoothstep(curvePhase,.12,.22));
+  const swingProgress=stance?0:THREE.MathUtils.clamp((p-duty)/(1-duty),0,1);
   const sideSign=side==='Left'?1:-1;
   const hipAngle=hip*stride*gaitWeight;
   const kneeAngle=knee*THREE.MathUtils.lerp(.78,1.02,runBlend)*gaitWeight;
@@ -3534,12 +3546,12 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   pose(side+'Foot',ankleAngle+landingImpact*.06,0,0);
   pose(side+'ToeBase',toe*gaitWeight,0,0);
   let ikError=0;
-  const footState=restState[side.toLowerCase()],thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
+  const thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
   if(!onGround||gaitWeight<.035)footState.initialized=false;
   if(onGround&&gaitWeight>.035){
    if(!footState.initialized){
     ankleBone.getWorldPosition(footState.planted);footState.start.copy(footState.planted);footState.landing.copy(footState.planted);
-    footState.lastPhase=p;footState.inSwing=!stance;
+    footState.lastPhase=p;footState.inSwing=!stance;footState.duty=duty;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
      footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-stanceRatio+.21));
@@ -3547,7 +3559,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     footState.initialized=true;
    }
    if(stance&&footState.inSwing){
-    footState.planted.copy(footState.landing);footState.inSwing=false;
+    footState.planted.copy(footState.landing);footState.inSwing=false;footState.duty=stanceRatio;
    }else if(!stance&&!footState.inSwing){
     ankleBone.getWorldPosition(footState.start);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
