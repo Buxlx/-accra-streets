@@ -2459,8 +2459,6 @@ document.addEventListener('keydown',e=>{if(sleepState.phase!=='awake'){e.prevent
   const interiorDoor=colliders.find(c=>c.kind==='door'&&c.meta?.building===activeInteriorBuildingId);
   if(interiorDoor){
    const m=interiorDoor.meta,doorDistance=Math.hypot(player.position.x-m.x,player.position.z-m.z);
-   // E exits only inside the doorway radius. Away from the door it continues
-   // to the normal interior-object interaction path (bed, lights, radio, etc.).
    if(doorDistance<=2.35){
     player.position.set(m.x,0,m.exitZ+.42);
     horizontalVelocity.set(0,0);vy=0;onGround=true;coyoteTime=.14;jumpBuffer=0;
@@ -2469,6 +2467,15 @@ document.addEventListener('keydown',e=>{if(sleepState.phase!=='awake'){e.prevent
     say('You step outside.');return;
    }
   }
+  // Interior actions are scoped to this home's own interactables. Do not let
+  // an E press inside a room trigger an outdoor NPC, vehicle, loot or doorway.
+  const roomItem=interactables.filter(o=>o.houseId===activeInteriorBuildingId&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0)
+   .sort((a,b)=>Math.hypot(player.position.x-a.x,player.position.z-a.z)-Math.hypot(player.position.x-b.x,player.position.z-b.z))[0];
+  if(roomItem?.label?.startsWith('Bed:')){if(!beginSleep(activeInteriorBuildingId))say('You cannot sleep right now.');}
+  else if(roomItem?.houseAction)handleHouseObject(roomItem);
+  else if(roomItem?.label?.startsWith('Staircase:'))say('You climb the stair run to the furnished upper landing.');
+  else say('Return to the entrance and get closer to the door to leave.');
+  return;
  }
  const door=colliders.find(c=>c.kind==='door'&&Math.hypot(player.position.x-c.meta.x,player.position.z-c.meta.z)<2.35);
  const busDist=player.position.distanceTo(new THREE.Vector3(8,0,1.2));
