@@ -86,6 +86,8 @@ jobs:
           page.on('pageerror',e=>errors.push(e.message));
           await page.goto('http://127.0.0.1:8000/Preview/?smoke=1&qa=1',{waitUntil:'domcontentloaded',timeout:60000});
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.playerAvatarReady===true,null,{timeout:90000});
+          const bootFailure=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('boot-error')).display!=='none',message:document.getElementById('boot-error-message')?.textContent}));
+          if(bootFailure.visible)throw new Error('Preview boot overlay appeared after player bootstrap: '+JSON.stringify(bootFailure));
           const menu=await page.evaluate(()=>({
             ready:window.__ACCRA_DEBUG__.playerAvatarReady,
             player:window.__ACCRA_DEBUG__.playerAsset,
