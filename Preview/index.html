@@ -1980,7 +1980,7 @@ function makeCrowdCompatibleClip(targetMesh,sourceSkeleton,sourceClip,scale=1){
 let crowdRunTemplateDiagnostics={ready:false,trackCount:0,sourceBoneCount:0,sourceHeight:0,preset:null};
 function getCrowdRunTemplate(){
  const preset=selectedAvatarPreset>=0&&selectedAvatarPreset<avatarAssetPaths.length?selectedAvatarPreset:0;
- if(!crowdRunTemplatePromise||crowdRunTemplateDiagnostics.preset!==preset)crowdRunTemplatePromise=(async()=>{
+ if(!crowdRunTemplatePromise||crowdRunTemplateDiagnostics.preset!==preset){crowdRunTemplateDiagnostics={...crowdRunTemplateDiagnostics,preset,ready:false};crowdRunTemplatePromise=(async()=>{
   // Reuse the selected player's authored Run take, but retain its source
   // skeleton: name-only filtering is not animation retargeting.
   const gltf=await getAvatarTemplate(preset),clip=gltf.animations.find(a=>/run/i.test(a.name));
@@ -1992,6 +1992,7 @@ function getCrowdRunTemplate(){
   crowdRunTemplateDiagnostics={ready:true,trackCount:clip.tracks.length,sourceBoneCount:sourceSkinnedMesh.skeleton.bones.length,sourceHeight,preset};
   return {clip,sourceSkeleton:sourceSkinnedMesh.skeleton,sourceHeight,trackCount:clip.tracks.length};
  })().catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;crowdRunTemplateDiagnostics={...crowdRunTemplateDiagnostics,ready:false,error:crowdRunLoadError};throw error;});
+ })();
  return crowdRunTemplatePromise;
 }
 async function validateCrowdRunRetargetAssets(){
