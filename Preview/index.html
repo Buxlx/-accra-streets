@@ -2585,7 +2585,8 @@ function updateStaticShadowBudget(dt){
  staticBatchState.shadowCasters=active;
 }
 setTimeout(optimizeStaticEnvironment,700);
-const TARGET_FRAME_MS=1000/60;let lastAcceptedFrame=0,pedestrianSimulationAccumulator=0;function animate(frameNow=performance.now()){requestAnimationFrame(animate);if(document.hidden)return;if(lastAcceptedFrame&&frameNow-lastAcceptedFrame<TARGET_FRAME_MS-1)return;lastAcceptedFrame=frameNow;updatePerformance(frameNow);const dt=Math.min(clock.getDelta(),.08);updatePlayerShadowFrustum(dt);updateStaticShadowBudget(dt);updateMobileStaticVisibility(dt);playerContactShadow.position.set(player.position.x,.025+Math.min(.18,Math.max(0,player.position.y)*.08),player.position.z);playerContactShadow.material.opacity=THREE.MathUtils.clamp(.76-player.position.y*.22,.22,.76);playerContactShadow.scale.setScalar(1+Math.min(.3,Math.max(0,player.position.y)*.12));animateFolkloreArt(dt);reflectNpcMinds(dt);npcMindSaveTimer+=dt;if((npcMindDirty&&npcMindSaveTimer>4)||npcMindSaveTimer>20){for(let i=0;i<pedestrians.length;i++){const m=neighbourhoodSocial.npcs[i].mind;m.needs={...pedestrians[i].life.needs};m.mood=m.fear>.62?'afraid':m.anger>.58?'angry':m.respect>.5?'warm':m.curiosity>.65?'curious':'neutral';}saveSocial();npcMindDirty=false;npcMindSaveTimer=0;}windPhase+=dt*.17;const gust=THREE.MathUtils.clamp(climateProfile.windBase+.19*Math.sin(clock.elapsedTime*.23)+.09*Math.sin(clock.elapsedTime*.91)+(raining?.18:0)+.1*Math.max(0,Math.sin(clock.elapsedTime*.071+1.7)),.25,1.45);currentGust=gust;windVector.set(Math.cos(windPhase)*gust,Math.sin(windPhase*.73)*gust);for(const tree of windFoliage){const sway=Math.sin(clock.elapsedTime*.82+tree.phase)*.045*gust*(tree.swayScale||1);tree.mesh.rotation.z=sway+windVector.x*.018*(tree.swayScale||1);tree.mesh.rotation.x=Math.cos(clock.elapsedTime*.61+tree.phase)*.025*gust*(tree.swayScale||1);}for(const impulse of waterImpulses)impulse.life+=dt;for(let i=waterImpulses.length-1;i>=0;i--)if(waterImpulses[i].life>2.2)waterImpulses.splice(i,1);const waterAttr=tidalWaterGeo.attributes.position;for(let i=0;i<waterAttr.count;i++){const x=tidalWaterBase[i*3],z=tidalWaterBase[i*3+1];let height=.026*Math.sin(x*2.4+clock.elapsedTime*1.8+windVector.x*1.8)+.019*Math.cos(z*2.1-clock.elapsedTime*1.35+windVector.y*1.6)+.012*Math.sin((x+z)*3-clock.elapsedTime*2.2);for(const impulse of waterImpulses){const d=Math.hypot(x-impulse.x,z-impulse.z),front=d-impulse.life*3.8;height+=Math.sin(front*6.2)*Math.exp(-d*.78)*Math.exp(-impulse.life*1.75)*impulse.strength*.055;}waterAttr.setZ(i,height);}waterAttr.needsUpdate=true;if((waterNormalFrame++%3)===0)tidalWaterGeo.computeVertexNormals();waterStepCooldown=Math.max(0,waterStepCooldown-dt);if(inCoastalShrine&&onGround&&horizontalVelocity.length()>.85&&waterStepCooldown<=0){const lx=player.position.x-69,lz=player.position.z-38;if(lx*lx+lz*lz<2.9*2.9){spawnTidalRipple(player.position.x,player.position.z,1);waterStepCooldown=.28;}}for(let i=tidalRipples.length-1;i>=0;i--){const r=tidalRipples[i];r.life+=dt;const k=r.life/r.max;r.mesh.scale.setScalar(1+k*5);r.mesh.material.opacity=(1-k)*.72;if(k>=1){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();tidalRipples.splice(i,1);}}
+const TARGET_FRAME_MS=1000/60;let lastAcceptedFrame=0,pedestrianSimulationAccumulator=0;const nightSkyColor=new THREE.Color(0x172632),daySkyColor=new THREE.Color(0x9ab0ae),targetSkyColor=new THREE.Color(),coolSunColor=new THREE.Color(0x9bb8d8),warmSunColor=new THREE.Color(0xffd29a),targetSunColor=new THREE.Color();
+function animate(frameNow=performance.now()){requestAnimationFrame(animate);if(document.hidden)return;if(lastAcceptedFrame&&frameNow-lastAcceptedFrame<TARGET_FRAME_MS-1)return;lastAcceptedFrame=frameNow;updatePerformance(frameNow);const dt=Math.min(clock.getDelta(),.08);updatePlayerShadowFrustum(dt);updateStaticShadowBudget(dt);updateMobileStaticVisibility(dt);playerContactShadow.position.set(player.position.x,.025+Math.min(.18,Math.max(0,player.position.y)*.08),player.position.z);playerContactShadow.material.opacity=THREE.MathUtils.clamp(.76-player.position.y*.22,.22,.76);playerContactShadow.scale.setScalar(1+Math.min(.3,Math.max(0,player.position.y)*.12));animateFolkloreArt(dt);reflectNpcMinds(dt);npcMindSaveTimer+=dt;if((npcMindDirty&&npcMindSaveTimer>4)||npcMindSaveTimer>20){for(let i=0;i<pedestrians.length;i++){const m=neighbourhoodSocial.npcs[i].mind;m.needs={...pedestrians[i].life.needs};m.mood=m.fear>.62?'afraid':m.anger>.58?'angry':m.respect>.5?'warm':m.curiosity>.65?'curious':'neutral';}saveSocial();npcMindDirty=false;npcMindSaveTimer=0;}windPhase+=dt*.17;const gust=THREE.MathUtils.clamp(climateProfile.windBase+.19*Math.sin(clock.elapsedTime*.23)+.09*Math.sin(clock.elapsedTime*.91)+(raining?.18:0)+.1*Math.max(0,Math.sin(clock.elapsedTime*.071+1.7)),.25,1.45);currentGust=gust;windVector.set(Math.cos(windPhase)*gust,Math.sin(windPhase*.73)*gust);for(const tree of windFoliage){const sway=Math.sin(clock.elapsedTime*.82+tree.phase)*.045*gust*(tree.swayScale||1);tree.mesh.rotation.z=sway+windVector.x*.018*(tree.swayScale||1);tree.mesh.rotation.x=Math.cos(clock.elapsedTime*.61+tree.phase)*.025*gust*(tree.swayScale||1);}if(inCoastalShrine||Math.hypot(player.position.x-69,player.position.z-38)<42){for(const impulse of waterImpulses)impulse.life+=dt;for(let i=waterImpulses.length-1;i>=0;i--)if(waterImpulses[i].life>2.2)waterImpulses.splice(i,1);const waterAttr=tidalWaterGeo.attributes.position;for(let i=0;i<waterAttr.count;i++){const x=tidalWaterBase[i*3],z=tidalWaterBase[i*3+1];let height=.026*Math.sin(x*2.4+clock.elapsedTime*1.8+windVector.x*1.8)+.019*Math.cos(z*2.1-clock.elapsedTime*1.35+windVector.y*1.6)+.012*Math.sin((x+z)*3-clock.elapsedTime*2.2);for(const impulse of waterImpulses){const d=Math.hypot(x-impulse.x,z-impulse.z),front=d-impulse.life*3.8;height+=Math.sin(front*6.2)*Math.exp(-d*.78)*Math.exp(-impulse.life*1.75)*impulse.strength*.055;}waterAttr.setZ(i,height);}waterAttr.needsUpdate=true;if((waterNormalFrame++%3)===0)tidalWaterGeo.computeVertexNormals();}waterStepCooldown=Math.max(0,waterStepCooldown-dt);if(inCoastalShrine&&onGround&&horizontalVelocity.length()>.85&&waterStepCooldown<=0){const lx=player.position.x-69,lz=player.position.z-38;if(lx*lx+lz*lz<2.9*2.9){spawnTidalRipple(player.position.x,player.position.z,1);waterStepCooldown=.28;}}for(let i=tidalRipples.length-1;i>=0;i--){const r=tidalRipples[i];r.life+=dt;const k=r.life/r.max;r.mesh.scale.setScalar(1+k*5);r.mesh.material.opacity=(1-k)*.72;if(k>=1){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();tidalRipples.splice(i,1);}}
 if(raining){
  rain.position.set(player.position.x,player.position.y,player.position.z);rainSplashSpawnTimer=Math.max(0,rainSplashSpawnTimer-dt);
  for(let i=0;i<rainCount;i++){const k=i*3;rainPositions[k]+=windVector.x*2.8*dt;rainPositions[k+1]-=(27+Math.abs(windVector.x)*.7)*dt;rainPositions[k+2]+=windVector.y*2.8*dt;
@@ -2603,8 +2604,8 @@ cloudMaterial.opacity=THREE.MathUtils.damp(cloudMaterial.opacity,cloudOpacity,1.
 const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);syncRoadWetness();for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
 worldHour=currentWorldHour();nightMode=worldHour>=19||worldHour<6;
 const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5);nightBlend=Math.max(duskBlend,dawnBlend);
-const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=new THREE.Color().lerpColors(daySky,nightSky,nightBlend);
-scene.background.lerp(targetSky,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSky,1-Math.exp(-dt*1.8));
+const targetSkyColor.lerpColors(daySkyColor,nightSkyColor,nightBlend);
+scene.background.lerp(targetSkyColor,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSkyColor,1-Math.exp(-dt*1.8));
 const worldMinute=Math.floor(worldHour*60);if(worldMinute!==lastWorldClockMinute){lastWorldClockMinute=worldMinute;worldClockHud.textContent=formatWorldTime(worldHour)+' · ACCRA';}
 starMat.opacity=THREE.MathUtils.damp(starMat.opacity,nightBlend*.9,1.15,dt);
 moon.material.opacity=THREE.MathUtils.damp(moon.material.opacity,nightBlend,1.15,dt);
@@ -2614,7 +2615,7 @@ stars.rotation.y=clock.elapsedTime*.0007;
 
 const daylight=1-nightBlend,sunTarget=(raining?1.45:3.2)*daylight+.12*nightBlend;
 sun.intensity=THREE.MathUtils.damp(sun.intensity,sunTarget,1.7,dt);
-sun.color.lerp(new THREE.Color().lerpColors(new THREE.Color(0x9bb8d8),new THREE.Color(0xffd29a),daylight),1-Math.exp(-dt*1.5));
+sun.color.lerp(targetSunColor.lerpColors(coolSunColor,warmSunColor,daylight),1-Math.exp(-dt*1.5));
 const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi)hemi.intensity=THREE.MathUtils.damp(hemi.intensity,.38*nightBlend+2.0*daylight,1.6,dt);
 for(const lamp of streetLamps){lamp.glow.intensity=THREE.MathUtils.damp(lamp.glow.intensity,nightBlend*2.8,2.2,dt);lamp.bulb.material.emissive.setHex(nightBlend>.18?0xffb85c:0x000000);lamp.bulb.material.emissiveIntensity=nightBlend*2.2;}
 
@@ -2646,7 +2647,7 @@ for(const c of folkloreCreatures){
   c.attackTimer=c.kind==='Sasabonsam'?1.55:1.2;
   if(playerCombat.invulnerable<=0){spawnCombatBurst(player.position.x,player.position.y+1,player.position.z,0xd94b3e);const damageTaken=applyPlayerDamage(c.attack);playerCombat.invulnerable=.55;horizontalVelocity.x+=-dx/(dist||1)*2.2;horizontalVelocity.y+=-dz/(dist||1)*2.2;say(c.kind+' hits you for '+damageTaken+'.');if(playerCombat.health<=0){playerCombat.health=55;player.position.set(-4,0,3);horizontalVelocity.set(0,0);say('You were overwhelmed. You recover at the safe street with half health.');savePlayerProgress();}}
  }
- if(c.hitFlash>0)c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive)o.material.emissive.setHex(0xff542f)});else c.mesh.traverse(o=>{if(o.isMesh&&o.material?.emissive&&o.userData.baseEmissive!==undefined)o.material.emissive.setHex(o.userData.baseEmissive)});
+ const hitFlashActive=c.hitFlash>0;if(hitFlashActive!==c.hitFlashVisual){c.mesh.traverse(o=>{if(!o.isMesh||!o.material?.emissive)return;if(hitFlashActive)o.material.emissive.setHex(0xff542f);else if(o.userData.baseEmissive!==undefined)o.material.emissive.setHex(o.userData.baseEmissive);});c.hitFlashVisual=hitFlashActive;}
 }
 if(companionCommandTarget&&!companionCommandTarget.alive){companionCommandTarget=null;companionStance='follow';say('ALLIES REGROUP · Target defeated.');}
 for(let i=0;i<conqueredCompanions.length;i++){
@@ -2675,19 +2676,21 @@ for(let i=combatParticles.length-1;i>=0;i--){const p=combatParticles[i];p.life-=
 // separation and a slow orbital bias. The cloud follows the moving spirit core.
 const adzeX=adzeCore.position.x,adzeZ=adzeCore.position.z,adzeCenter=new THREE.Vector3(adzeX,adzeCore.position.y+.35,adzeZ);
 adzeGlow.position.set(adzeX,2.4,adzeZ);adzeGlow.intensity=nightMode&&adzeCore.visible?2.4:0;
-const flockPositions=fireflySwarm.map(f=>f.mesh.position.clone());
-for(let i=0;i<fireflySwarm.length;i++){
- const f=fireflySwarm[i],pos=flockPositions[i],cohesion=new THREE.Vector3(),alignment=new THREE.Vector3(),separation=new THREE.Vector3();let neighbours=0;
- for(let j=0;j<fireflySwarm.length;j++){if(i===j)continue;const delta=flockPositions[j].clone().sub(pos),d=delta.length();if(d<1.35){cohesion.add(flockPositions[j]);alignment.add(fireflySwarm[j].velocity);neighbours++;}if(d>0.001&&d<.48)separation.addScaledVector(delta,-1/(d*d));}
- if(neighbours){cohesion.multiplyScalar(1/neighbours).sub(pos);alignment.multiplyScalar(1/neighbours).sub(f.velocity);}
- const orbit=new THREE.Vector3(-(pos.z-adzeCenter.z),0,pos.x-adzeCenter.x).multiplyScalar(.22);
- const home=adzeCenter.clone().sub(pos);home.y*=.72;
- const force=cohesion.multiplyScalar(.62).add(alignment.multiplyScalar(.34)).add(separation.multiplyScalar(.075)).add(orbit).add(home.multiplyScalar(.48));
- force.add(new THREE.Vector3(Math.sin(clock.elapsedTime*1.7+f.phase),Math.sin(clock.elapsedTime*2.1+f.phase*2)*.22,Math.cos(clock.elapsedTime*1.4+f.phase)).multiplyScalar(.13));
- f.velocity.addScaledVector(force,dt).clampLength(0,1.35);
- f.mesh.position.addScaledVector(f.velocity,dt);
- f.mesh.material.opacity=nightMode&&adzeCore.visible?.88*(.55+.45*Math.sin(clock.elapsedTime*3+f.phase)):0;
-}
+if(adzeCore.visible){
+ const count=fireflySwarm.length,positions=new Float32Array(count*3);
+ for(let i=0;i<count;i++){const p=fireflySwarm[i].mesh.position,k=i*3;positions[k]=p.x;positions[k+1]=p.y;positions[k+2]=p.z;}
+ for(let i=0;i<count;i++){
+  const f=fireflySwarm[i],k=i*3,px=positions[k],py=positions[k+1],pz=positions[k+2];let cx=0,cy=0,cz=0,ax=0,ay=0,az=0,sx=0,sy=0,sz=0,neighbours=0;
+  for(let j=0;j<count;j++){if(i===j)continue;const q=j*3,dx=positions[q]-px,dy=positions[q+1]-py,dz=positions[q+2]-pz,d2=dx*dx+dy*dy+dz*dz;if(d2<1.35*1.35){cx+=positions[q];cy+=positions[q+1];cz+=positions[q+2];ax+=fireflySwarm[j].velocity.x;ay+=fireflySwarm[j].velocity.y;az+=fireflySwarm[j].velocity.z;neighbours++;}if(d2>.001&&d2<.48*.48){const inv=1/d2;sx-=dx*inv;sy-=dy*inv;sz-=dz*inv;}}
+  if(neighbours){const inv=1/neighbours;cx=cx*inv-px;cy=cy*inv-py;cz=cz*inv-pz;ax=ax*inv-f.velocity.x;ay=ay*inv-f.velocity.y;az=az*inv-f.velocity.z;}
+  const ox=-(pz-adzeCenter.z)*.22,oz=(px-adzeCenter.x)*.22,hx=(adzeCenter.x-px)*.48,hy=(adzeCenter.y-py)*.48*.72,hz=(adzeCenter.z-pz)*.48;
+  const fx=cx*.62+ax*.34+sx*.075+ox+hx+Math.sin(clock.elapsedTime*1.7+f.phase)*.13;
+  const fy=cy*.62+ay*.34+sy*.075+hy+Math.sin(clock.elapsedTime*2.1+f.phase*2)*.22*.13;
+  const fz=cz*.62+az*.34+sz*.075+oz+hz+Math.cos(clock.elapsedTime*1.4+f.phase)*.13;
+  f.velocity.x+=fx*dt;f.velocity.y+=fy*dt;f.velocity.z+=fz*dt;const speed=Math.hypot(f.velocity.x,f.velocity.y,f.velocity.z);if(speed>1.35)f.velocity.multiplyScalar(1.35/speed);
+  f.mesh.position.addScaledVector(f.velocity,dt);f.mesh.material.opacity=.88*(.55+.45*Math.sin(clock.elapsedTime*3+f.phase));
+ }
+}else{for(const f of fireflySwarm)if(f.mesh.material.opacity!==0)f.mesh.material.opacity=0;}
 vehicleImpactCooldown=Math.max(0,vehicleImpactCooldown-dt);
 // Drive the selected vehicle directly rather than relying on it being found
 // again in the ambient-traffic iterator after entry/context changes.
@@ -2916,10 +2919,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  // Camera boom collision: sweep a small sphere from the shoulder target to the
  // desired camera point. Buildings and door frames push the camera forward,
  // preventing the view from clipping through solid walls when turning indoors.
+ const cameraPad=.28,cameraCandidates=colliders.filter(c=>(c.kind==='wall'||c.kind==='door')&&c.x+c.hx>=Math.min(target.x,desiredCamera.x)-cameraPad&&c.x-c.hx<=Math.max(target.x,desiredCamera.x)+cameraPad&&c.z+c.hz>=Math.min(target.z,desiredCamera.z)-cameraPad&&c.z-c.hz<=Math.max(target.z,desiredCamera.z)+cameraPad);
  function cameraPointBlocked(point){
   if(point.y<.32)return true;
   const radius=.24;
-  return colliders.some(c=>{
+  return cameraCandidates.some(c=>{
    if(c.kind!=='wall'&&c.kind!=='door')return false;
    const qx=THREE.MathUtils.clamp(point.x,c.x-c.hx,c.x+c.hx);
    const qz=THREE.MathUtils.clamp(point.z,c.z-c.hz,c.z+c.hz);
@@ -2930,7 +2934,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const boom=desiredCamera.clone().sub(target),boomLength=boom.length();
  let safeCamera=desiredCamera.clone();
  if(third&&boomLength>.001){
-  const direction=boom.clone().normalize(),samples=Math.ceil(boomLength/.18);
+  const direction=boom.clone().normalize(),samples=Math.ceil(boomLength/(mobileDevice?.26:.18));
   for(let i=1;i<=samples;i++){
    const distance=boomLength*i/samples;
    const point=target.clone().addScaledVector(direction,distance);
