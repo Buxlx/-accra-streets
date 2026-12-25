@@ -1741,7 +1741,7 @@ window.__ACCRA_DEBUG__.playerBootstrapState=()=>({...playerBootstrap,elapsedMs:p
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null;
-let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
+let playerRestPose={};let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 const PLAYER_RIG_ALIASES={Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],Head:['head'],LeftUpLeg:['thighl'],RightUpLeg:['thighr'],LeftLeg:['calfl'],RightLeg:['calfr'],LeftFoot:['footl'],RightFoot:['footr'],LeftArm:['upperarml'],RightArm:['upperarmr'],LeftForeArm:['lowerarml'],RightForeArm:['lowerarmr'],LeftHand:['handl'],RightHand:['handr'],LeftShoulder:['claviclel'],RightShoulder:['clavicler']};
 const HUMAN_GAIT_CURVES={
  hip:[[0,.22],[.02,.20],[.12,.13],[.31,-.025],[.50,-.20],[.62,-.12],[.75,.11],[.87,.27],[1,.22]],
@@ -1803,6 +1803,14 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  middle.parent?.getWorldQuaternion(q.parentWorldQ);
  if(middle.parent)middle.quaternion.copy(q.parentWorldQ.invert().multiply(q.desiredWorldQ));
  else middle.quaternion.copy(q.desiredWorldQ);
+ for(let pass=0;pass<2;pass++){
+  middle.updateWorldMatrix(true,true);middle.getWorldPosition(q.b);foot.getWorldPosition(q.c);
+  q.current.subVectors(q.c,q.b).normalize();q.wanted.subVectors(targetWorld,q.b).normalize();
+  q.deltaQ.setFromUnitVectors(q.current,q.wanted);middle.getWorldQuaternion(q.midWorldQ);
+  q.desiredWorldQ.copy(q.deltaQ).multiply(q.midWorldQ);middle.parent?.getWorldQuaternion(q.parentWorldQ);
+  if(middle.parent)middle.quaternion.copy(q.parentWorldQ.invert().multiply(q.desiredWorldQ));
+  else middle.quaternion.copy(q.desiredWorldQ);
+ }
  middle.updateWorldMatrix(true,true);
  foot.parent.getWorldQuaternion(q.parentWorldQ);
  foot.quaternion.copy(q.parentWorldQ.invert().multiply(q.endWorldQ));
@@ -1930,7 +1938,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  heroAvatarMesh=hero;player.add(hero);
 
  setAvatarShowcase(source,gltf.animations||[]);
- playerRigBones={};player.userData.gaitRest=null;player.userData.gaitPhase=0;player.userData.gaitWeight=0;for(const key of Object.keys(playerPoseBoneCache))delete playerPoseBoneCache[key];let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
+ playerRigBones={};player.userData.gaitRest=null;player.userData.gaitPhase=0;player.userData.gaitWeight=0;for(const key of Object.keys(playerPoseBoneCache))delete playerPoseBoneCache[key];playerRestPose={};let hasBraids=false,playerSkinnedMeshes=0,playerVertexCount=0;const playerMaterials=new Set();hero.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){playerSkinnedMeshes++;for(const bone of o.skeleton.bones)playerRigBones[bone.name]=bone;const position=o.geometry?.attributes?.position;if(position)playerVertexCount+=position.count;}if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials)if(material)playerMaterials.add(material);if(materials.some(m=>/hair|braid|loc|ponytail/i.test(m.name||'')))hasBraids=true;}});for(const [name,bone] of Object.entries(playerRigBones))playerRestPose[name]=bone.rotation.clone();const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  // Material polish and understated wearable detailing keep the player readable at street distance.
  hero.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const material of mats){if(!material)continue;if(material.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(material.roughness,.48,.92);if(material.metalness!==undefined)material.metalness=THREE.MathUtils.clamp(material.metalness,0,.22);material.needsUpdate=true;}});
  const styleBone=Object.values(playerRigBones||{}).find(b=>/chest|spine2|upperchest/i.test(b.name));
@@ -3441,6 +3449,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     activePlayerAnim='LocomotionBlend';
    }
   }
+  if(playerRigBones&&playerRestPose)for(const [name,bone] of Object.entries(playerRigBones)){const rest=playerRestPose[name];if(rest)bone.rotation.copy(rest);}
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
  const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones))rigPoseBase[name]=bone.rotation.clone();if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones){
@@ -3509,7 +3518,12 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   if(onGround&&gaitWeight>.035){
    if(!footState.initialized){
     ankleBone.getWorldPosition(footState.planted);footState.start.copy(footState.planted);footState.landing.copy(footState.planted);
-    footState.lastPhase=p;footState.inSwing=!stance;footState.initialized=true;
+    footState.lastPhase=p;footState.inSwing=!stance;
+    if(!stance){
+     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
+     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-stanceRatio+.24));
+    }
+    footState.initialized=true;
    }
    if(stance&&footState.inSwing){
     footState.planted.copy(footState.landing);footState.inSwing=false;
