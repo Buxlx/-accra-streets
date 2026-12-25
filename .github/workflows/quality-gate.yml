@@ -112,14 +112,14 @@ jobs:
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
           console.log('GAIT_DIAGNOSTICS',JSON.stringify(gait));
-          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
+          if(!gait?.legRigMapped||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
 
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45,null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
           const runGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('ShiftLeft',false);window.__ACCRA_DEBUG__.setKey('KeyW',false);});
           console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
-          if(!runGait?.legRigMapped||runGait.runBlend<.45||runGait.stanceRatio>.55||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
+          if(!runGait?.legRigMapped||runGait.runBlend<.45||runGait.stanceRatio>.5||!runGait.flightPhase||!Number.isFinite(runGait.ikLeft)||!Number.isFinite(runGait.ikRight)||runGait.ikLeft>.025||runGait.ikRight>.025)throw new Error('Run gait, foot reach or rig mapping failed: '+JSON.stringify(runGait));
 
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
