@@ -3839,7 +3839,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     footState.lastPhase=p;footState.inSwing=moving&&!stance;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
     }
     footState.initialized=true;
    }
@@ -3851,7 +3851,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }else if(!stance&&!footState.inSwing){
     footState.start.copy(footState.lastAnkle);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
+    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=landingOffset;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
     footState.inSwing=true;
    }
    const targetWorld=GAIT_IK.target;
@@ -3877,8 +3877,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
      duty=p;footState.duty=p;stance=false;swingProgress=0;
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
-     footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
+     footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
      footState.inSwing=true;targetWorld.copy(footState.start);
     }
    }
@@ -3887,13 +3887,13 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     if(!footState.inSwing){
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
      footState.inSwing=true;
     }
     const t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2;
     targetWorld.copy(footState.start).multiplyScalar(h00).addScaledVector(footState.swingTangent,h10).addScaledVector(footState.landing,h01);
     // Smoothly re-target a foot already in flight when the player turns or strafes.
-    const desiredStride=gaitLength*(1-duty)*.9+.10;
+    const desiredStride=landingOffset;
     const desiredLanding=player.localToWorld(GAIT_IK.b.copy(footState.rest)).addScaledVector(stepDirectionWorld,desiredStride);
     if(footState.landingDirection.dot(stepDirectionWorld)<.985||Math.abs(desiredStride-(footState.landingStride||desiredStride))>.12){
      const retargetBlend=1-Math.exp(-5*dt);
