@@ -2,14 +2,6 @@ name: Browser Preview Smoke Test
 
 on:
   workflow_dispatch:
-    paths:
-      - "Preview/**"
-      - ".github/workflows/preview-smoke.yml"
-  pull_request:
-    paths:
-      - "Preview/**"
-      - ".github/workflows/preview-smoke.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
