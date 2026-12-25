@@ -3609,6 +3609,16 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const initialContactOffset=footState.contactType==='toe'?footState.toeLocal:footState.heelLocal;
     GAIT_IK.offsetWorld.copy(initialContactOffset).applyQuaternion(footState.lastFootQ);
     footState.planted.copy(footState.lastAnkle).add(GAIT_IK.offsetWorld);
+    // Seed initial contact within the actual two-segment leg reach so the
+    // first step does not lock the knee or immediately collapse stance.
+    thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
+    const initialReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.035;
+    GAIT_IK.target.copy(footState.planted).sub(GAIT_IK.offsetWorld);
+    GAIT_IK.dir.subVectors(GAIT_IK.target,GAIT_IK.a);
+    if(GAIT_IK.dir.length()>initialReach*.94){
+     GAIT_IK.dir.setLength(initialReach*.94);
+     footState.planted.copy(GAIT_IK.a).add(GAIT_IK.dir).add(GAIT_IK.offsetWorld);
+    }
     footState.lastPhase=p;footState.inSwing=moving&&!stance;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
@@ -3645,12 +3655,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     // ankle forward without prematurely releasing a normal walking footplant.
     thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
     const measuredReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.012;
-    if(moving&&GAIT_IK.a.distanceTo(targetWorld)>measuredReach*.985){
-     // Keep a full human stance window; release only once the planted ankle
-     // approaches the leg's real reach limit, never at the current tiny phase.
-     const releaseDuty=THREE.MathUtils.clamp(p,stanceRatio*.72,stanceRatio);
-     duty=releaseDuty;footState.duty=releaseDuty;stance=false;
-     swingProgress=THREE.MathUtils.clamp((p-releaseDuty)/(1-releaseDuty),0,1);
+    if(moving&&p>=stanceRatio*.88&&GAIT_IK.a.distanceTo(targetWorld)>measuredReach*.985){
+     // Keep the normal stance interval; release only near terminal stance.
+     duty=p;footState.duty=p;stance=false;swingProgress=0;
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
      footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty)*.9+.10);
