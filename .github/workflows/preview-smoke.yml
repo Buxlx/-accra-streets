@@ -130,7 +130,7 @@ jobs:
           const desktopDpr=await page.evaluate(()=>window.devicePixelRatio);
           const desktopPerf=await page.evaluate(()=>window.__ACCRA_DEBUG__.performanceState());
           const renderQA=await page.evaluate(()=>window.__ACCRA_DEBUG__.renderingState());
-          if(!renderQA.environment||!renderQA.webgl2||renderQA.shadowMap[0]<512||!Number.isFinite(renderQA.drawCalls))throw new Error('Coastal rendering pipeline did not initialise: '+JSON.stringify(renderQA));
+          if(!renderQA.sharedWebGLContext||!renderQA.environment||!renderQA.webgl2||renderQA.shadowMap[0]<512||!Number.isFinite(renderQA.drawCalls))throw new Error('Coastal rendering pipeline did not initialise: '+JSON.stringify(renderQA));
           console.log('PASS: coastal environment lighting, player-focused shadows and renderer diagnostics: '+JSON.stringify(renderQA));
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.staticBatchState?.().status==='complete',null,{timeout:15000});
           const batchQA=await page.evaluate(()=>window.__ACCRA_DEBUG__.staticBatchState());
