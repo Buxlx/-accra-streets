@@ -2341,7 +2341,7 @@ function createVolumetricDust(){
  });
  const volume=new THREE.Mesh(new THREE.BoxGeometry(164,30,144),material);volume.name='TIDEMARK_Volumetric_Harmattan_Dust';volume.frustumCulled=false;volume.renderOrder=6;volume.userData.keepSeparate=true;return volume;
 }
-volumetricFogVolume=createVolumetricDust();volumetricFogVolume.position.set(player.position.x,10,player.position.z);volumetricFogVolume.visible=false;scene.add(volumetricFogVolume);
+volumetricFogVolume=createVolumetricDust();volumetricFogVolume.position.set(0,10,0);volumetricFogVolume.visible=false;scene.add(volumetricFogVolume);
 // Soft, low-cost cloud banks give the coastal sky depth without a full volumetric pass.
 // Shared geometry/material keep draw calls and memory predictable on mobile.
 const weatherClouds=[];
