@@ -443,6 +443,15 @@ function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,
 // utility poles and compound-house silhouettes make the playable district wider.
 const edgePlaster=[0xb89d7b,0x8b9a8c,0xb7a58b,0x927b68].map(c=>tintedSurface(facadeSurface,c,.95));
 const windFoliage=[];
+ const broadleafCrownGeometry=new THREE.SphereGeometry(1.45,10,8);
+const crownPosition=broadleafCrownGeometry.attributes.position;
+for(let i=0;i<crownPosition.count;i++){
+ const x=crownPosition.getX(i),y=crownPosition.getY(i),z=crownPosition.getZ(i),length=Math.hypot(x,y,z)||1,nx=x/length,ny=y/length,nz=z/length;
+ const lobe=.065*Math.sin(nx*6.1+ny*4.3+nz*5.6)+.038*Math.cos(nx*10.2-ny*5.3+nz*7.1)+.022*Math.sin(ny*12.6+nx*2.4);
+ const radius=1+lobe;crownPosition.setXYZ(i,nx*1.45*radius,ny*1.45*radius,nz*1.45*radius);
+}
+broadleafCrownGeometry.computeVertexNormals();
+const broadleafCrownMaterials=[0x526d4b,0x65764b,0x47654e].map(c=>mat(c,.98));
 for(let side of [-1,1]){
  const edgeX=side*82;
  box(edgeX,.08,0,8,.16,66,concrete,false);
@@ -455,15 +464,6 @@ for(let side of [-1,1]){
   for(let q=-1;q<=1;q++)box(x+q*1.35,2.05,z+d/2+.09,.82,1.15,.08,glass,false);
   addCollider(x,z,w/2+.2,d/2+.2,'wall');
  }
- const broadleafCrownGeometry=new THREE.SphereGeometry(1.45,10,8);
-const crownPosition=broadleafCrownGeometry.attributes.position;
-for(let i=0;i<crownPosition.count;i++){
- const x=crownPosition.getX(i),y=crownPosition.getY(i),z=crownPosition.getZ(i),length=Math.hypot(x,y,z)||1,nx=x/length,ny=y/length,nz=z/length;
- const lobe=.065*Math.sin(nx*6.1+ny*4.3+nz*5.6)+.038*Math.cos(nx*10.2-ny*5.3+nz*7.1)+.022*Math.sin(ny*12.6+nx*2.4);
- const radius=1+lobe;crownPosition.setXYZ(i,nx*1.45*radius,ny*1.45*radius,nz*1.45*radius);
-}
-broadleafCrownGeometry.computeVertexNormals();
-const broadleafCrownMaterials=[0x526d4b,0x65764b,0x47654e].map(c=>mat(c,.98));
 for(let j=0;j<8;j++){
   const z=-29+j*8.3,treeX=edgeX+side*(j%2?7: -7);
   cyl(treeX,1.65,z,.16,.22,3.3,mat(0x59422e),8);
