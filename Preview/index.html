@@ -1755,7 +1755,7 @@ function sampleHumanGaitCurve(p,keys){
 }
 const GAIT_IK={
  a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),dir:new THREE.Vector3(),target:new THREE.Vector3(),
- pole:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),target:new THREE.Vector3(),
+ pole:new THREE.Vector3(),poleTarget:new THREE.Vector3(),desiredKnee:new THREE.Vector3(),target:new THREE.Vector3(),
  current:new THREE.Vector3(),wanted:new THREE.Vector3(),forward:new THREE.Vector3(),
  rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
  parentWorldQ:new THREE.Quaternion(),deltaQ:new THREE.Quaternion(),desiredWorldQ:new THREE.Quaternion()
@@ -3508,7 +3508,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }
    const targetWorld=player.localToWorld(targetLocal);
    const thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
-   const poleWorld=shin.getWorldPosition(GAIT_IK.b).addScaledVector(forwardWorld,.42);
+   const poleWorld=shin.getWorldPosition(GAIT_IK.poleTarget).addScaledVector(forwardWorld,.42);
    ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
    ikErrors[side.toLowerCase()]=ikError;
   }
