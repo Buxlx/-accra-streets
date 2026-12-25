@@ -2508,7 +2508,7 @@ function updateMobileStaticVisibility(dt){
  for(const mesh of staticRenderBatches){
   const sphere=mesh.geometry.boundingSphere;if(!sphere)continue;
   const center=sphere.center,dist=Math.hypot(center.x-player.position.x,center.z-player.position.z);
-  const shouldShow=dist<=44+sphere.radius*.1;
+  const shouldShow=dist<=38+sphere.radius*.1;
   if(mesh.visible!==shouldShow)mesh.visible=shouldShow;
   if(shouldShow)visible++;else culled++;
  }
