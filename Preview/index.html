@@ -3557,10 +3557,16 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   if(!onGround||gaitWeight<.035)footState.initialized=false;
   if(onGround&&gaitWeight>.035){
    if(!footState.initialized){
-    ankleBone.getWorldPosition(footState.lastAnkle);ankleBone.getWorldQuaternion(footState.lastFootQ);
+    ankleBone.getWorldQuaternion(footState.lastFootQ);
+    const homeAnkle=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
+    // Start with a real alternating stance: one heel lands ahead of the hips,
+    // while the opposite foot is already trailing on its forefoot.
+    const initialOffset=offset<.25?gaitLength*.21:-gaitLength*.29;
+    footState.lastAnkle.copy(homeAnkle).addScaledVector(forwardWorld,initialOffset);
     footState.start.copy(footState.lastAnkle);footState.landing.copy(footState.lastAnkle);
-    footState.contactType='heel';footState.duty=duty;
-    GAIT_IK.offsetWorld.copy(footState.heelLocal).applyQuaternion(footState.lastFootQ);
+    footState.contactType=curvePhase>=.31?'toe':'heel';footState.duty=duty;
+    const initialContactOffset=footState.contactType==='toe'?footState.toeLocal:footState.heelLocal;
+    GAIT_IK.offsetWorld.copy(initialContactOffset).applyQuaternion(footState.lastFootQ);
     footState.planted.copy(footState.lastAnkle).add(GAIT_IK.offsetWorld);
     footState.lastPhase=p;footState.inSwing=!stance;
     if(!stance){
