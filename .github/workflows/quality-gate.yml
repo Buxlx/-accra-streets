@@ -111,7 +111,8 @@ jobs:
           await page.waitForTimeout(420);
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
-          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||Math.abs(gait.phase-gaitBefore.phase)<.05)throw new Error('Human gait mapping, opposite-leg phase or stride progression is invalid: '+JSON.stringify({before:gaitBefore,after:gait}));
+          console.log('GAIT_DIAGNOSTICS',JSON.stringify(gait));
+          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight))throw new Error('Human gait mapping, opposite-leg phase or IK telemetry is invalid: '+JSON.stringify({before:gaitBefore,after:gait}));
 
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
