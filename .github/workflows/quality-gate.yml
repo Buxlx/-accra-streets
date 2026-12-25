@@ -81,7 +81,7 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
-          const page=await browser.newPage({viewport:{width:1280,height:800}});
+          const page=await browser.newPage({viewport:{width:640,height:480}});
           const errors=[];
           page.on('pageerror',e=>errors.push(e.message));
           await page.goto('http://127.0.0.1:8000/Preview/?smoke=1&qa=1',{waitUntil:'domcontentloaded',timeout:60000});
