@@ -119,8 +119,10 @@ jobs:
           if(!game.water?.causticMap||!game.water?.openSea)throw new Error('Coastal water system missing: '+JSON.stringify(game.water));
           const seaOffsetBefore=game.water.seaNormalOffset?.x;
           await page.waitForFunction((before)=>{const now=window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x;return Number.isFinite(now)&&Math.abs(now-before)>0.00001;},seaOffsetBefore,{timeout:10000,polling:100}).catch(async()=>{const state=await page.evaluate(()=>({water:window.__ACCRA_DEBUG__.waterState(),perf:window.__ACCRA_DEBUG__.performanceState(),visibility:document.visibilityState}));throw new Error('Open-sea animation did not advance during active gameplay: '+JSON.stringify({before:seaOffsetBefore,state}));});
-          const seaOffsetAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x);
+          const waterAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.waterState());
+          const seaOffsetAfter=waterAfter.seaNormalOffset.x;
           if(!Number.isFinite(seaOffsetBefore)||Math.abs(seaOffsetAfter-seaOffsetBefore)<0.00001)throw new Error('Open-sea normal map is not animating: '+JSON.stringify({seaOffsetBefore,seaOffsetAfter}));
+          if(!Number.isFinite(game.water.foamSwash)||Math.abs(waterAfter.foamSwash-game.water.foamSwash)<0.0001)throw new Error('Shoreline foam swash is not animating: '+JSON.stringify({before:game.water.foamSwash,after:waterAfter.foamSwash}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
           console.log('PASS: player bootstrap, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
