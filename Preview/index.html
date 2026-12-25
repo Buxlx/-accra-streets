@@ -3673,7 +3673,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    if(footState.inSwing){
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
     GAIT_IK.target.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-p)+.10);
-    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,'heel');
+    footState.landing.lerp(GAIT_IK.target,1-Math.exp(-8*dt));footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
    }
   }
   let stance=moving?p<duty:true;
@@ -3720,7 +3720,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     footState.lastPhase=p;footState.inSwing=moving&&!stance;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
     }
     footState.initialized=true;
    }
@@ -3732,7 +3732,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }else if(!stance&&!footState.inSwing){
     footState.start.copy(footState.lastAnkle);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
+    footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=gaitLength*(1-duty)*.9+.10;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
     footState.inSwing=true;
    }
    const targetWorld=GAIT_IK.target;
@@ -3758,7 +3758,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
      duty=p;footState.duty=p;stance=false;swingProgress=0;
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
      footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
      footState.inSwing=true;targetWorld.copy(footState.start);
     }
@@ -3768,7 +3768,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     if(!footState.inSwing){
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
+     footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,gaitLength*(1-duty)*.9+.10);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(gaitLength*(.10+.05*runBlend));
      footState.inSwing=true;
     }
     const t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2;
@@ -3778,7 +3778,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const desiredLanding=player.localToWorld(GAIT_IK.b.copy(footState.rest)).addScaledVector(stepDirectionWorld,desiredStride);
     if(footState.landingDirection.dot(stepDirectionWorld)<.985||Math.abs(desiredStride-(footState.landingStride||desiredStride))>.12){
      const retargetBlend=1-Math.exp(-5*dt);
-     footState.landing.lerp(desiredLanding,retargetBlend);footState.landingDirection.lerp(stepDirectionWorld,retargetBlend).normalize();footState.landingStride+=(desiredStride-footState.landingStride)*retargetBlend;alignLandingToGround(footState.landing,footState,'heel');
+     footState.landing.lerp(desiredLanding,retargetBlend);footState.landingDirection.lerp(stepDirectionWorld,retargetBlend).normalize();footState.landingStride+=(desiredStride-footState.landingStride)*retargetBlend;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
     }
     const liftT=t<.25?THREE.MathUtils.smoothstep(t,0,.25):1-THREE.MathUtils.smoothstep(t,.25,1);
     targetWorld.y+=liftT*strideLegLength*THREE.MathUtils.lerp(.037,.15,runBlend);
