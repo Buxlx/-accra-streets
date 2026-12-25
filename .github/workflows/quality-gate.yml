@@ -109,7 +109,9 @@ jobs:
             physics:window.__ACCRA_DEBUG__.physicsState(),
             rooms:window.__ACCRA_DEBUG__.roomAccessState(),
             weather:window.__ACCRA_DEBUG__.weatherState(),
-            graphics:window.__ACCRA_DEBUG__.graphicsState?.()
+            graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
+            terrain:window.__ACCRA_DEBUG__.terrainState?.(),
+            water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
           if(game.rendering.drawCalls>450||game.rendering.triangles>1500000)throw new Error('Renderer exceeds the configured baseline geometry budget: '+JSON.stringify(game.rendering));
