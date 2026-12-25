@@ -1922,42 +1922,99 @@ async function getAraCreateCharacter(){
 }
 function playAraMotion(name,loop=false){const action=playerActions[name];if(!action)return false;if(activeAraMotionAction&&activeAraMotionAction!==action)activeAraMotionAction.fadeOut(.12);action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.fadeIn(.12).play();activeAraMotionAction=action;return true;}
 function loadCharacterGLB(url,onProgress){return new Promise((resolve,reject)=>characterLoader.load(url,resolve,onProgress,reject));}
-function makeCrowdCompatibleClip(root,sourceClip){
- const safe=sourceClip.clone();
- let droppedMorphTracks=0,droppedMissingNodeTracks=0;
- safe.tracks=safe.tracks.filter(track=>{
-  // Crowd LOD rigs deliberately omit facial morph targets. Never transfer
-  // player-only facial channels to a resident animation mixer.
-  if(track.name.includes('.morphTargetInfluences')){
-   droppedMorphTracks++;
-   return false;
+const RETARGET_BONE_ALIASES={
+ Hips:['pelvis','hips'],Spine:['spine01','spine'],Spine1:['spine02','spine1'],Spine2:['spine03','spine2'],Neck:['neck01','neck'],
+ LeftShoulder:['claviclel','leftshoulder'],RightShoulder:['clavicler','rightshoulder'],
+ LeftArm:['upperarml','leftarm'],RightArm:['upperarmr','rightarm'],
+ LeftForeArm:['lowerarml','leftforearm'],RightForeArm:['lowerarmr','rightforearm'],
+ LeftHand:['handl','lefthand'],RightHand:['handr','righthand'],
+ LeftUpLeg:['thighl','leftupleg'],RightUpLeg:['thighr','rightupleg'],
+ LeftLeg:['calfl','leftleg'],RightLeg:['calfr','rightleg'],
+ LeftFoot:['footl','leftfoot'],RightFoot:['footr','rightfoot'],
+ LeftToeBase:['balll','lefttoebase'],RightToeBase:['ballr','righttoebase']
+};
+function normalizeRigBoneName(name){return String(name||'').toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');}
+function buildCrowdRetargetNames(targetMesh,sourceSkeleton){
+ const sourceByName=new Map(sourceSkeleton.bones.map(b=>[normalizeRigBoneName(b.name),b.name])),names={};
+ for(const targetBone of targetMesh.skeleton.bones){
+  const targetName=targetBone.name,normalized=normalizeRigBoneName(targetName);
+  const candidates=[normalized,...(RETARGET_BONE_ALIASES[targetName]||[])];
+  const finger=targetName.match(/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/);
+  if(finger){
+   const side=finger[1]==='Left'?'l':'r',segment=String(Number(finger[3])).padStart(2,'0');
+   candidates.push(normalizeRigBoneName(finger[2]+segment+side));
   }
-  let parsed=null;
-  try{parsed=THREE.PropertyBinding.parseTrackName(track.name);}catch{}
-  const nodeName=parsed?.nodeName;
-  if(!nodeName||nodeName==='root')return true;
-  let target=null;
-  try{target=THREE.PropertyBinding.findNode(root,nodeName);}catch{}
-  if(!target)target=root.getObjectByName?.(nodeName)||null;
-  if(!target){
-   droppedMissingNodeTracks++;
-   return false;
-  }
-  return true;
- });
- return {clip:safe,droppedMorphTracks,droppedMissingNodeTracks};
+  const sourceName=candidates.map(candidate=>sourceByName.get(normalizeRigBoneName(candidate))).find(Boolean);
+  if(sourceName)names[targetName]=sourceName;
+ }
+ return names;
 }
+function makeCrowdSkinnedClip(targetMesh,sourceClip){
+ const tracks=[];let droppedMorphTracks=0,droppedMissingNodeTracks=0;
+ for(const track of sourceClip.tracks){
+  let parsed=null;try{parsed=THREE.PropertyBinding.parseTrackName(track.name);}catch{}
+  if(!parsed||parsed.propertyName==='morphTargetInfluences'||track.name.includes('.morphTargetInfluences')){droppedMorphTracks++;continue;}
+  const bone=targetMesh.skeleton.getBoneByName(parsed.nodeName);
+  if(!bone){droppedMissingNodeTracks++;continue;}
+  if(!['quaternion','position','scale'].includes(parsed.propertyName))continue;
+  const converted=track.clone();
+  converted.name='.bones['+bone.name+'].'+parsed.propertyName;
+  tracks.push(converted);
+ }
+ return {clip:new THREE.AnimationClip(sourceClip.name,sourceClip.duration,tracks),droppedMorphTracks,droppedMissingNodeTracks,acceptedTracks:tracks.length};
+}
+function makeCrowdCompatibleClip(targetMesh,sourceSkeleton,sourceClip,scale=1){
+ const names=buildCrowdRetargetNames(targetMesh,sourceSkeleton);
+ const required=['Hips','Spine','Head','LeftArm','RightArm','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot'];
+ const missing=required.filter(name=>!names[name]);
+ if(missing.length)throw new Error('Crowd humanoid retarget map is missing critical bones: '+missing.join(', '));
+ const sourceHip=names.Hips;
+ const clip=retargetAnimationClip(targetMesh,sourceSkeleton,sourceClip,{
+  names,hip:sourceHip,fps:30,scale,
+  preserveBoneMatrix:true,preserveBonePositions:true,useTargetMatrix:false
+ });
+ const requiredTracks=required.filter(name=>clip.tracks.some(track=>track.name.startsWith('.bones['+name+'].')));
+ if(requiredTracks.length!==required.length)throw new Error('Retargeted run clip did not bind every major limb: '+requiredTracks.join(', '));
+ return {clip,mappedBones:Object.keys(names).length,acceptedTracks:clip.tracks.length,requiredTracks,droppedMorphTracks:0,droppedMissingNodeTracks:sourceSkeleton.bones.length-Object.keys(names).length,sourceHip};
+}
+let crowdRunTemplateDiagnostics={ready:false,trackCount:0,sourceBoneCount:0,sourceHeight:0,preset:null};
 function getCrowdRunTemplate(){
- if(!crowdRunTemplatePromise)crowdRunTemplatePromise=(async()=>{
-  // Reuse the Run clip from the already-selected player GLB. This avoids
-  // downloading a second rig or depending on an extra animation-only asset.
-  const preset=selectedAvatarPreset>=0&&selectedAvatarPreset<avatarAssetPaths.length?selectedAvatarPreset:0;
-  const gltf=await getAvatarTemplate(preset);
-  const clip=gltf.animations.find(a=>/run/i.test(a.name));
+ const preset=selectedAvatarPreset>=0&&selectedAvatarPreset<avatarAssetPaths.length?selectedAvatarPreset:0;
+ if(!crowdRunTemplatePromise||crowdRunTemplateDiagnostics.preset!==preset)crowdRunTemplatePromise=(async()=>{
+  // Reuse the selected player's authored Run take, but retain its source
+  // skeleton: name-only filtering is not animation retargeting.
+  const gltf=await getAvatarTemplate(preset),clip=gltf.animations.find(a=>/run/i.test(a.name));
   if(!clip)throw new Error('Selected player GLB has no Run animation clip');
-  return {clip,trackCount:clip.tracks.length};
- })().catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;throw error;});
+  let sourceSkinnedMesh=null;gltf.scene.traverse(o=>{if(!sourceSkinnedMesh&&o.isSkinnedMesh&&o.skeleton)sourceSkinnedMesh=o;});
+  if(!sourceSkinnedMesh)throw new Error('Selected player GLB has no source humanoid skeleton');
+  gltf.scene.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(gltf.scene),sourceHeight=bounds.getSize(new THREE.Vector3()).y;
+  crowdRunTemplateDiagnostics={ready:true,trackCount:clip.tracks.length,sourceBoneCount:sourceSkinnedMesh.skeleton.bones.length,sourceHeight,preset};
+  return {clip,sourceSkeleton:sourceSkinnedMesh.skeleton,sourceHeight,trackCount:clip.tracks.length};
+ })().catch(error=>{crowdRunLoadError=String(error?.message||error);crowdRunTemplatePromise=null;crowdRunTemplateDiagnostics={...crowdRunTemplateDiagnostics,ready:false,error:crowdRunLoadError};throw error;});
  return crowdRunTemplatePromise;
+}
+async function validateCrowdRunRetargetAssets(){
+ const source=await getCrowdRunTemplate(),results=[];
+ for(let type=0;type<crowdAssetPaths.length;type++){
+  const template=await getCrowdTemplate(type),actor=cloneSkinned(template.scene);
+  actor.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(actor),size=bounds.getSize(new THREE.Vector3()),scale=1.72/Math.max(.1,size.y);
+  actor.scale.setScalar(scale);actor.position.y=-bounds.min.y*scale;actor.updateMatrixWorld(true);
+  let targetMesh=null;actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh&&o.skeleton)targetMesh=o;});
+  if(!targetMesh)throw new Error('Crowd archetype '+type+' has no skinned target mesh');
+  const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
+  const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
+  action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
+  const probe=targetMesh.skeleton.getBoneByName('LeftUpLeg'),before=probe.quaternion.clone();
+  mixer.update(Math.min(.22,Math.max(.08,compatible.clip.duration*.22)));
+  const poseDelta=before.angleTo(probe.quaternion);
+  const result={type,mappedBones:compatible.mappedBones,acceptedTracks:compatible.acceptedTracks,requiredTracks:compatible.requiredTracks.length,poseDelta:+poseDelta.toFixed(5),clip:compatible.clip.name};
+  mixer.stopAllAction();mixer.uncacheRoot(targetMesh);
+  if(result.mappedBones<11||result.acceptedTracks<25||result.requiredTracks!==11||result.poseDelta<.001)throw new Error('Crowd Run retarget did not drive the target rig for archetype '+type+': '+JSON.stringify(result));
+  results.push(result);
+ }
+ return results;
 }
 // Use the selected avatar's own authored clips. The former third-party
 // mannequin fetch was cross-origin and could silently fail on GitHub Pages,
