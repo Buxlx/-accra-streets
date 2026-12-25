@@ -433,7 +433,7 @@ residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb'
 },undefined,error=>{residentialArchitecturePack.status='unavailable';console.warn('Residential architecture pack not loaded; procedural district remains active.',error?.message||error);});
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,groundAlbedo:!!coastalSoil.map,groundNormal:!!coastalSoil.normalMap,groundRepeat:coastalSoil.map?.repeat.toArray(),roadAlbedo:!!road.map,roadNormal:!!road.normalMap,roadRepeat:road.map?.repeat.toArray(),roadRoughness:+road.roughness.toFixed(3),interiorFloor:{albedo:!!floorTileTexture,normal:!!interiorFloorMaps.normal,roughness:!!interiorFloorMaps.roughness,sharedTextureSet:true},materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
 window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
-window.__ACCRA_DEBUG__.renderingState=()=>({renderer:'WebGLRenderer',webgl2:renderer.capabilities.isWebGL2,maxTextureSize:renderer.capabilities.maxTextureSize,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),pixelRatio:renderer.getPixelRatio(),qualityMode:qualityProfile.mode,frameMs:qualityProfile.frameMs,fps:qualityProfile.fps,samples:qualityProfile.samples,lastAdjust:qualityProfile.lastAdjust,shadowMap:[sun.shadow.mapSize.x,sun.shadow.mapSize.y],shadowsEnabled:renderer.shadowMap.enabled,environment:!!scene.environment,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
+window.__ACCRA_DEBUG__.renderingState=()=>({renderer:'WebGLRenderer',webgl2:renderer.capabilities.isWebGL2,maxTextureSize:renderer.capabilities.maxTextureSize,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),pixelRatio:renderer.getPixelRatio(),qualityMode:qualityProfile.mode,frameMs:qualityProfile.frameMs,fps:qualityProfile.fps,samples:qualityProfile.samples,lastAdjust:qualityProfile.lastAdjust,worldShaderWarmup:{...worldShaderWarmupState},shadowMap:[sun.shadow.mapSize.x,sun.shadow.mapSize.y],shadowsEnabled:renderer.shadowMap.enabled,environment:!!scene.environment,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
 window.__ACCRA_DEBUG__.roomAccessState=()=>({doors:colliders.filter(c=>c.kind==='door').map(c=>({building:c.meta.building,open:!!c.meta.open,x:c.meta.x,z:c.meta.z})),interactables:interactables.length});
 window.__ACCRA_DEBUG__.architectureState=()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size});
 window.__ACCRA_DEBUG__.npcConversationState=()=>neighbourhoodSocial.npcs.map((n,i)=>({id:i,name:npcNames[i],profile:npcProfiles[i],log:n.mind.conversationLog?.length||0,last:n.mind.conversationLog?.slice(-1)[0]?.text||''}));
@@ -2667,6 +2667,42 @@ function drawMinimap(){
 // Rain is advanced by the same requestAnimationFrame clock as the world. This avoids
 // throttled background timers drifting out of sync with rendering and smoke tests.
 let npcMindSaveTimer=0,npcMindDirty=false,npcReflectionTimer=0,npcReflectionCount=0;function reflectNpcMinds(dt){npcReflectionTimer+=dt;if(npcReflectionTimer<4.5)return;npcReflectionTimer=0;npcReflectionCount++;for(let i=0;i<pedestrians.length;i++){const p=pedestrians[i],n=neighbourhoodSocial.npcs[i],m=n.mind||(n.mind={mood:'neutral',fear:0,stress:0,anger:0,curiosity:.25,respect:0,memories:[],beliefs:{playerKindness:0,playerAggression:0,playerRecklessness:0},relationships:{},goals:[]});const recent=(m.memories||[]).slice(-6),last=recent[recent.length-1];m.fear=Math.max(0,(m.fear||0)-.008);m.stress=Math.max(0,(m.stress||0)-.012);m.anger=Math.max(0,(m.anger||0)-.006);m.curiosity=THREE.MathUtils.clamp((m.curiosity||.25)-.002,0,1);const aggression=(m.beliefs?.playerAggression||0),kindness=(m.beliefs?.playerKindness||0),recklessness=(m.beliefs?.playerRecklessness||0);m.currentIntent=m.fear>.58?'avoid_untrusted_person':(m.stress>.72?'seek_quiet_space':(kindness>.35&&m.respect>.35?'approach_trusted_person':(p.life.needs.social>.68?'seek_company':(p.life.needs.fatigue>.78?'seek_rest':(p.life.needs.work?'finish_work':'follow_daily_routine')))));m.reflection={at:Math.round(clock.elapsedTime),memoryCount:m.memories?.length||0,lastEvent:last?.event||'none',beliefSummary:aggression>kindness+.2?'cautious':kindness>aggression+.2?'trusting':'undecided',intent:m.currentIntent};if(m.goals?.length){for(const goal of m.goals){goal.priority=goal.status==='active'?1:.55;}const intentGoal=m.goals.find(g=>m.currentIntent.includes('rest')&&/rest|home/i.test(g.name)||m.currentIntent.includes('work')&&/work|market|shop/i.test(g.name)||m.currentIntent.includes('company')&&/social|meet|friends/i.test(g.name));if(intentGoal)intentGoal.priority=1.2;}if(recent.length&&last&&clock.elapsedTime-last.at>90)m.lastObserved=null;}}function animateFolkloreArt(dt){const t=clock.elapsedTime;for(const c of folkloreCreatures){if(!c.mesh.visible)continue;if(c.kind==='Sasabonsam'&&c.mesh.userData.animationMixer)c.mesh.userData.animationMixer.update(dt);c.mesh.userData.artClock=(c.mesh.userData.artClock||0)+dt;const phase=c.phase||0;if(c.kind==='Mmoatia'){c.mesh.rotation.z=Math.sin(t*2.8+phase)*.035;c.mesh.position.y=.025+Math.abs(Math.sin(t*4.2+phase))*.045;for(let i=0;i<c.mesh.children.length;i++){const o=c.mesh.children[i];if(o.geometry?.type==='CapsuleGeometry'&&i%3===0)o.rotation.z=o.userData.baseArtRotation??(o.userData.baseArtRotation=o.rotation.z);}}else if(c.kind==='Sasabonsam'){c.mesh.rotation.z=Math.sin(t*1.3)*.045;c.mesh.position.y=.035+Math.sin(t*1.8)*.11;for(const o of c.mesh.children){if(o.geometry?.type==='BufferGeometry')o.rotation.z=Math.sin(t*2.1)*.12;if(o.geometry?.type==='CapsuleGeometry'&&o.position.y>2.3)o.rotation.z=Math.sin(t*1.6+o.position.x*4)*.08;}}else if(c.kind==='Adze'){c.mesh.rotation.y+=dt*.55;c.mesh.rotation.z=Math.sin(t*3.5)*.12;c.mesh.position.y=.12+Math.sin(t*3.1)*.13;for(const o of c.mesh.children){if(o.geometry?.type==='SphereGeometry'&&o.scale.y<.2)o.rotation.z=Math.sin(t*12+o.position.x*10)*.35;}}}}
+const worldShaderWarmupState={status:'pending',elapsedMs:0,startedAt:0,programCount:0,error:null};
+let worldShaderWarmupPromise=null;
+function warmWorldShadersAsync(){
+ if(worldShaderWarmupPromise||worldShaderWarmupState.status==='ready')return worldShaderWarmupPromise;
+ worldShaderWarmupState.status='checking';
+ try{
+  const gl=renderer.getContext(),parallelCompile=gl.getExtension('KHR_parallel_shader_compile');
+  if(!parallelCompile||typeof renderer.compileAsync!=='function'){worldShaderWarmupState.status='unsupported';return null;}
+  // Compile from the actual player start view with the final district lighting
+  // and post-batch materials. Keep the showcase drawing while the GPU compiles.
+  camera.position.set(player.position.x+5.5,player.position.y+3.7,player.position.z+7.2);
+  camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);
+  camera.updateMatrixWorld(true);camera.updateProjectionMatrix();
+  worldShaderWarmupState.status='compiling';worldShaderWarmupState.startedAt=performance.now();
+  const started=worldShaderWarmupState.startedAt;
+  worldShaderWarmupPromise=renderer.compileAsync(scene,camera).then(()=>{
+   worldShaderWarmupState.status='ready';worldShaderWarmupState.elapsedMs=+(performance.now()-started).toFixed(1);
+   worldShaderWarmupState.programCount=renderer.info.programs?.length||0;
+   console.info('[Accra Streets] World shader warm-up ready:',worldShaderWarmupState);
+   return worldShaderWarmupState;
+  }).catch(error=>{
+   worldShaderWarmupState.status='failed';worldShaderWarmupState.error=String(error?.message||error);
+   console.warn('[Accra Streets] Non-blocking shader warm-up failed:',worldShaderWarmupState.error);
+   return worldShaderWarmupState;
+  });
+  return worldShaderWarmupPromise;
+ }catch(error){
+  worldShaderWarmupState.status='failed';worldShaderWarmupState.error=String(error?.message||error);
+  return null;
+ }
+}
+function scheduleWorldShaderWarmup(){
+ if(worldShaderWarmupPromise||worldShaderWarmupState.status!=='pending')return;
+ const start=()=>{if(document.hidden){setTimeout(scheduleWorldShaderWarmup,600);return;}warmWorldShadersAsync();};
+ if(typeof requestIdleCallback==='function')requestIdleCallback(start,{timeout:1400});else setTimeout(start,900);
+}
 function optimizeStaticEnvironment(){
  if(!scene||!renderer)return;
  const started=performance.now();if(!staticBatchState.drawCallsBefore)staticBatchState.drawCallsBefore=renderer.info.render.calls;scene.updateMatrixWorld(true);
@@ -2776,6 +2812,7 @@ function optimizeStaticEnvironment(){
  staticBatchState.status='complete';staticBatchState.passes++;staticBatchState.mergedMeshes+=mergedCount;staticBatchState.batches+=batchCount;staticBatchState.elapsedMs=+(performance.now()-started).toFixed(1);
  staticBatchState.colourBatches=batchCount;staticBatchState.colourMergedMeshes=mergedCount;staticBatchState.colourCandidates=candidates;
  console.info('[Accra Streets] Static environment batching:',{candidates,merged:mergedCount,batches:batchCount,ms:staticBatchState.elapsedMs,colourPreserving:true});
+ scheduleWorldShaderWarmup();
 }
 function updateMobileStaticVisibility(dt){
  if(!mobileDevice)return;
