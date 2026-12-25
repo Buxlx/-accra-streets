@@ -1994,8 +1994,8 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
   const p=child.position,axis=Math.abs(p.x)>=Math.abs(p.y)&&Math.abs(p.x)>=Math.abs(p.z)?'x':Math.abs(p.y)>=Math.abs(p.z)?'y':'z';
   if(Math.abs(p[axis])>.001)bone.scale[axis]*=factor;
  };
- if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.445){
-  legScaleFactor=THREE.MathUtils.clamp(.455/ratioBefore,1,1.18);
+ if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.465){
+  legScaleFactor=THREE.MathUtils.clamp(.475/ratioBefore,1,1.18);
   const segmentScale=legScaleFactor;
   for(const leg of [leftLegMeasure,rightLegMeasure]){
    stretchAlongChild(leg.thigh,leg.calf,segmentScale);
@@ -3547,7 +3547,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const cadenceHz=THREE.MathUtils.clamp(.7+gaitSpeed*.35,.62,1.72),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,1.85),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.8*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,2.2),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,2.85),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
@@ -3674,7 +3674,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     }
     targetWorld.lerpVectors(footState.start,footState.landing,ease);
     const liftT=t<.25?THREE.MathUtils.smoothstep(t,0,.25):1-THREE.MathUtils.smoothstep(t,.25,1);
-    targetWorld.y+=liftT*THREE.MathUtils.lerp(.035,.075,runBlend);
+    targetWorld.y+=liftT*strideLegLength*THREE.MathUtils.lerp(.037,.075,runBlend);
    }
    const poleWorld=shin.getWorldPosition(GAIT_IK.poleTarget).addScaledVector(forwardWorld,.42);
    ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
@@ -3692,13 +3692,13 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  pose('RightForeArm',-.16*gaitWeight+Math.max(0,Math.sin(left.phase*Math.PI*2))*.09*gaitWeight);
  pose('LeftHand',-.018*gaitWeight,Math.sin(right.phase*Math.PI*2)*.014*gaitWeight,0);
  pose('RightHand',-.018*gaitWeight,Math.sin(left.phase*Math.PI*2)*.014*gaitWeight,0);
- const supportShift=moving?Math.cos(phase)*.024*stride:0;
+ const supportShift=moving?Math.cos(phase)*.05*stride:0;
  const bodyBob=moving?Math.sin(phase*2)*(.012+.008*runBlend):0;
- pose('Hips',bodyBob*.22,Math.sin(phase)*.018*gaitWeight,supportShift-turnLean*.25);
- posePosition('Hips',Math.sin(phase)*.014*stride*gaitWeight,(.006+.012*runBlend)*Math.cos(phase*2)*gaitWeight,0);
- pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.045:0)+braking+bodyBob*.28,0,lateral*.055+turnLean);
- pose('Spine1',0,-lateral*.035,-lateral*.025-turnLean*.30);
- pose('Head',rising*.04+falling*.018-bodyBob*.18,0,-lateral*.012-turnLean*.18);
+ pose('Hips',bodyBob*.22+Math.sin(phase*2)*.018*gaitWeight,Math.sin(phase)*.085*gaitWeight,supportShift-turnLean*.25);
+ posePosition('Hips',Math.sin(phase)*.025*stride*gaitWeight,(.010+.018*runBlend)*Math.cos(phase*2)*gaitWeight,0);
+ pose('Spine',backpedal*.035+landingImpact*.08+(sprinting&&onGround?.045:0)+braking+bodyBob*.28,-Math.sin(phase)*.028*gaitWeight,lateral*.055+turnLean-supportShift*.32);
+ pose('Spine1',0,-lateral*.035-Math.sin(phase)*.018*gaitWeight,-lateral*.025-turnLean*.30-supportShift*.2);
+ pose('Head',rising*.04+falling*.018-bodyBob*.18,-Math.sin(phase)*.012*gaitWeight,-lateral*.012-turnLean*.18);
  pose('LeftShoulder',0,0,-Math.sin(right.phase*Math.PI*2)*.014*gaitWeight);
  pose('RightShoulder',0,0,-Math.sin(left.phase*Math.PI*2)*.014*gaitWeight);
  const idleBlend=(1-gaitWeight)*(onGround?1:0);
@@ -3732,7 +3732,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    leftKnee:+left.knee.toFixed(3),rightKnee:+right.knee.toFixed(3),
    leftAnkle:+left.ankle.toFixed(3),rightAnkle:+right.ankle.toFixed(3),
    leftStance:left.stance,rightStance:right.stance,leftDuty:+left.duty.toFixed(3),rightDuty:+right.duty.toFixed(3),leftContact:left.contact,rightContact:right.contact,
-   strideLength:+gaitLength.toFixed(2),cadenceHz:+cadenceHz.toFixed(3),stanceRatio:+stanceRatio.toFixed(3),jogBlend:+jogBlend.toFixed(3),runBlend:+runBlend.toFixed(3),flightPhase:stanceRatio<.5,
+   strideLength:+gaitLength.toFixed(2),cadenceHz:+cadenceHz.toFixed(3),gaitSpeed:+gaitSpeed.toFixed(3),legLength:+strideLegLength.toFixed(3),stanceRatio:+stanceRatio.toFixed(3),jogBlend:+jogBlend.toFixed(3),runBlend:+runBlend.toFixed(3),flightPhase:stanceRatio<.5,
    legRigMapped:!!(resolveBone('LeftUpLeg')&&resolveBone('RightUpLeg')&&resolveBone('LeftLeg')&&resolveBone('RightLeg')&&resolveBone('LeftFoot')&&resolveBone('RightFoot')),legRatio:playerLegProportionState.ratioAfter,legScale:playerLegProportionState.scaleFactor,ikLeft:+ikErrors.left.toFixed(4),ikRight:+ikErrors.right.toFixed(4),ikUpper:+(GAIT_IK.lastUpper||0).toFixed(3),ikLower:+(GAIT_IK.lastLower||0).toFixed(3),ikRaw:+(GAIT_IK.lastRawDistance||0).toFixed(3),ikMax:+(GAIT_IK.lastMaxReach||0).toFixed(3),ikDeficit:+(GAIT_IK.lastReachDeficit||0).toFixed(3),
    alternating:Math.abs(left.phase-right.phase)>.49&&Math.abs(left.phase-right.phase)<.51
   };
