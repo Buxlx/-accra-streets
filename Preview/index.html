@@ -3631,7 +3631,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.65),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,2.85),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
