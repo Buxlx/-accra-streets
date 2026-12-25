@@ -427,12 +427,28 @@ for(let side of [-1,1]){
 // Coastal planting palette: coconut palms, broadleaf shade trees and scrub are
 // deliberately mixed along the district edge instead of repeating one tree mesh.
 function makePalmFrondGeometry(angle,length){
- const positions=[],indices=[],segments=10,sideX=-Math.sin(angle),sideZ=Math.cos(angle);
- for(let i=0;i<=segments;i++){
-  const t=i/segments,r=length*t,drop=-.92*t*t,width=.27*Math.sin(Math.PI*t)*(1-.28*t);
-  const cx=Math.cos(angle)*r,cz=Math.sin(angle)*r;
-  positions.push(cx-sideX*width*.5,drop,cz-sideZ*width*.5,cx+sideX*width*.5,drop,cz+sideZ*width*.5);
-  if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
+ // A palm frond is a rib with dozens of separate tapered leaflets, not a flat paddle.
+ // Keep it one draw call per frond while giving the silhouette real negative space.
+ const positions=[],indices=[],segments=18,sideX=-Math.sin(angle),sideZ=Math.cos(angle);
+ const pushTri=(a,b,c)=>{const n=positions.length/3;positions.push(...a,...b,...c);indices.push(n,n+1,n+2);};
+ const point=(r,side,y)=>[Math.cos(angle)*r+sideX*side,y,Math.sin(angle)*r+sideZ*side];
+ // Narrow central rachis, slightly bowed under its own weight.
+ for(let i=0;i<segments;i++){
+  const t=i/segments,u=(i+1)/segments;
+  const a=point(length*t,0,-.92*t*t),b=point(length*u,0,-.92*u*u);
+  const aw=point(length*t,.035*Math.sin(Math.PI*t),-.92*t*t+.018),bw=point(length*u,.035*Math.sin(Math.PI*u),-.92*u*u+.018);
+  pushTri(a,b,aw);pushTri(aw,b,bw);
+ }
+ const pairs=17;
+ for(let i=1;i<=pairs;i++){
+  const t=i/(pairs+1),r=length*t,drop=-.92*t*t;
+  const leafletLength=(.2+.72*Math.sin(Math.PI*t))*(1-.16*t);
+  for(const sign of [-1,1]){
+   const tip=point(r+leafletLength*.18,sign*leafletLength,-.92*(t+.12)-.12*leafletLength);
+   const root=point(r,0,drop),shoulder=point(r+leafletLength*.09,sign*leafletLength*.62,drop-.055);
+   const edge=point(r+leafletLength*.12,sign*leafletLength*.78,drop-.095);
+   pushTri(root,shoulder,edge);pushTri(root,edge,tip);
+  }
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();return geo;
 }
