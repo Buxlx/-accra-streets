@@ -1846,7 +1846,8 @@ function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  foot.quaternion.copy(q.parentWorldQ.invert().multiply(q.endWorldQ));
  foot.updateWorldMatrix(true,true);
  foot.getWorldPosition(q.c);
- return q.c.distanceTo(q.solveTarget);
+ // Measure error against the requested world-space foot target, not the solver's reach-clamped target.
+ return q.c.distanceTo(targetWorld);
 }
 async function getAraCreateCharacter(){
  if(!ara3dModulePromise)ara3dModulePromise=import('https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js');
@@ -3601,7 +3602,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const homeAnkle=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
     // Start with a real alternating stance: one heel lands ahead of the hips,
     // while the opposite foot is already trailing on its forefoot.
-    const initialOffset=moving?(offset<.25?gaitLength*.21:-gaitLength*.29):0;
+    const initialOffset=moving?(offset<.25?gaitLength*.065:-gaitLength*.095):0;
     footState.lastAnkle.copy(homeAnkle).addScaledVector(forwardWorld,initialOffset);
     footState.start.copy(footState.lastAnkle);footState.landing.copy(footState.lastAnkle);
     footState.contactType=moving&&curvePhase>=.31?'toe':'heel';footState.duty=moving?duty:1;
@@ -3611,7 +3612,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     footState.lastPhase=p;footState.inSwing=moving&&!stance;
     if(!stance){
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty+.21));
+     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty)*.9+.10);
     }
     footState.initialized=true;
    }
@@ -3623,7 +3624,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    }else if(!stance&&!footState.inSwing){
     footState.start.copy(footState.lastAnkle);
     const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-    footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty+.21));
+    footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty)*.9+.10);
     footState.inSwing=true;
    }
    const targetWorld=GAIT_IK.target;
@@ -3644,11 +3645,15 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     // ankle forward without prematurely releasing a normal walking footplant.
     thigh.getWorldPosition(GAIT_IK.a);shin.getWorldPosition(GAIT_IK.b);ankleBone.getWorldPosition(GAIT_IK.c);
     const measuredReach=GAIT_IK.a.distanceTo(GAIT_IK.b)+GAIT_IK.b.distanceTo(GAIT_IK.c)-.012;
-    if(moving&&GAIT_IK.a.distanceTo(targetWorld)>measuredReach*1.02){
-     duty=p;footState.duty=p;stance=false;swingProgress=0;
+    if(moving&&GAIT_IK.a.distanceTo(targetWorld)>measuredReach*.985){
+     // Keep a full human stance window; release only once the planted ankle
+     // approaches the leg's real reach limit, never at the current tiny phase.
+     const releaseDuty=THREE.MathUtils.clamp(p,stanceRatio*.72,stanceRatio);
+     duty=releaseDuty;footState.duty=releaseDuty;stance=false;
+     swingProgress=THREE.MathUtils.clamp((p-releaseDuty)/(1-releaseDuty),0,1);
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty+.21));
+     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty)*.9+.10);
      footState.inSwing=true;targetWorld.copy(footState.start);
     }
    }
@@ -3657,7 +3662,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     if(!footState.inSwing){
      footState.start.copy(footState.lastAnkle);
      const landingBase=player.localToWorld(GAIT_IK.target.set(footState.rest.x,footState.rest.y,footState.rest.z));
-     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty+.21));
+     footState.landing.copy(landingBase).addScaledVector(forwardWorld,gaitLength*(1-duty)*.9+.10);
      footState.inSwing=true;
     }
     targetWorld.lerpVectors(footState.start,footState.landing,ease);
