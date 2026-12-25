@@ -109,7 +109,7 @@ jobs:
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-walk',null,{timeout:10000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,rig:window.__ACCRA_DEBUG__?.playerBoneCount,anim:window.__ACCRA_DEBUG__?.activePlayerAnim}));throw new Error('Procedural human walk cycle did not activate: '+JSON.stringify(state));});
           await page.waitForTimeout(450);
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
-          if(!gait?.alternating||Math.abs(gait.leftHip+gait.rightHip)>.025||gait.strideLength<1.1)throw new Error('Human gait phase is not alternating or stride is invalid: '+JSON.stringify(gait));
+          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftHip+gait.rightHip)>.025||gait.strideLength<1.1)throw new Error('Human gait bone mapping, alternation or stride is invalid: '+JSON.stringify(gait));
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.forcedMotion=null;});
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
