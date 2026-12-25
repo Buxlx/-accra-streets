@@ -118,7 +118,7 @@ jobs:
           if(!game.terrain||game.terrain.sandVertices<10000||!game.terrain.sandNormal||!game.terrain.sandRoughness||!game.terrain.roadNormal||!game.terrain.roadRoughness)throw new Error('Coastal terrain PBR regression: '+JSON.stringify(game.terrain));
           if(!game.water?.causticMap||!game.water?.openSea)throw new Error('Coastal water system missing: '+JSON.stringify(game.water));
           const seaOffsetBefore=game.water.seaNormalOffset?.x;
-          await page.waitForTimeout(300);
+          await page.waitForFunction((before)=>{const now=window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x;return Number.isFinite(now)&&Math.abs(now-before)>0.00001;},seaOffsetBefore,{timeout:10000,polling:100}).catch(async()=>{const state=await page.evaluate(()=>({water:window.__ACCRA_DEBUG__.waterState(),perf:window.__ACCRA_DEBUG__.performanceState(),visibility:document.visibilityState}));throw new Error('Open-sea animation did not advance during active gameplay: '+JSON.stringify({before:seaOffsetBefore,state}));});
           const seaOffsetAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x);
           if(!Number.isFinite(seaOffsetBefore)||Math.abs(seaOffsetAfter-seaOffsetBefore)<0.00001)throw new Error('Open-sea normal map is not animating: '+JSON.stringify({seaOffsetBefore,seaOffsetAfter}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
