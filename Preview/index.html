@@ -2057,7 +2057,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
   if(Math.abs(p[axis])>.001)bone.scale[axis]*=factor;
  };
  if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.465){
-  legScaleFactor=THREE.MathUtils.clamp(.475/ratioBefore,1,1.18);
+  legScaleFactor=THREE.MathUtils.clamp(.505/ratioBefore,1,1.18);
   const segmentScale=legScaleFactor;
   for(const leg of [leftLegMeasure,rightLegMeasure]){
    stretchAlongChild(leg.thigh,leg.calf,segmentScale);
