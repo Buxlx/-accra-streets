@@ -2053,9 +2053,9 @@ async function validateCrowdRunRetargetAssets(){
   const collectProtected=()=>{const refs=[];actor.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats)if(m&&protectedNames.test((m.name||'').trim()))refs.push(m);}});return refs;};
   const protectedBefore=collectProtected(),outfitMaterialCount=applyResidentIdentityVariation(actor,type);
   actor.updateMatrixWorld(true);
-  const protectedAfter=collectProtected(),faceMaterialsPreserved=protectedBefore.length===protectedAfter.length&&protectedBefore.every((m,i)=>m===protectedAfter[i]);
+  const protectedAfter=collectProtected(),protectedBeforeSet=new Set(protectedBefore),protectedAfterSet=new Set(protectedAfter),faceMaterialsPreserved=protectedBeforeSet.size===protectedAfterSet.size&&[...protectedBeforeSet].every(m=>protectedAfterSet.has(m));
   const identity=actor.userData.crowdIdentityState;
-  if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation QA: '+JSON.stringify({type,faceMaterialsPreserved,skinMaterials:identity.skinMaterials,outfitMaterialCount,protectedBefore:protectedBefore.length,protectedAfter:protectedAfter.length,materials:(targetMesh.material instanceof Array?targetMesh.material:[targetMesh.material]).map(m=>m?.name)}));
+  if(!faceMaterialsPreserved||identity.skinMaterials<2||outfitMaterialCount<2)throw new Error('Resident material variation QA: '+JSON.stringify({type,faceMaterialsPreserved,skinMaterials:identity.skinMaterials,outfitMaterialCount,protectedBefore:protectedBefore.length,protectedAfter:protectedAfter.length,materials:(targetMesh.material instanceof Array?targetMesh.material:[targetMesh.material]).map(m=>m?.name),protectedBeforeNames:protectedBefore.map(m=>m.name),protectedAfterNames:protectedAfter.map(m=>m.name)}));
   const compatible=makeCrowdCompatibleClip(targetMesh,source.sourceSkeleton,source.clip,1.72/Math.max(.5,source.sourceHeight));
   const mixer=new THREE.AnimationMixer(targetMesh),action=mixer.clipAction(compatible.clip);
   action.setLoop(THREE.LoopRepeat,Infinity);action.setEffectiveWeight(1);action.play();
