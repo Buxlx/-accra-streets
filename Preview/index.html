@@ -1967,7 +1967,7 @@ function makeCrowdCompatibleClip(targetMesh,sourceSkeleton,sourceClip,scale=1){
  const names=buildCrowdRetargetNames(targetMesh,sourceSkeleton);
  const required=['Hips','Spine','Head','LeftArm','RightArm','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot'];
  const missing=required.filter(name=>!names[name]);
- if(missing.length)throw new Error('Crowd humanoid retarget map is missing critical bones: '+missing.join(', '));
+ if(missing.length)throw new Error('Crowd humanoid retarget map is missing critical bones: '+missing.join(', ')+'; target='+targetMesh.skeleton.bones.slice(0,24).map(b=>b.name).join('|')+'; source='+sourceSkeleton.bones.slice(0,24).map(b=>b.name).join('|'));
  const sourceHip=names.Hips;
  const clip=retargetAnimationClip(targetMesh,sourceSkeleton,sourceClip,{
   names,hip:sourceHip,fps:30,scale,
