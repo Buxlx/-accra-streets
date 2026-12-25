@@ -316,11 +316,20 @@ function surfaceMaps(base){
 function noiseMap(base){return surfaceMaps(base).map}
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const weathered=(c,r=.92)=>new THREE.MeshStandardMaterial({color:0xffffff,...surfaceMaps(c),roughness:r,bumpScale:.045,metalness:0});
+// Surface maps are authored in a compact 256px atlas; set world-scale repeats per
+// material so large ground and road surfaces retain believable grain at street scale.
+function tileSurface(material,repeatX,repeatY){
+ for(const name of ['map','normalMap','bumpMap','roughnessMap']){
+  const texture=material[name];
+  if(texture){texture.repeat.set(repeatX,repeatY);texture.needsUpdate=true;}
+ }
+ return material;
+}
 const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>weathered(c));
-const concrete=weathered(0x827f73),road=weathered(0x353b3b),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(0x9b896b,.99),18,12),road=tileSurface(weathered(0x353b3b,.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
 function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
-function ground(){box(0,-.25,0,210,.5,140,mat(0x9b896b),false);box(0,.015,0,210,.12,15,road,false);box(0,.08,8.2,210,.18,2.8,concrete,false);box(0,.08,-8.2,210,.18,2.8,concrete,false);for(let x=-103;x<104;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-103;x<104;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
+function ground(){box(0,-.25,0,210,.5,140,coastalSoil,false);box(0,.015,0,210,.12,15,road,false);box(0,.08,8.2,210,.18,2.8,concrete,false);box(0,.08,-8.2,210,.18,2.8,concrete,false);for(let x=-103;x<104;x+=12)box(x,.09,0,5,.025,.13,cream,false);for(let x=-103;x<104;x+=7){box(x,.1,9.5,.22,.22,1.8,cream,false);box(x,.1,-9.5,.22,.22,1.8,cream,false)}}
 ground();
 // Street-surface realism: patched asphalt, worn lane paint, inspection covers,
 // open roadside drains, paving joints and sagging overhead utility cables.
@@ -391,18 +400,25 @@ residentialArchitectureLoader.load('./assets/Accra_Residential_Architecture.glb'
  );
  residentialArchitecturePack.status='loaded';residentialArchitecturePack.buildings=window.__ACCRA_HOUSE_ARCH__.filter(h=>String(h.id).startsWith('res-')).length;setTimeout(optimizeStaticEnvironment,450);
 },undefined,error=>{residentialArchitecturePack.status='unavailable';console.warn('Residential architecture pack not loaded; procedural district remains active.',error?.message||error);});
-window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
-window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.surfaceMaterialState=()=>({cachedSurfaces:surfaceCache.size,groundAlbedo:!!coastalSoil.map,groundNormal:!!coastalSoil.normalMap,groundRepeat:coastalSoil.map?.repeat.toArray(),roadAlbedo:!!road.map,roadNormal:!!road.normalMap,roadRepeat:road.map?.repeat.toArray(),roadRoughness:+road.roughness.toFixed(3),materials:[...surfaceCache.entries()].map(([hex,m])=>({base:hex,albedo:!!m.map,normal:!!m.normalMap,height:!!m.bumpMap,roughness:!!m.roughnessMap}))});
+window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
 window.__ACCRA_DEBUG__.renderingState=()=>({renderer:'WebGLRenderer',webgl2:renderer.capabilities.isWebGL2,maxTextureSize:renderer.capabilities.maxTextureSize,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),pixelRatio:renderer.getPixelRatio(),qualityMode:qualityProfile.mode,frameMs:qualityProfile.frameMs,fps:qualityProfile.fps,samples:qualityProfile.samples,lastAdjust:qualityProfile.lastAdjust,shadowMap:[sun.shadow.mapSize.x,sun.shadow.mapSize.y],shadowsEnabled:renderer.shadowMap.enabled,environment:!!scene.environment,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
 window.__ACCRA_DEBUG__.roomAccessState=()=>({doors:colliders.filter(c=>c.kind==='door').map(c=>({building:c.meta.building,open:!!c.meta.open,x:c.meta.x,z:c.meta.z})),interactables:interactables.length});
 window.__ACCRA_DEBUG__.architectureState=()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size});
 window.__ACCRA_DEBUG__.npcConversationState=()=>neighbourhoodSocial.npcs.map((n,i)=>({id:i,name:npcNames[i],profile:npcProfiles[i],log:n.mind.conversationLog?.length||0,last:n.mind.conversationLog?.slice(-1)[0]?.text||''}));
 window.__ACCRA_DEBUG__.creatureArtState=()=>folkloreCreatures.map(c=>({kind:c.kind,style:c.artStyle||'procedural',parts:c.mesh.children.length}));
 const rust=mat(0x5b4030,.72,.35),glass=new THREE.MeshPhysicalMaterial({color:0x263f45,roughness:.19,metalness:.16,transmission:.12,thickness:.18,ior:1.46,clearcoat:.72,clearcoatRoughness:.12});
+// Share one neutral weathering atlas across architectural colour variants: facade
+// stains, mineral grain and roughness stay varied without allocating a texture set
+// for every house colour or increasing draw calls.
+const facadeSurface=weathered(0xffffff,.94),trimSurface=weathered(0xffffff,.82),roofSurface=weathered(0xffffff,.97);
+function tintedSurface(template,colour,roughness=template.roughness){
+ const material=template.clone();material.color.setHex(colour);material.roughness=roughness;material.normalScale.set(.42,.42);return material;
+}
 function addCollider(x,z,hx,hz,kind='wall',meta=null){colliders.push({x,z,hx,hz,kind,meta})}
 // Expanded neighbourhood edge: two quieter residential spurs, planted verges,
 // utility poles and compound-house silhouettes make the playable district wider.
-const edgePlaster=[mat(0xb89d7b),mat(0x8b9a8c),mat(0xb7a58b),mat(0x927b68)];
+const edgePlaster=[0xb89d7b,0x8b9a8c,0xb7a58b,0x927b68].map(c=>tintedSurface(facadeSurface,c,.95));
 const windFoliage=[];
 for(let side of [-1,1]){
  const edgeX=side*82;
@@ -500,7 +516,7 @@ const architectureProfiles=[
  {name:'industrial-loft',wall:0x8c8d88,trim:0xc0b8a8,roof:0x3e4547},
  {name:'minimalist-villa',wall:0xd8d5cb,trim:0xf1eee5,roof:0x4c5654}
 ];
-const arch=architectureProfiles[i%architectureProfiles.length],wallMat=mat(arch.wall,.88),archTrim=mat(arch.trim,.72),archRoof=mat(arch.roof,.92),doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
+const arch=architectureProfiles[i%architectureProfiles.length],wallMat=tintedSurface(facadeSurface,arch.wall,.94),archTrim=tintedSurface(trimSurface,arch.trim,.82),archRoof=tintedSurface(roofSurface,arch.roof,.97),doorX=x-w*.25,frontZ=z+d/2,wallT=.32,doorW=1.65;
 if(!window.__ACCRA_HOUSE_ARCH__)window.__ACCRA_HOUSE_ARCH__=[];
 window.__ACCRA_HOUSE_ARCH__.push({id:i,style:arch.name,footprint:[w,d],height:h});
 box(x-w/2+wallT/2,h/2,z,wallT,h,d,wallMat);
@@ -922,7 +938,34 @@ shrineRune.position.set(1.45,1.85,.53);coastalShrine.add(shrineLeft,shrineRight,
 for(let k=0;k<5;k++){const glyph=box(.35+k*.55,2.65,.49,.12,.24,.045,shrineGold,false);glyph.rotation.z=(k-2)*.12;coastalShrine.add(glyph);}
 const shrineLight=new THREE.PointLight(0x65d9bd,0,11);shrineLight.position.set(1.45,2.2,1.1);coastalShrine.add(shrineLight);scene.add(coastalShrine);
 const shrineGrotto=new THREE.Group();shrineGrotto.position.set(69,0,38);
-function makeTidalWaterGeometry(radius,rings=14,segments=64){const positions=[0,0,0],indices=[];for(let r=1;r<=rings;r++){const rr=radius*r/rings;for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;positions.push(Math.cos(a)*rr,Math.sin(a)*rr,0);}}for(let i=0;i<segments;i++)indices.push(0,1+i,1+(i+1)%segments);for(let r=2;r<=rings;r++){const prev=1+(r-2)*segments,curr=1+(r-1)*segments;for(let i=0;i<segments;i++){const j=(i+1)%segments,a=prev+i,b=prev+j,c=curr+i,d=curr+j;indices.push(a,c,b,b,c,d);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;}const tidalWaterGeo=makeTidalWaterGeometry(3.15,14,64),tidalWaterBase=tidalWaterGeo.attributes.position.array.slice();const tidalWaterMat=new THREE.MeshPhysicalMaterial({color:0x276b70,roughness:.16,metalness:.08,transparent:true,opacity:.78,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide});const tidalWater=new THREE.Mesh(tidalWaterGeo,tidalWaterMat);tidalWater.rotation.x=-Math.PI/2;tidalWater.position.y=.045;tidalWater.receiveShadow=true;shrineGrotto.add(tidalWater);const tidalRipples=[],waterImpulses=[];let waterStepCooldown=0,waterSplashCount=0,waterNormalFrame=0,windPhase=0;const windVector=new THREE.Vector2(.65,.22);
+function makeTidalWaterGeometry(radius,rings=14,segments=64){
+ const positions=[0,0,0],uvs=[.5,.5],indices=[];
+ for(let r=1;r<=rings;r++){
+  const rr=radius*r/rings;
+  for(let i=0;i<segments;i++){
+   const a=i/segments*Math.PI*2,x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+   positions.push(x,z,0);uvs.push(x/(radius*2)+.5,z/(radius*2)+.5);
+  }
+ }
+ for(let i=0;i<segments;i++)indices.push(0,1+i,1+(i+1)%segments);
+ for(let r=2;r<=rings;r++){
+  const prev=1+(r-2)*segments,curr=1+(r-1)*segments;
+  for(let i=0;i<segments;i++){const j=(i+1)%segments,a=prev+i,b=prev+j,c=curr+i,d=curr+j;indices.push(a,c,b,b,c,d);}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+function makeTidalNormalMap(){
+ const size=128,data=new Uint8Array(size*size*4),tau=Math.PI*2;
+ const wave=(u,v)=>.48*Math.sin(tau*(3*u+1.25*v))+.31*Math.sin(tau*(5*u-2.5*v)+.8)+.21*Math.sin(tau*(7*u+4*v)+1.9);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size,v=y/size,step=1/size,dx=(wave(u+step,v)-wave(u-step,v))*18,dy=(wave(u,v+step)-wave(u,v-step))*18;
+  let nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*size+x)*4;data[i]=(nx*.5+.5)*255;data[i+1]=(ny*.5+.5)*255;data[i+2]=(nz*.5+.5)*255;data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(4,4);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;return texture;
+}
+const tidalWaterGeo=makeTidalWaterGeometry(3.15,14,64),tidalWaterBase=tidalWaterGeo.attributes.position.array.slice(),tidalNormalMap=makeTidalNormalMap();
+const tidalWaterMat=new THREE.MeshPhysicalMaterial({color:0x2d7375,normalMap:tidalNormalMap,normalScale:new THREE.Vector2(.24,.24),roughness:.24,metalness:.015,transparent:true,opacity:.9,clearcoat:.86,clearcoatRoughness:.13,side:THREE.DoubleSide});const tidalWater=new THREE.Mesh(tidalWaterGeo,tidalWaterMat);tidalWater.rotation.x=-Math.PI/2;tidalWater.position.y=.045;tidalWater.receiveShadow=true;shrineGrotto.add(tidalWater);const tidalRipples=[],waterImpulses=[];let waterStepCooldown=0,waterSplashCount=0,waterNormalFrame=0,windPhase=0;const windVector=new THREE.Vector2(.65,.22);
 function spawnTidalRipple(x,z,intensity=1){waterImpulses.push({x:x-69,z:z-38,life:0,strength:Math.min(2.2,intensity)});if(waterImpulses.length>12)waterImpulses.shift();const ring=new THREE.Mesh(new THREE.RingGeometry(.08,.16,24),new THREE.MeshBasicMaterial({color:0xa8e7df,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.11,z);ring.scale.setScalar(intensity);scene.add(ring);tidalRipples.push({mesh:ring,life:0,max:.85/intensity});waterSplashCount++;if(intensity>1.4){const second=ring.clone();second.geometry.dispose();second.geometry=new THREE.RingGeometry(.08,.16,24);second.material=ring.material.clone();second.position.y=.12;second.scale.setScalar(.55*intensity);scene.add(second);tidalRipples.push({mesh:second,life:0,max:1.05/intensity});}}
 const grottoFloor=new THREE.Mesh(new THREE.CylinderGeometry(5.8,6.4,.22,48),weathered(0x4c5149));grottoFloor.position.y=-.08;grottoFloor.receiveShadow=true;shrineGrotto.add(grottoFloor);
 for(let k=0;k<12;k++){const a=k*Math.PI/6,r=5.1+(k%3)*.25,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15+(k%3)*.18,1),shrineStone);rock.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);rock.scale.set(1.2,.85,1);rock.rotation.set(k*.13,k*.71,k*.19);rock.castShadow=true;shrineGrotto.add(rock);}
@@ -1920,12 +1963,18 @@ let rainSplashCursor=0,rainSplashSpawnTimer=0;
 // Weather response: road sheen and shallow puddles appear gradually, then dry out.
 // These are local overlays, so the base PBR road remains intact in clear weather.
 let wetness=0,wetnessTarget=0;
+const dryRoadTint=road.color.clone(),wetRoadTint=new THREE.Color(0x74878a);
+function syncRoadWetness(){
+ road.roughness=THREE.MathUtils.lerp(.97,.48,wetness);
+ road.color.copy(dryRoadTint).lerp(wetRoadTint,wetness*.22);
+ wetRoadMaterial.opacity=.13*wetness;
+}
 const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x65777a,transparent:true,opacity:0,roughness:.2,metalness:.08,clearcoat:.9,clearcoatRoughness:.08,depthWrite:false});
 const wetRoad=new THREE.Mesh(new THREE.PlaneGeometry(210,14.4),wetRoadMaterial);wetRoad.rotation.x=-Math.PI/2;wetRoad.position.set(0,.091,0);wetRoad.renderOrder=2;wetRoad.receiveShadow=false;scene.add(wetRoad);
 const puddleMeshes=[];
 for(let i=0;i<14;i++){const radius=.34+(i%4)*.16,material=new THREE.MeshPhysicalMaterial({color:0x667b80,transparent:true,opacity:0,roughness:.12,metalness:.12,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});const puddle=new THREE.Mesh(new THREE.CircleGeometry(radius,18),material);puddle.rotation.x=-Math.PI/2;puddle.position.set(-78+i*11.3,.096,((i*17)%11)-5.5);puddle.scale.set(1.25,.72,1);puddle.renderOrder=3;scene.add(puddle);puddleMeshes.push(puddle);}
 function setWetness(amount){wetnessTarget=THREE.MathUtils.clamp(amount,0,1);}
-function setWeatherRain(enabled){raining=!!enabled;weatherMode=raining?'coastal-shower':(harmattanSeason?'harmattan':majorRainSeason?'major-rain-season':minorRainSeason?'minor-rain-season':'coastal-dry-lull');rain.visible=raining;setWetness(raining?1:0);if(raining){wetness=Math.max(wetness,.14);wetRoadMaterial.opacity=.24*wetness;for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);}scene.fog.density=mobileDevice?.012:(raining?.016:(harmattanSeason?.0082:.0058));sun.intensity=raining?1.45:3.2;}
+function setWeatherRain(enabled){raining=!!enabled;weatherMode=raining?'coastal-shower':(harmattanSeason?'harmattan':majorRainSeason?'major-rain-season':minorRainSeason?'minor-rain-season':'coastal-dry-lull');rain.visible=raining;setWetness(raining?1:0);if(raining){wetness=Math.max(wetness,.14);syncRoadWetness();for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);}scene.fog.density=mobileDevice?.012:(raining?.016:(harmattanSeason?.0082:.0058));sun.intensity=raining?1.45:3.2;}
 // A low-density dust/humidity layer adds depth in dry daylight and fades in rain.
 const hazeCount=90,hazePositions=new Float32Array(hazeCount*3);
 for(let i=0;i<hazeCount;i++){hazePositions[i*3]=(Math.random()-.5)*90;hazePositions[i*3+1]=.35+Math.random()*8;hazePositions[i*3+2]=(Math.random()-.5)*65;}
@@ -2551,7 +2600,7 @@ lightningAmbient.intensity=lightningFlash>0?(lightningFlash>.12?2.1:.55):THREE.M
 const cloudOpacity=raining?.43:THREE.MathUtils.clamp(climateProfile.cloud+.035*Math.sin(clock.elapsedTime*.045),.08,.48);
 for(const cloud of weatherClouds){cloud.position.x+=windVector.x*.08*cloud.userData.drift*dt;cloud.position.z+=windVector.y*.08*cloud.userData.drift*dt;if(cloud.position.x>78)cloud.position.x=-78;if(cloud.position.x< -78)cloud.position.x=78;if(cloud.position.z>52)cloud.position.z=-52;if(cloud.position.z< -52)cloud.position.z=52;}
 cloudMaterial.opacity=THREE.MathUtils.damp(cloudMaterial.opacity,cloudOpacity,1.1,dt);
-const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);wetRoadMaterial.opacity=.24*wetness;for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
+const surfaceDryingRate=.1+(1-climateProfile.humidity)*.38;wetness=THREE.MathUtils.damp(wetness,wetnessTarget,raining?1.15:surfaceDryingRate,dt);syncRoadWetness();for(let i=0;i<puddleMeshes.length;i++)puddleMeshes[i].material.opacity=wetness*(.16+(i%3)*.035);humidityHaze.position.set(player.position.x,0,player.position.z);hazeMaterial.color.setHex(raining?0xc8d5d4:(harmattanSeason?0xc9ad83:0xd5c7a7));hazeMaterial.opacity=(raining?.035:climateProfile.haze)*(nightMode?.55:1);const hazeAttr=hazeGeo.attributes.position;for(let i=0;i<hazeAttr.count;i++){const k=i*3;hazePositions[k]+=(windVector.x*.22)*dt;if(hazePositions[k]>48)hazePositions[k]=-48;if(hazePositions[k]<-48)hazePositions[k]=48;hazePositions[k+2]+=(windVector.y*.16)*dt;if(hazePositions[k+2]>36)hazePositions[k+2]=-36;if(hazePositions[k+2]<-36)hazePositions[k+2]=36;}hazeAttr.needsUpdate=true;
 worldHour=currentWorldHour();nightMode=worldHour>=19||worldHour<6;
 const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5);nightBlend=Math.max(duskBlend,dawnBlend);
 const nightSky=new THREE.Color(0x172632),daySky=new THREE.Color(0x9ab0ae),targetSky=new THREE.Color().lerpColors(daySky,nightSky,nightBlend);
@@ -2895,7 +2944,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
  const look=target.clone().add(forward.clone().multiplyScalar(5.8));look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}renderer.render(scene,camera);staticBatchState.drawCallsAfter=renderer.info.render.calls}
-window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
+window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeShowcase()});
 </script>
 </body></html>
