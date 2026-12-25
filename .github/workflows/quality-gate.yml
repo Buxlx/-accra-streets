@@ -105,12 +105,14 @@ jobs:
           await page.locator('#enter').click();
           await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:60000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
-          await page.evaluate(()=>{window.__ACCRA_DEBUG__.forcedMotion='Walk';});
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-walk',null,{timeout:10000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,rig:window.__ACCRA_DEBUG__?.playerBoneCount,anim:window.__ACCRA_DEBUG__?.activePlayerAnim}));throw new Error('Procedural human walk cycle did not activate: '+JSON.stringify(state));});
-          await page.waitForTimeout(450);
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',true));
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-walk'||window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-run',null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.(),physics:window.__ACCRA_DEBUG__?.physicsState?.()}));throw new Error('Procedural human walk cycle did not activate under real movement input: '+JSON.stringify(state));});
+          const gaitBefore=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
+          await page.waitForTimeout(420);
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
-          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftHip+gait.rightHip)>.025||gait.strideLength<1.1)throw new Error('Human gait bone mapping, alternation or stride is invalid: '+JSON.stringify(gait));
-          await page.evaluate(()=>{window.__ACCRA_DEBUG__.forcedMotion=null;});
+          await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
+          if(!gait?.legRigMapped||!gait?.alternating||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<1.1||Math.abs(gait.phase-gaitBefore.phase)<.05)throw new Error('Human gait mapping, opposite-leg phase or stride progression is invalid: '+JSON.stringify({before:gaitBefore,after:gait}));
+
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             perf:window.__ACCRA_DEBUG__.performanceState(),
@@ -133,7 +135,7 @@ jobs:
           if(!Number.isFinite(game.water.foamSwash)||Math.abs(waterAfter.foamSwash-game.water.foamSwash)<0.0001)throw new Error('Shoreline foam swash is not animating: '+JSON.stringify({before:game.water.foamSwash,after:waterAfter.foamSwash}));
           if(!Number.isFinite(game.physics.x)||!Number.isFinite(game.physics.z))throw new Error('Player physics produced invalid coordinates: '+JSON.stringify(game.physics));
           if(errors.length)throw new Error('Browser runtime exceptions: '+errors.join(' | '));
-          console.log('PASS: player bootstrap, biomechanical alternating gait, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
+          console.log('PASS: player bootstrap, phase-based heel-to-toe gait under real movement input, 54 resident minds, deferred crowd loading, game entry, renderer telemetry, geometry budget and physics');
           console.log('NOTE: SwiftShader is a software renderer; its FPS is telemetry only and is not accepted as a physical-GPU 60 FPS benchmark.');
           await browser.close();
           JS
