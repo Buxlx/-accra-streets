@@ -324,6 +324,40 @@ function surfaceMaps(base){
 }
 function noiseMap(base){return surfaceMaps(base).map}
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+// Compact, periodic material-channel maps. Roughness is encoded in the green
+// channel as required by MeshStandard/PhysicalMaterial.
+function makeRoughnessMap(base,amplitude,seed,oxidation=false,size=128){
+ const data=new Uint8Array(size*size*4);
+ const hash=(x,y)=>{const q=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return q-Math.floor(q);};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size,v=y/size,broad=.5+.5*Math.sin(Math.PI*2*(3*u+2*v)+seed);
+  const grain=hash(x,y),pore=hash(Math.floor(x/4),Math.floor(y/4));
+  const patch=oxidation?Math.pow(Math.max(0,Math.sin(Math.PI*2*(u*4+v*2)+seed*.7)),5):0;
+  const rough=THREE.MathUtils.clamp(base+(broad-.5)*amplitude*.5+(grain-.5)*amplitude*.35+patch*amplitude*.45+(pore>.985?amplitude*.35:0),.04,.99);
+  const i=(y*size+x)*4;data[i]=data[i+1]=data[i+2]=rough*255;data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=4;texture.needsUpdate=true;return texture;
+}
+function makeRockCrackNormalMap(size=128){
+ const height=new Float32Array(size*size),data=new Uint8Array(size*size*4);
+ const hash=(x,y)=>{const q=Math.sin(x*127.1+y*311.7+19.17)*43758.5453;return q-Math.floor(q);};
+ const sample=(x,y)=>{
+  const u=x/size,v=y/size,warp=.018*Math.sin(Math.PI*2*(u*3+v*2))+.012*Math.sin(Math.PI*2*(u*5-v*3));
+  const a=Math.abs(Math.sin(Math.PI*2*(u*3+warp)*1.0)),b=Math.abs(Math.sin(Math.PI*2*(v*2-warp*.7)*1.0)),c=Math.abs(Math.sin(Math.PI*2*(u*2+v*3+warp)));
+  const seam=Math.min(a,b,c),crack=Math.exp(-seam*118),grain=(hash(Math.floor(x/2),Math.floor(y/2))-.5)*.045;
+  return .48+.035*Math.sin(Math.PI*2*(u*13+v*9))+.018*Math.sin(Math.PI*2*(u*31-v*23))-crack*.105+grain;
+ };
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++)height[y*size+x]=sample(x,y);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const l=height[y*size+(x-1+size)%size],r=height[y*size+(x+1)%size],u=height[((y-1+size)%size)*size+x],d=height[((y+1)%size)*size+x];
+  let nx=-(r-l)*7,ny=-(d-u)*7,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*size+x)*4;data[i]=(nx*.5+.5)*255;data[i+1]=(ny*.5+.5)*255;data[i+2]=(nz*.5+.5)*255;data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=4;texture.needsUpdate=true;return texture;
+}
+const chromeRoughnessMap=makeRoughnessMap(.24,.18,11,false),rustRoughnessMap=makeRoughnessMap(.86,.17,29,true),rockCrackNormalMap=makeRockCrackNormalMap();
+const chromePBR=new THREE.MeshPhysicalMaterial({color:0x8a9697,roughness:.31,roughnessMap:chromeRoughnessMap,metalness:.88,clearcoat:.32,clearcoatRoughness:.22});
+const rustPBR=new THREE.MeshStandardMaterial({color:0x5b4030,roughness:.86,roughnessMap:rustRoughnessMap,metalness:.24});
 const weathered=(c,r=.92)=>new THREE.MeshStandardMaterial({color:0xffffff,...surfaceMaps(c),roughness:r,bumpScale:.045,metalness:0});
 // Surface maps are authored in a compact 256px atlas; set world-scale repeats per
 // material so large ground and road surfaces retain believable grain at street scale.
@@ -335,7 +369,8 @@ function tileSurface(material,repeatX,repeatY){
  return material;
 }
 const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>weathered(c));
-const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(0x9b896b,.99),18,12),road=tileSurface(weathered(0x353b3b,.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=mat(0x505d5c,.4,.65),leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(0x9b896b,.99),18,12),road=tileSurface(weathered(0x353b3b,.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=chromePBR,leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+coastalSoil.normalScale.set(.58,.58);coastalSoil.bumpScale=.075;coastalSoil.roughness=.96;
 function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 function cyl(x,y,z,r1,r2,h,material,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function makeCoastalGround(){
@@ -438,7 +473,7 @@ window.__ACCRA_DEBUG__.roomAccessState=()=>({doors:colliders.filter(c=>c.kind===
 window.__ACCRA_DEBUG__.architectureState=()=>({buildings:window.__ACCRA_HOUSE_ARCH__||[],styles:[...new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style))],distinctStyleCount:new Set((window.__ACCRA_HOUSE_ARCH__||[]).map(h=>h.style)).size});
 window.__ACCRA_DEBUG__.npcConversationState=()=>neighbourhoodSocial.npcs.map((n,i)=>({id:i,name:npcNames[i],profile:npcProfiles[i],log:n.mind.conversationLog?.length||0,last:n.mind.conversationLog?.slice(-1)[0]?.text||''}));
 window.__ACCRA_DEBUG__.creatureArtState=()=>folkloreCreatures.map(c=>({kind:c.kind,style:c.artStyle||'procedural',parts:c.mesh.children.length}));
-const rust=mat(0x5b4030,.72,.35),glass=new THREE.MeshPhysicalMaterial({color:0x263f45,roughness:.19,metalness:.16,transmission:.12,thickness:.18,ior:1.46,clearcoat:.72,clearcoatRoughness:.12});
+const rust=rustPBR,glass=new THREE.MeshPhysicalMaterial({color:0x263f45,roughness:.19,metalness:.16,transmission:.12,thickness:.18,ior:1.46,clearcoat:.72,clearcoatRoughness:.12});
 // Share one neutral weathering atlas across architectural colour variants: facade
 // stains, mineral grain and roughness stay varied without allocating a texture set
 // for every house colour or increasing draw calls.
@@ -1003,7 +1038,8 @@ function syncCoastalCache(){coastalCache.visible=coastalCacheQuest.status==='act
 // Hidden coastal shrine: a physical landmark that opens only after the fisher's
 // supply-recovery mission. The inner altar grants a persistent spirit ward.
 const coastalShrine=new THREE.Group();coastalShrine.position.set(64,0,30);
-const shrineStone=mat(0x625d50,.96),shrineDark=mat(0x353b36,.98),shrineGold=mat(0xb99a62,.48,.28);
+const shrineStone=weathered(0x625d50,.96);shrineStone.normalMap=rockCrackNormalMap;shrineStone.normalScale.set(.46,.46);shrineStone.bumpScale=.065;
+const shrineDark=weathered(0x353b36,.98),shrineGold=mat(0xb99a62,.48,.28);
 const shrineLeft=box(0,1.65,0,.72,3.3,.9,shrineStone),shrineRight=box(2.9,1.65,0,.72,3.3,.9,shrineStone);
 const shrineLintel=box(1.45,3.18,0,3.5,.58,1.05,shrineStone),shrineCap=box(1.45,3.56,0,3.8,.18,1.25,shrineDark);
 const shrineRune=new THREE.Mesh(new THREE.TorusGeometry(.72,.075,10,36),new THREE.MeshStandardMaterial({color:0x78cdb6,emissive:0x287e70,emissiveIntensity:1.6,roughness:.42}));
