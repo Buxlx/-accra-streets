@@ -81,7 +81,11 @@ jobs:
           assert report["clip_count"] >= 20
           assert report["summary"]["keyed_clips"] == report["clip_count"]
           assert report["source_rig"]["bone_count"] >= 30
+          chains = report["ik_retarget_chain_validation"]
+          assert chains["source_chain_count"] == 16 and chains["target_chain_count"] == 16
+          assert not chains["missing_source_endpoints"] and not chains["missing_target_endpoints"]
           print(json.dumps(report["summary"], indent=2))
+          print("Validated IK chain endpoints:", chains["source_chain_count"], "source /", chains["target_chain_count"], "target")
           print("Audited clips:", report["clip_count"])
           PY
 
