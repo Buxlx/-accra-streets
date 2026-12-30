@@ -23,6 +23,7 @@ world_cpp = read("Source/AccraStreets/AccraStreetsPreviewWorld.cpp")
 character_h = read("Source/AccraStreets/AccraStreetsCharacter.h")
 character_cpp = read("Source/AccraStreets/AccraStreetsCharacter.cpp")
 map_script = read("Tools/unreal/create_native_preview_map.py")
+asset_workflow = read(".github/workflows/generate-coastal-assets.yml")
 launcher = read("Tools/unreal/launch_native_preview_windows.bat")
 config = read("Config/DefaultEngine.ini")
 input_config = read("Config/DefaultInput.ini")
@@ -41,6 +42,11 @@ for feature in ("BuildStreet", "BuildLighting", "AddBuilding", "AddPalm", "AddSt
 for feature in ("PreviewTorso", "PreviewHead", "PreviewLeftArm", "PreviewRightArm", "PreviewLeftLeg", "PreviewRightLeg"):
     assert feature in character_h and feature in character_cpp, f"Missing visible native player part: {feature}"
 assert "PlayerStart" in map_script and "save_current_level" in map_script, "Map script must create and save a playable map"
+assert "destroy_actor(" not in map_script, "Map bootstrap must never delete existing level actors"
+assert 'actor.get_actor_label() == "Accra Streets - Player Spawn"' in map_script, "Map bootstrap must reuse its existing PlayerStart"
+assert map_script.count("architecture_source =") == 1, "Residential architecture import/placement block must not be duplicated"
+assert "-X theirs" not in asset_workflow, "Generated asset publishing must not silently prefer generated files during conflicts"
+assert 'git rebase --abort' in asset_workflow and "Refusing to overwrite project work." in asset_workflow, "Generated asset conflicts must fail safely"
 assert "/Game/Accra/Maps/L_AccraCoastalPreview" in config
 assert "Build.bat" in launcher and "UnrealEditor.exe" in launcher
 assert "not a packaged executable" in docs
