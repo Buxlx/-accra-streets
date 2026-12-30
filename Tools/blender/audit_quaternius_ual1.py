@@ -1,5 +1,7 @@
 """Audit Quaternius Universal Animation Library 1 Standard Unreal FBX (CC0).
 
+The source rig intentionally validates six core body chains; UAL1 has no finger chains.
+
 The archive is downloaded to a temporary CI folder. No source asset is committed.
 """
 import bpy
