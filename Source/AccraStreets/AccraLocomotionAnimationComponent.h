@@ -21,13 +21,31 @@ public:
     bool HasUsableAnimations() const { return IdleSequence != nullptr && WalkSequence != nullptr; }
 
 private:
+    enum class ELocomotionState : uint8
+    {
+        None,
+        Idle,
+        Walk,
+        Run,
+        Sprint,
+        JumpTakeoff,
+        JumpAir,
+        JumpLand
+    };
+
     void LoadSequences();
+    void PlaySequence(USkeletalMeshComponent* Mesh, UAnimSequence* Sequence, bool bLooping, ELocomotionState NewState);
+    bool IsActiveSequenceFinished(USkeletalMeshComponent* Mesh) const;
 
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> IdleSequence;
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> WalkSequence;
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> RunSequence;
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> SprintSequence;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> JumpTakeoffSequence;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> JumpAirSequence;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> JumpLandSequence;
 
     TWeakObjectPtr<USkeletalMeshComponent> ActiveMesh;
     TWeakObjectPtr<UAnimSequence> ActiveSequence;
+    ELocomotionState CurrentState = ELocomotionState::None;
 };
