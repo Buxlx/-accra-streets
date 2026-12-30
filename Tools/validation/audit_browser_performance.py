@@ -15,6 +15,7 @@ checks = {
     "dynamic pixel ratio": "renderer.setPixelRatio(qualityProfile.scale)" in source,
     "frame-time sampling": "frameP90Ms" in source and "frameP99Ms" in source,
     "automatic quality mode": "qualityProfile.mode==='AUTO'" in source,
+    "adaptive NPC detail budget": "function getCrowdDetailBudget()" in source and "qualityProfile.frameP90Ms" in source,
     "mobile shadow fallback": "renderer.shadowMap.enabled=!mobileDevice" in source,
     "desktop-only post FX": "if(!mobileDevice)" in source and "EffectComposer" in source,
     "render statistics": "renderer.info.render.calls" in source and "renderer.info.render.triangles" in source,
