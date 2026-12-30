@@ -3500,10 +3500,16 @@ for(let i=0;i<conqueredCompanions.length;i++){
  c.mesh.position.x=THREE.MathUtils.damp(c.mesh.position.x,followX,attackTarget?4.8:3.2,dt);c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,followZ,attackTarget?4.8:3.2,dt);
  c.mesh.position.y=c.kind==='Adze'?2.0+Math.sin(clock.elapsedTime*2+ally.phase)*.3:0;
  const focus=attackTarget?attackTarget.mesh.position:player.position;c.mesh.rotation.y=Math.atan2(focus.x-c.mesh.position.x,focus.z-c.mesh.position.z);
- const nearbyThreats=folkloreCreatures.filter(e=>e.alive&&e.mesh.visible).sort((a,b)=>Math.hypot(c.mesh.position.x-a.mesh.position.x,c.mesh.position.z-a.mesh.position.z)-Math.hypot(c.mesh.position.x-b.mesh.position.x,c.mesh.position.z-b.mesh.position.z));
- const defensiveTarget=companionStance==='follow'?nearbyThreats.find(e=>Math.hypot(e.mesh.position.x-player.position.x,e.mesh.position.z-player.position.z)<9&&Math.hypot(c.mesh.position.x-e.mesh.position.x,c.mesh.position.z-e.mesh.position.z)<5.2):null;
+ let defensiveTarget=null,defensiveDistance=Infinity;
+ if(companionStance==='follow')for(const enemy of folkloreCreatures){
+  if(!enemy.alive||!enemy.mesh.visible)continue;
+  const px=enemy.mesh.position.x-player.position.x,pz=enemy.mesh.position.z-player.position.z;
+  if(px*px+pz*pz>=81)continue;
+  const ax=enemy.mesh.position.x-c.mesh.position.x,az=enemy.mesh.position.z-c.mesh.position.z,d2=ax*ax+az*az;
+  if(d2<5.2*5.2&&d2<defensiveDistance){defensiveDistance=d2;defensiveTarget=enemy;}
+ }
  const prey=attackTarget||defensiveTarget;
- if(prey&&Math.hypot(c.mesh.position.x-prey.mesh.position.x,c.mesh.position.z-prey.mesh.position.z)<5.2&&ally.cooldown<=0){
+ if(prey&&((c.mesh.position.x-prey.mesh.position.x)**2+(c.mesh.position.z-prey.mesh.position.z)**2)<5.2*5.2&&ally.cooldown<=0){
   ally.cooldown=c.kind==='Sasabonsam'?.95:c.kind==='Adze'?1.15:1.35;
   resolveCompanionStrike(ally,prey);
  }
