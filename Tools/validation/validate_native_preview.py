@@ -53,6 +53,7 @@ assert "not a packaged executable" in docs
 avatar_setup = read("Tools/unreal/create_native_preview_map.py")
 npc_h = read("Source/AccraStreets/AccraStreetNpcCharacter.h")
 npc_cpp = read("Source/AccraStreets/AccraStreetNpcCharacter.cpp")
+routine_cpp = read("Source/AccraStreets/AccraNpcRoutineComponent.cpp")
 assert "FbxImportUI" in avatar_setup and "AssetImportTask" in avatar_setup, "Native setup must import the staged skeletal avatars"
 assert "shared_skeleton" in avatar_setup, "Native avatar presets must share a skeleton for consistent rig compatibility"
 for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High"):
