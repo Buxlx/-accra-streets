@@ -62,6 +62,7 @@ assert "animation_options.import_mesh = False" in avatar_setup and "animation_op
 kinemiq_import = read("Tools/unreal/import_kinemiq_animations.py")
 assert "KinemIQ_Free_Animations_CC0_FBX.zip" in kinemiq_import and "KINEMIQ_SHA256" in kinemiq_import, "Native setup must fetch and hash-verify the official free CC0 animation pack"
 assert "IKRetargetBatchOperation.run_batch_retarget" in kinemiq_import and "apply_auto_generated_retarget_definition" in kinemiq_import and "add_retarget_chain" in kinemiq_import, "KinemIQ clips must be retargeted with UE IK Rig, including a manual-chain fallback"
+assert "set_retarget_chain_start_bone" in kinemiq_import and "set_retarget_chain_end_bone" in kinemiq_import, "Manual IK chains must pin exact source/target bone endpoints"
 assert "len(sequences) < EXPECTED_CLIPS" in kinemiq_import and all(key in kinemiq_import for key in ("SprintSequence", "JumpTakeoffSequence", "JumpAirSequence", "JumpLandSequence")), "KinemIQ must verify the full clip set before registering locomotion and jump tiers"
 assert "import_kinemiq_animations.import_and_retarget(ROOT, shared_skeleton)" in avatar_setup, "Native setup must pilot the free CC0 pack after the Ara3D fallback is imported"
 assert "PlayAnimation(DesiredSequence, true)" in locomotion_cpp and "GetVelocity().Size2D()" in locomotion_cpp and "HasUsableAnimations" in locomotion_h, "Native locomotion component must switch idle/walk/run sequences using movement speed"
