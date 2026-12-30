@@ -37,6 +37,27 @@ if not player_start:
         raise RuntimeError("Failed to place PlayerStart")
     player_start.set_actor_label("Accra Streets - Player Spawn")
 
+# NPCs use AI MoveTo, which requires a navigation mesh. Keep one reusable bounds
+# volume over the whole preview district; the world geometry is spawned at runtime.
+nav_bounds = next(
+    (
+        actor for actor in unreal.EditorLevelLibrary.get_all_level_actors()
+        if actor.is_a(unreal.NavMeshBoundsVolume)
+        and actor.get_actor_label() == "Accra Streets - NPC Navigation Bounds"
+    ),
+    None
+)
+if not nav_bounds:
+    nav_bounds = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        unreal.NavMeshBoundsVolume,
+        unreal.Vector(0.0, 0.0, 300.0),
+        unreal.Rotator(0.0, 0.0, 0.0)
+    )
+    if not nav_bounds:
+        raise RuntimeError("Failed to place NPC NavMeshBoundsVolume")
+    nav_bounds.set_actor_label("Accra Streets - NPC Navigation Bounds")
+nav_bounds.set_actor_scale3d(unreal.Vector(60.0, 40.0, 10.0))
+
 unreal.EditorLevelLibrary.save_current_level()
 unreal.log("[Accra Streets] Native map saved: " + MAP_PATH)
 
