@@ -40,10 +40,18 @@ def rig_info():
     if not armatures:
         return None
     armature = max(armatures, key=lambda obj: len(obj.data.bones))
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    active_action = (
+        armature.animation_data.action.name
+        if armature.animation_data and armature.animation_data.action else None
+    )
     return {
         "name": armature.name,
         "bones": [bone.name for bone in armature.data.bones],
         "bone_count": len(armature.data.bones),
+        "mesh_count": len(meshes),
+        "mesh_objects": [{"name": obj.name, "vertices": len(obj.data.vertices)} for obj in meshes],
+        "active_action": active_action,
     }
 
 if not HERO_FBX.is_file():
@@ -80,6 +88,7 @@ for path in sorted(ROKOKO_DIR.rglob("*.fbx")):
             "frame_start": min(keyed_frames) if keyed_frames else None,
             "frame_end": max(keyed_frames) if keyed_frames else None,
             "fcurve_count": len(curves),
+            "pose_bone_curve_count": sum("pose.bones" in curve.data_path for curve in curves),
             "key_count": sum(len(curve.keyframe_points) for curve in curves),
         })
     source_names = {normalized(name) for name in source["bones"]} if source else set()
@@ -89,6 +98,8 @@ for path in sorted(ROKOKO_DIR.rglob("*.fbx")):
         "file_bytes": path.stat().st_size,
         "source_rig": source,
         "action_count": len(action_records),
+        "armature_active_action": source["active_action"] if source else None,
+        "pose_actions": [record["name"] for record in action_records if record["pose_bone_curve_count"] > 0],
         "actions": action_records,
         "common_normalized_bone_names": common,
         "common_bone_count": len(common),
