@@ -26,6 +26,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> IdleSequence;
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> WalkSequence;
     UPROPERTY(Transient) TObjectPtr<UAnimSequence> RunSequence;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> SprintSequence;
 
     TWeakObjectPtr<USkeletalMeshComponent> ActiveMesh;
     TWeakObjectPtr<UAnimSequence> ActiveSequence;
