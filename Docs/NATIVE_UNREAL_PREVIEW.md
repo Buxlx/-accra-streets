@@ -20,6 +20,8 @@ The repository contains the C++ game source, editor target, configuration, Blend
 
 Unreal-generated `.uasset`, `.umap`, `Binaries`, `Intermediate`, and Visual Studio solution files are intentionally not committed. They are machine- and engine-generated outputs. The first-run script creates `L_AccraCoastalPreview.umap` locally. It now saves the map and PlayerStart **before** importing the optional FBX files, so a bad or missing avatar import cannot prevent the native greybox map from being created. The C++ character has a procedural fallback body.
 
+When an internet connection is available, the setup also downloads the official 35-animation KinemIQ CC0 pack, verifies its SHA-256, imports the source mannequin and animations, and uses Unreal's IK Rig/IK Retargeter to transfer them to the Streetwear skeleton. It registers idle, walk, jog, sprint and jump phases only after all 35 retargeted sequences are saved and checked. This download is free; the source pack is cached under `Saved/AccraStreets/AnimationSources` rather than copied into the public repository. If the download or retarget step fails, the earlier Ara3D locomotion import remains the fallback and map creation continues.
+
 ## Included in the native preview
 
 - Third-person C++ player pawn, spring-arm camera, sprint stamina and movement.
