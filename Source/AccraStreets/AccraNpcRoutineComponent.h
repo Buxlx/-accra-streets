@@ -45,6 +45,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="Accra Streets|NPC Routine")
     void SetNpcCurrentZone(FName ZoneId);
 
+    UFUNCTION(BlueprintCallable, Category="Accra Streets|NPC Routine")
+    void SetScheduleSeed(int32 NewSeed);
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Accra Streets|NPC Routine")
     TArray<FAccraNpcRoutineWindow> DailyRoutine;
 
