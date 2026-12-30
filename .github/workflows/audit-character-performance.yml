@@ -32,6 +32,8 @@ jobs:
           scripts = [
               Path("Tools/blender/generate_vendor_character.py"),
               Path("Tools/blender/generate_sasabonsam.py"),
+              Path("Tools/blender/generate_npc_variants.py"),
+              Path("Tools/blender/generate_tidemark_spirits.py"),
           ]
           for path in scripts:
               ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
