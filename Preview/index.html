@@ -2291,7 +2291,7 @@ async function getCrowdTemplate(index){
 }
 function applyResidentIdentityVariation(actor,residentId){
  const seed=((residentId+1)*2654435761)>>>0,hue=((seed>>>8)%360)/360;
- const skinFactor=.92+(residentId%7)*.025,skinWarmth=(((residentId*3)%5)-2)*.012;
+ const skinFactor=.84+(residentId%9)*.055,skinWarmth=(((residentId*3)%7)-3)*.035;
  const stature=1+(((residentId*5)%9)-4)*.008,build=1+((((seed>>>3)%9)-4)*.006);
  const outfitPattern=/\b(cloth|fabric|shirts?|tees?|jackets?|hoodies?|trousers?|pants?|jeans?|denim|dresses?|skirts?|uniform|jerseys?|coats?|sweaters?|outfits?|garments?|sneakers?|shoes?|backpack|handbag|bags?|scarves?|hair|braids?|beard|boots?|drape)\b/i,hardwarePattern=/\b(gold|metal|hardware|buckles?|chains?|watch|zipper|buttons?|midsole|outsole)\b/i;
  let outfitMaterials=0,skinMaterials=0;const variantMaterials=[];
@@ -2301,12 +2301,15 @@ function applyResidentIdentityVariation(actor,residentId){
   const varied=mats.map(material=>{
    if(!material)return material;
    const matName=(material.name||'').trim().toLowerCase();
-   const isSkin=matName==='skin'||matName==='skin details',isOutfit=!hardwarePattern.test(matName)&&outfitPattern.test(matName);
+   const isSkin=matName.includes('skin'),isHair=matName.includes('hair')||matName.includes('beard'),isOutfit=!hardwarePattern.test(matName)&&outfitPattern.test(matName);
    // Do not hue-shift eyes, mouth, teeth, brows, lashes, jewellery or hardware.
    if(!isSkin&&!isOutfit)return material;
    const copy=material.clone();
    if(copy.color&&isSkin){
     copy.color.r*=skinFactor*(1+skinWarmth);copy.color.g*=skinFactor;copy.color.b*=skinFactor*(1-skinWarmth*.55);skinMaterials++;
+   }else if(copy.color&&isHair){
+    const hairPalette=[0x171513,0x241a17,0x35251e,0x49352a,0x5a4030,0x202b2c,0x4b4140];
+    copy.color.setHex(hairPalette[(residentId*5+Math.floor(residentId/4))%hairPalette.length]);outfitMaterials++;
    }else if(copy.color){
     const hsl={h:0,s:0,l:0};copy.color.getHSL(hsl);
     copy.color.setHSL((hsl.h+(hue-.5)*.105+1)%1,THREE.MathUtils.clamp(hsl.s*.94+.035,.08,.82),THREE.MathUtils.clamp(hsl.l*(.94+(seed%13)/100),.12,.88));
