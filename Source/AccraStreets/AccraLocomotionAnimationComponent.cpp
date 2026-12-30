@@ -41,9 +41,12 @@ void UAccraLocomotionAnimationComponent::LoadSequences()
         WalkSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
     if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("RunSequence"), AssetPath, ConfigFilename))
         RunSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("SprintSequence"), AssetPath, ConfigFilename))
+        SprintSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
 
-    // A missing sprint clip must not disable the imported idle/walk pair.
+    // Missing optional speed tiers never disable the imported idle/walk pair.
     if (!RunSequence) RunSequence = WalkSequence;
+    if (!SprintSequence) SprintSequence = RunSequence;
 }
 
 void UAccraLocomotionAnimationComponent::TickComponent(
@@ -64,7 +67,8 @@ void UAccraLocomotionAnimationComponent::TickComponent(
     const float Speed = Character->GetVelocity().Size2D();
     UAnimSequence* DesiredSequence = Speed < 8.0f
         ? IdleSequence.Get()
-        : (Speed >= 560.0f ? RunSequence.Get() : WalkSequence.Get());
+        : (Speed >= 720.0f ? SprintSequence.Get()
+            : (Speed >= 560.0f ? RunSequence.Get() : WalkSequence.Get()));
 
     if (!DesiredSequence || ActiveSequence.Get() == DesiredSequence) return;
 
