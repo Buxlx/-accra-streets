@@ -163,8 +163,11 @@ def add_locomotion_actions(rig):
         ],
     }
     scene = bpy.context.scene
+    idle_action = None
     for clip_name, frames in actions.items():
         action = bpy.data.actions.new(clip_name)
+        if clip_name == "Idle":
+            idle_action = action
         rig.animation_data.action = action
         for frame, poses in frames:
             scene.frame_set(frame)
@@ -178,7 +181,7 @@ def add_locomotion_actions(rig):
             for keyframe in fcurve.keyframe_points:
                 keyframe.interpolation = "LINEAR"
         action.use_fake_user = True
-    rig.animation_data.action = bpy.data.actions.get("Idle")
+    rig.animation_data.action = idle_action
     scene.frame_set(1)
 
 for rig in created_rigs:
