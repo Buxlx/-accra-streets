@@ -121,7 +121,7 @@ report = {
         "clips_with_keyed_motion": sum(item["has_keyed_motion"] for item in results),
         "clips_with_50_plus_common_bones": sum(item["common_bone_count"] >= 50 for item in results),
         "best_rig_overlap": max((item["target_bone_coverage"] for item in results), default=0),
-        "high_overlap_retarget_candidates": sum(item["direct_assignment_candidate"] for item in results),
+        "high_overlap_retarget_candidates": sum(item["high_overlap_retarget_candidate"] for item in results),
     },
 }
 out_path = OUT_DIR / "rokoko_mocap_audit.json"
@@ -135,7 +135,7 @@ for item in results:
         "keyed=", item["has_keyed_motion"],
         "common_bones=", item["common_bone_count"],
         "target_coverage=", item["target_bone_coverage"],
-        "high_overlap_candidate=", item["direct_assignment_candidate"],
+        "high_overlap_candidate=", item["high_overlap_retarget_candidate"],
     )
 if len(results) != 16:
     raise RuntimeError("Expected 16 Rokoko FBX clips, found " + str(len(results)))
