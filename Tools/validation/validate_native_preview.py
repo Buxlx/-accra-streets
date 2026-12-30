@@ -60,6 +60,8 @@ for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High
 assert "SetCourierDropoff" in npc_h and "DeliverCourierParcel" in npc_cpp, "Native courier NPC must support parcel delivery"
 assert "OnWorldMinuteChanged.AddUniqueDynamic" in npc_cpp and "SetWorldMinuteOfDay" in npc_cpp and "HandleWorldMinuteChanged" in npc_h, "NPC daily routines must receive authoritative world-clock updates"
 assert "OnRoutineChanged.AddUniqueDynamic" in npc_cpp and "MoveToScheduledZone" in npc_cpp and "MoveToLocation" in npc_cpp, "NPC schedule changes must trigger real AI navigation"
+assert "ProjectPointToNavigation" in npc_cpp and "TryMoveToScheduledZone" in npc_cpp and "SetTimer" in npc_cpp, "NPC navigation must project targets and retry while NavMesh/AI possession initializes"
+assert "SetScheduleSeed(static_cast<int32>(GetUniqueID()))" in npc_cpp and "void UAccraNpcRoutineComponent::SetScheduleSeed" in routine_cpp, "NPCs need distinct schedule offsets"
 assert all(zone in npc_cpp for zone in ("Home", "Market", "Workshop", "CoastalCafe")), "NPC daily schedule is missing a destination waypoint"
 assert "NavMeshBoundsVolume" in map_script and "Accra Streets - NPC Navigation Bounds" in map_script, "Native map must include reusable NPC navigation bounds"
 assert "RuntimeGeneration=Dynamic" in config, "Runtime-spawned preview geometry requires dynamic navigation generation"
