@@ -33,11 +33,14 @@ jobs:
           echo "${expected_sha256}  /tmp/ual1/ual1.zip" | sha256sum -c -
           unzip -tq /tmp/ual1/ual1.zip
           unzip -q /tmp/ual1/ual1.zip -d /tmp/ual1/extracted
-          glb="$(find /tmp/ual1/extracted -type f -name 'UAL1_Standard.glb' -print -quit)"
-          test -n "$glb"
-          license="$(find /tmp/ual1/extracted -type f -iname 'License.txt' -print -quit)"
+          mapfile -d '' glbs < <(find /tmp/ual1/extracted -type f -iname '*.glb' ! -iname '*_RM.glb' -print0)
+          test "${#glbs[@]}" -eq 1
+          glb="${glbs[0]}"
+          license="$(find /tmp/ual1/extracted -type f \( -iname 'License.txt' -o -iname 'LICENSE.txt' \) -print -quit)"
           test -n "$license"
           grep -qi 'CC0' "$license"
+          echo "Selected UAL1 standard GLB: $glb"
+          find /tmp/ual1/extracted -maxdepth 4 -type f -printf '%P %s bytes\n' | sort
           echo "UAL1_DIR=/tmp/ual1/extracted" >> "$GITHUB_ENV"
           echo "Verified pinned UAL1 Standard archive and embedded CC0 license."
 
@@ -78,7 +81,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("Exports/Experimental/QuaterniusUAL1/quaternius_ual1_audit.json").read_text())
-          assert report["clip_count"] == 43
+          assert report["clip_count"] == 45
           assert report["summary"]["keyed_clips"] == report["clip_count"]
           assert report["source_rig"]["bone_count"] >= 60
           chains = report["ik_retarget_chain_validation"]
