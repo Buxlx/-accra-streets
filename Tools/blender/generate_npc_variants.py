@@ -12,7 +12,6 @@ from mathutils import Matrix
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "Exports")
 SOURCE = os.path.join(OUT, "Accra_Vendor_Amani.glb")
-TARGET = os.path.join(OUT, "Accra_NPC_Variants.glb")
 if not os.path.isfile(SOURCE):
     raise SystemExit("Missing rigged base model: " + SOURCE)
 
@@ -143,20 +142,24 @@ for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
         cap.parent = rig
         cap.matrix_parent_inverse = Matrix.Identity(4)
 
-# Export only the model hierarchy; no camera, floor or studio lights.
-bpy.ops.object.select_all(action="DESELECT")
-for obj in list(created_rigs) + list(created_meshes):
-    obj.select_set(True)
-    for child in obj.children:
-        child.select_set(True)
-bpy.context.view_layer.objects.active = created_rigs[0]
+# Export each authored rig separately so the runtime can stream one archetype
+# per nearby resident instead of cloning a three-character scene per NPC.
 op = bpy.ops.export_scene.gltf
 supported = {p.identifier for p in op.get_rna_type().properties}
-options = {
-    "filepath": TARGET, "export_format": "GLB", "use_selection": True,
-    "export_apply": False, "export_animations": False,
-}
-op(**{key: value for key, value in options.items() if key in supported})
-if not os.path.isfile(TARGET) or os.path.getsize(TARGET) < 100_000:
-    raise SystemExit("NPC variant GLB missing or unexpectedly small")
-print("PASS: three rigged NPC archetypes exported: Market Courier, Night Mechanic, Campus Creative")
+for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    mesh.select_set(True)
+    for child in rig.children:
+        child.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    target = os.path.join(OUT, "Accra_NPC_" + spec["name"] + ".glb")
+    options = {
+        "filepath": target, "export_format": "GLB", "use_selection": True,
+        "export_apply": False, "export_animations": False,
+    }
+    op(**{key: value for key, value in options.items() if key in supported})
+    if not os.path.isfile(target) or os.path.getsize(target) < 50_000:
+        raise SystemExit("NPC variant GLB missing or unexpectedly small: " + target)
+    print("PASS: exported rigged NPC archetype " + spec["name"] + " (" + str(os.path.getsize(target)) + " bytes)")
+print("NPC_VARIANT_EXPORTS=3")
