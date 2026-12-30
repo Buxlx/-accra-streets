@@ -19,7 +19,12 @@ KINEMIQ_URL = (
 )
 KINEMIQ_SHA256 = "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e"
 EXPECTED_CLIPS = 35
+UAL2_URL = "https://github.com/Buxlx/-accra-streets/releases/download/ual2-cc0-fbx-v1/ual2-unreal-fbx.zip"
+UAL2_SHA256 = "79c127db95b479b10a0127f0f7c480f46f4335be161c4b13728d60086290767f"
+EXPECTED_UAL2_CLIPS = 43
+EXPECTED_TOTAL_CLIPS = EXPECTED_CLIPS + EXPECTED_UAL2_CLIPS
 SOURCE_DIR = "/Game/Accra/Animations/KinemIQ/Source"
+UAL2_SOURCE_DIR = "/Game/Accra/Animations/QuaterniusUAL2/Source"
 RETARGETED_DIR = "/Game/Accra/Animations/KinemIQ/Retargeted"
 RIG_DIR = "/Game/Accra/Animations/KinemIQ/Rigs"
 SOURCE_MESH_PATH = SOURCE_DIR + "/KinemIQ_Mannequin"
@@ -110,6 +115,67 @@ def _download_and_extract(project_root):
     return mannequin, fbx_files
 
 
+
+def _download_ual2_fbx(project_root):
+    """Fetch the verified CC0 UAL2 FBX conversion, without storing it in source control."""
+    cache_dir = os.path.join(
+        project_root, "Saved", "AccraStreets", "AnimationSources", "QuaterniusUAL2"
+    )
+    os.makedirs(cache_dir, exist_ok=True)
+    archive = os.path.join(cache_dir, "ual2-unreal-fbx.zip")
+    if not os.path.isfile(archive) or _sha256(archive) != UAL2_SHA256:
+        temporary = archive + ".download"
+        request = urllib.request.Request(
+            UAL2_URL,
+            headers={"User-Agent": "AccraStreets-UE5.8-AnimationImporter/1.0"},
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:
+            with open(temporary, "wb") as destination:
+                shutil.copyfileobj(response, destination)
+        if _sha256(temporary) != UAL2_SHA256:
+            os.remove(temporary)
+            raise RuntimeError("Quaternius UAL2 converted FBX pack SHA-256 mismatch")
+        os.replace(temporary, archive)
+
+    extraction = os.path.join(cache_dir, "FBX")
+    def scan():
+        found = []
+        if os.path.isdir(extraction):
+            for directory, _, names in os.walk(extraction):
+                for name in names:
+                    if name.lower().endswith(".fbx") and not name.startswith("._"):
+                        found.append(os.path.join(directory, name))
+        return sorted(found)
+
+    files = scan()
+    license_path = os.path.join(extraction, "License.txt")
+    manifest_path = os.path.join(extraction, "manifest.json")
+    if len(files) != EXPECTED_UAL2_CLIPS or not os.path.isfile(license_path) or not os.path.isfile(manifest_path):
+        if os.path.isdir(extraction):
+            shutil.rmtree(extraction)
+        os.makedirs(extraction, exist_ok=True)
+        with zipfile.ZipFile(archive, "r") as package:
+            bad_member = package.testzip()
+            if bad_member:
+                raise RuntimeError("Quaternius UAL2 FBX ZIP integrity check failed: " + bad_member)
+            root = os.path.realpath(extraction) + os.sep
+            for member in package.infolist():
+                destination = os.path.realpath(os.path.join(extraction, member.filename))
+                if not destination.startswith(root):
+                    raise RuntimeError("Unsafe path in UAL2 FBX archive: " + member.filename)
+            package.extractall(extraction)
+        files = scan()
+
+    if len(files) != EXPECTED_UAL2_CLIPS:
+        raise RuntimeError(
+            "Expected 43 Quaternius UAL2 animation FBXs, found " + str(len(files))
+        )
+    with open(license_path, "r", encoding="utf-8", errors="replace") as license_file:
+        if "CC0" not in license_file.read():
+            raise RuntimeError("Quaternius UAL2 archive does not contain its CC0 license")
+    return files
+
+
 def _import_asset(source_path, destination_path, destination_name, import_options, asset_tools):
     if unreal.EditorAssetLibrary.does_asset_exist(destination_path):
         return unreal.load_asset(destination_path)
@@ -185,6 +251,42 @@ def _import_source_animations(animation_files, source_skeleton, asset_tools):
     if len(sequences) != EXPECTED_CLIPS:
         raise RuntimeError(
             "Expected 35 imported source AnimSequences, found " + str(len(sequences))
+        )
+    return sorted(sequences)
+
+
+
+def _import_ual2_source_animations(animation_files, source_skeleton, asset_tools):
+    options = unreal.FbxImportUI()
+    options.import_mesh = False
+    options.import_as_skeletal = True
+    options.import_animations = True
+    options.skeleton = source_skeleton
+    options.import_materials = False
+    options.import_textures = False
+
+    for source_path in animation_files:
+        original_name = os.path.splitext(os.path.basename(source_path))[0]
+        name = "UAL2_" + original_name
+        destination = UAL2_SOURCE_DIR + "/" + name
+        if unreal.EditorAssetLibrary.does_asset_exist(destination):
+            continue
+        imported = _import_asset(
+            source_path, destination, name, options, asset_tools
+        )
+        if not imported:
+            raise RuntimeError("Failed to import Quaternius UAL2 animation: " + original_name)
+
+    sequences = []
+    for object_path in unreal.EditorAssetLibrary.list_assets(
+        UAL2_SOURCE_DIR, recursive=True, include_folder=False
+    ):
+        asset = unreal.load_asset(object_path)
+        if asset and asset.get_class().get_name() == "AnimSequence":
+            sequences.append(object_path)
+    if len(sequences) != EXPECTED_UAL2_CLIPS:
+        raise RuntimeError(
+            "Expected 43 imported UAL2 source AnimSequences, found " + str(len(sequences))
         )
     return sorted(sequences)
 
@@ -315,8 +417,11 @@ def _retarget_all(source_paths, source_mesh, target_mesh, retargeter):
         for path in source_paths
     ]
     source_assets = [asset for asset in source_assets if asset.is_valid()]
-    if len(source_assets) != EXPECTED_CLIPS:
-        raise RuntimeError("Could not resolve all 35 source animation AssetData records")
+    if len(source_assets) != EXPECTED_TOTAL_CLIPS:
+        raise RuntimeError(
+            "Could not resolve all 78 source animation AssetData records; found "
+            + str(len(source_assets))
+        )
 
     inputs = unreal.IKRetargetBatchOperationInputs()
     inputs.set_editor_property("assets_to_retarget", source_assets)
@@ -330,10 +435,10 @@ def _retarget_all(source_paths, source_mesh, target_mesh, retargeter):
     inputs.set_editor_property("b_overwrite_existing_files", True)
 
     results = unreal.IKRetargetBatchOperation.run_batch_retarget(inputs)
-    if not results or len(results) != EXPECTED_CLIPS:
+    if not results or len(results) != EXPECTED_TOTAL_CLIPS:
         raise RuntimeError(
             "IK batch retarget produced " + str(len(results) if results else 0)
-            + " of 35 expected animation sequences"
+            + " of 78 expected animation sequences"
         )
 
     sequences = {}
@@ -347,9 +452,9 @@ def _retarget_all(source_paths, source_mesh, target_mesh, retargeter):
             raise RuntimeError("Retargeted sequence uses the wrong target Skeleton: " + object_path)
         sequences[asset.get_name().lower()] = asset.get_path_name()
 
-    if len(sequences) != EXPECTED_CLIPS:
+    if len(sequences) != EXPECTED_TOTAL_CLIPS:
         raise RuntimeError(
-            "Retargeted folder must contain exactly 35 target AnimSequences; found "
+            "Retargeted folder must contain exactly 78 target AnimSequences; found "
             + str(len(sequences))
         )
     return sequences
@@ -404,7 +509,7 @@ def import_and_retarget(project_root, target_skeleton=None):
     """Return True only after all 35 retargeted clips and config paths verify."""
     try:
         asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-        for folder in (SOURCE_DIR, RETARGETED_DIR, RIG_DIR):
+        for folder in (SOURCE_DIR, UAL2_SOURCE_DIR, RETARGETED_DIR, RIG_DIR):
             unreal.EditorAssetLibrary.make_directory(folder)
 
         mannequin_fbx, animation_files = _download_and_extract(project_root)
@@ -412,6 +517,14 @@ def import_and_retarget(project_root, target_skeleton=None):
         source_paths = _import_source_animations(
             animation_files, source_skeleton, asset_tools
         )
+        ual2_files = _download_ual2_fbx(project_root)
+        ual2_paths = _import_ual2_source_animations(
+            ual2_files, source_skeleton, asset_tools
+        )
+        # UAL2 uses the same 65-bone Quaternius/Manny source rig family.
+        # Its optional head_leaf bone is absent, so the shared source skeleton
+        # retains that extra bone at reference pose while importing the tracks.
+        source_paths.extend(ual2_paths)
 
         target_mesh = unreal.load_asset(TARGET_MESH_PATH)
         if not target_mesh:
@@ -441,8 +554,8 @@ def import_and_retarget(project_root, target_skeleton=None):
                 if not unreal.EditorAssetLibrary.save_loaded_asset(asset):
                     raise RuntimeError("Could not save retargeted animation: " + object_path)
         chosen = _write_locomotion_config(project_root, sequences)
-        _log("Verified, saved and registered 35 CC0 retargeted sequences.")
-        _log("Runtime locomotion now uses KinemIQ: " + str(chosen))
+        _log("Verified, saved and registered 78 CC0 retargeted sequences (35 KinemIQ + 43 Quaternius UAL2).")
+        _log("Runtime base locomotion uses KinemIQ; Quaternius UAL2 interaction, combat, parkour and idle clips are also imported: " + str(chosen))
         return True
     except Exception as exc:
         _warn("CC0 import/retarget pilot did not replace existing locomotion: " + str(exc))
