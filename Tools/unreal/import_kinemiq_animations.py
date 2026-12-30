@@ -198,8 +198,9 @@ def _create_ik_rig(package_path, asset_name, skeletal_mesh, source_side):
     except Exception as exc:
         _warn("Automatic IK chain generation unavailable for " + asset_name + ": " + str(exc))
 
-    if not generated:
-        _add_manual_retarget_chains(controller, source_side)
+    # Keep a deterministic shared chain vocabulary even when UE auto-detects
+    # some of the humanoid chains; add only the missing manual chains.
+    _add_manual_retarget_chains(controller, source_side)
 
     if not controller.get_retarget_root():
         controller.set_retarget_root("pelvis" if source_side else "Hips")
