@@ -381,27 +381,130 @@ scene.render.filepath=os.path.join(OUT,"Accra_Coastal_Block_Preview.png")
 scene.view_settings.view_transform='AgX'
 bpy.ops.render.render(write_still=True)
 
-# GLB/FBX do not support Blender's procedural Noise -> ColorRamp -> Principled
-# graph used by the beauty render above. Restore each material's authored base
-# colour before export so external DCC/game importers do not substitute white.
-def simplify_materials_for_game_export():
-    for material in bpy.data.materials:
+# GLB/FBX cannot preserve arbitrary Blender Noise/ColorRamp graphs. Rather
+# than flattening every surface to one colour (the old export path), bake
+# deterministic, seamless tileable PBR maps into packed image textures. This
+# keeps the beauty render procedural while the shipped game assets retain
+# albedo, roughness, metallic and tangent-space normal detail.
+from array import array
+
+def make_tileable_surface_maps(material, seed, resolution=256):
+    bsdf = material.node_tree.nodes.get("Principled BSDF")
+    base = tuple(float(v) for v in material.diffuse_color[:3])
+    rough_base = float(bsdf.inputs["Roughness"].default_value)
+    metal_base = float(bsdf.inputs["Metallic"].default_value)
+
+    # Periodic multi-frequency field: seamless at all four texture borders.
+    heights = [[0.0] * resolution for _ in range(resolution)]
+    for y in range(resolution):
+        v = y / resolution
+        for x in range(resolution):
+            u = x / resolution
+            value = 0.0
+            for octave, amplitude in ((3, .42), (7, .25), (15, .16), (31, .10), (61, .07)):
+                phase_a = seed * .173 + octave * .71
+                phase_b = seed * .319 + octave * 1.13
+                value += amplitude * (
+                    math.sin(math.tau * (octave * u + phase_a)) *
+                    math.cos(math.tau * (octave * v + phase_b))
+                )
+            heights[y][x] = value
+
+    albedo_pixels = array("f")
+    rough_pixels = array("f")
+    metal_pixels = array("f")
+    normal_pixels = array("f")
+    for y in range(resolution):
+        ym, yp = (y - 1) % resolution, (y + 1) % resolution
+        for x in range(resolution):
+            xm, xp = (x - 1) % resolution, (x + 1) % resolution
+            h = heights[y][x]
+            detail = max(-1.0, min(1.0, h * 1.65))
+            wear = max(0.0, min(1.0, .5 + detail * .5))
+            albedo_variation = .82 + .18 * wear
+            albedo_pixels.extend((
+                max(0.0, min(1.0, base[0] * albedo_variation)),
+                max(0.0, min(1.0, base[1] * albedo_variation)),
+                max(0.0, min(1.0, base[2] * albedo_variation)),
+                1.0
+            ))
+            rough = max(.18, min(1.0, rough_base + detail * .075))
+            rough_pixels.extend((rough, rough, rough, 1.0))
+            metal = max(0.0, min(1.0, metal_base + detail * .025))
+            metal_pixels.extend((metal, metal, metal, 1.0))
+            dx = (heights[y][xp] - heights[y][xm]) * 2.6
+            dy = (heights[yp][x] - heights[ym][x]) * 2.6
+            nx, ny, nz = -dx, -dy, 1.0
+            inv_len = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+            normal_pixels.extend((
+                nx * inv_len * .5 + .5,
+                ny * inv_len * .5 + .5,
+                nz * inv_len * .5 + .5,
+                1.0
+            ))
+
+    def packed_image(suffix, pixels, colorspace):
+        image = bpy.data.images.new(
+            material.name + "_" + suffix,
+            width=resolution, height=resolution, alpha=True,
+            float_buffer=False
+        )
+        image.pixels.foreach_set(pixels)
+        image.colorspace_settings.name = colorspace
+        image.pack()
+        return image
+
+    return (
+        packed_image("T_Albedo", albedo_pixels, "sRGB"),
+        packed_image("T_Roughness", rough_pixels, "Non-Color"),
+        packed_image("T_Metallic", metal_pixels, "Non-Color"),
+        packed_image("T_Normal", normal_pixels, "Non-Color"),
+    )
+
+def build_exportable_pbr_textures():
+    for index, material in enumerate(list(bpy.data.materials)):
         if not material.use_nodes:
             continue
-        principled = next((node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
-        if principled is None:
+        nodes = material.node_tree.nodes
+        links = material.node_tree.links
+        bsdf = nodes.get("Principled BSDF")
+        if bsdf is None:
             continue
-        base_input = principled.inputs.get("Base Color")
-        if base_input is not None:
-            for link in list(base_input.links):
-                material.node_tree.links.remove(link)
-            base_input.default_value = material.diffuse_color
-        normal_input = principled.inputs.get("Normal")
+        albedo, roughness, metallic, normal = make_tileable_surface_maps(
+            material, seed=27 + index * 19
+        )
+        for socket_name, image, label in (
+            ("Base Color", albedo, "T_Albedo"),
+            ("Roughness", roughness, "T_Roughness"),
+            ("Metallic", metallic, "T_Metallic"),
+        ):
+            socket = bsdf.inputs.get(socket_name)
+            if socket is None:
+                continue
+            for link in list(socket.links):
+                links.remove(link)
+            texture = nodes.new("ShaderNodeTexImage")
+            texture.name = material.name + "_" + label
+            texture.label = label + " (packed game texture)"
+            texture.image = image
+            texture.extension = "REPEAT"
+            links.new(texture.outputs["Color"], socket)
+
+        normal_input = bsdf.inputs.get("Normal")
         if normal_input is not None:
             for link in list(normal_input.links):
-                material.node_tree.links.remove(link)
+                links.remove(link)
+            normal_texture = nodes.new("ShaderNodeTexImage")
+            normal_texture.name = material.name + "_T_Normal"
+            normal_texture.label = "T_Normal (packed tangent-space normal)"
+            normal_texture.image = normal
+            normal_texture.extension = "REPEAT"
+            normal_map = nodes.new("ShaderNodeNormalMap")
+            normal_map.space = "TANGENT"
+            links.new(normal_texture.outputs["Color"], normal_map.inputs["Color"])
+            links.new(normal_map.outputs["Normal"], normal_input)
 
-simplify_materials_for_game_export()
+build_exportable_pbr_textures()
 
 # Export all scene geometry as GLB and FBX
 bpy.ops.object.select_all(action='DESELECT')
