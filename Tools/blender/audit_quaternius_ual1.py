@@ -49,6 +49,9 @@ def rig_info():
     }
 
 
+# UAL1's official Unreal FBX rig has six usable body chains but no
+# articulated finger chains. Do not invent source finger endpoints: target
+# finger bones retain their reference pose unless another source supplies them.
 SOURCE_CHAINS = [
     ("Spine", "spine_01", "spine_03"),
     ("Neck", "neck_01", "Head"),
@@ -56,16 +59,6 @@ SOURCE_CHAINS = [
     ("RightArm", "clavicle_r", "hand_r"),
     ("LeftLeg", "thigh_l", "ball_l"),
     ("RightLeg", "thigh_r", "ball_r"),
-    ("LeftThumb", "thumb_01_l", "thumb_04_leaf_l"),
-    ("RightThumb", "thumb_01_r", "thumb_04_leaf_r"),
-    ("LeftIndex", "index_01_l", "index_04_leaf_l"),
-    ("RightIndex", "index_01_r", "index_04_leaf_r"),
-    ("LeftMiddle", "middle_01_l", "middle_04_leaf_l"),
-    ("RightMiddle", "middle_01_r", "middle_04_leaf_r"),
-    ("LeftRing", "ring_01_l", "ring_04_leaf_l"),
-    ("RightRing", "ring_01_r", "ring_04_leaf_r"),
-    ("LeftPinky", "pinky_01_l", "pinky_04_leaf_l"),
-    ("RightPinky", "pinky_01_r", "pinky_04_leaf_r"),
 ]
 TARGET_CHAINS = [
     ("Spine", "Spine", "Spine2"),
@@ -74,16 +67,6 @@ TARGET_CHAINS = [
     ("RightArm", "RightShoulder", "RightHand"),
     ("LeftLeg", "LeftUpLeg", "LeftToeBase"),
     ("RightLeg", "RightUpLeg", "RightToeBase"),
-    ("LeftThumb", "LeftHandThumb1", "LeftHandThumb4"),
-    ("RightThumb", "RightHandThumb1", "RightHandThumb4"),
-    ("LeftIndex", "LeftHandIndex1", "LeftHandIndex4"),
-    ("RightIndex", "RightHandIndex1", "RightHandIndex4"),
-    ("LeftMiddle", "LeftHandMiddle1", "LeftHandMiddle4"),
-    ("RightMiddle", "RightHandMiddle1", "RightHandMiddle4"),
-    ("LeftRing", "LeftHandRing1", "LeftHandRing4"),
-    ("RightRing", "RightHandRing1", "RightHandRing4"),
-    ("LeftPinky", "LeftHandPinky1", "LeftHandPinky4"),
-    ("RightPinky", "RightHandPinky1", "RightHandPinky4"),
 ]
 
 
