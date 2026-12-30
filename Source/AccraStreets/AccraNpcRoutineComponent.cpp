@@ -41,6 +41,15 @@ void UAccraNpcRoutineComponent::SetWorldMinuteOfDay(int32 MinuteOfDay)
     ReevaluateRoutine();
 }
 
+void UAccraNpcRoutineComponent::SetScheduleSeed(int32 NewSeed)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority()) return;
+    ScheduleSeed = NewSeed;
+    FRandomStream Random(ScheduleSeed);
+    EffectiveMinuteOffset = Random.RandRange(-MaxScheduleTimeJitterMinutes, MaxScheduleTimeJitterMinutes);
+    ReevaluateRoutine();
+}
+
 void UAccraNpcRoutineComponent::SetNpcCurrentZone(FName ZoneId)
 {
     if (!GetOwner() || !GetOwner()->HasAuthority()) return;
