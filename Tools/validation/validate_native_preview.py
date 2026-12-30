@@ -54,7 +54,12 @@ avatar_setup = read("Tools/unreal/create_native_preview_map.py")
 npc_h = read("Source/AccraStreets/AccraStreetNpcCharacter.h")
 npc_cpp = read("Source/AccraStreets/AccraStreetNpcCharacter.cpp")
 routine_cpp = read("Source/AccraStreets/AccraNpcRoutineComponent.cpp")
+locomotion_cpp = read("Source/AccraStreets/AccraLocomotionAnimationComponent.cpp")
+locomotion_h = read("Source/AccraStreets/AccraLocomotionAnimationComponent.h")
 assert "FbxImportUI" in avatar_setup and "AssetImportTask" in avatar_setup, "Native setup must import the staged skeletal avatars"
+assert "animation_options.import_mesh = False" in avatar_setup and "animation_options.import_animations = True" in avatar_setup and "AccraStreets.Locomotion" in avatar_setup, "Native setup must import and register locomotion takes"
+assert "PlayAnimation(DesiredSequence, true)" in locomotion_cpp and "GetVelocity().Size2D()" in locomotion_cpp and "HasUsableAnimations" in locomotion_h, "Native locomotion component must switch idle/walk/run sequences using movement speed"
+assert "LocomotionAnimation" in character_cpp and "LocomotionAnimation" in npc_cpp, "Player and NPC must use the shared native locomotion component"
 assert "shared_skeleton" in avatar_setup, "Native avatar presets must share a skeleton for consistent rig compatibility"
 for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High"):
     assert preset in avatar_setup and preset in character_cpp, f"Missing imported native avatar preset: {preset}"
