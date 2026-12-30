@@ -1,5 +1,7 @@
 import unreal
 import os
+import sys
+import importlib
 
 # UE 5.8 first-run bootstrap.
 # Create and save the map BEFORE optional FBX imports, so a missing or
@@ -200,6 +202,20 @@ if shared_skeleton and os.path.isfile(animation_source):
         unreal.log_warning("[Accra Streets] Locomotion import failed; existing procedural fallback remains active: " + str(exc))
 else:
     unreal.log_warning("[Accra Streets] Shared avatar skeleton or Streetwear FBX missing; procedural fallback remains active.")
+
+# Prefer the free CC0 KinemIQ motion library when the full UE IK-retarget pass
+# succeeds. The previous Ara3D sequences remain registered as a safe fallback.
+if shared_skeleton:
+    try:
+        unreal.log("[Accra Streets] Testing KinemIQ CC0 animations against the Streetwear skeleton.")
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import import_kinemiq_animations
+        importlib.reload(import_kinemiq_animations)
+        import_kinemiq_animations.import_and_retarget(ROOT, shared_skeleton)
+    except Exception as exc:
+        unreal.log_warning("[Accra Streets] KinemIQ pilot skipped; keeping the previous locomotion set: " + str(exc))
 
 # Import and place the six-style residential architecture kit when the generated FBX is present.
 ARCH_DIR = "/Game/Accra/Architecture"
