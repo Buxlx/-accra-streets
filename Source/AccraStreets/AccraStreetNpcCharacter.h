@@ -50,4 +50,9 @@ private:
     void HandleRoutineChanged(FName ActivityId, FName DestinationZoneId, FName AnimationStateId);
 
     void MoveToScheduledZone(FName DestinationZoneId);
+    void TryMoveToScheduledZone();
+
+    FTimerHandle NavigationRetryTimer;
+    FName PendingDestinationZoneId = NAME_None;
+    int32 NavigationRetryCount = 0;
 };
