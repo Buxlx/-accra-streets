@@ -15,7 +15,7 @@ checks = {
     "dynamic pixel ratio": "renderer.setPixelRatio(qualityProfile.scale)" in source,
     "frame-time sampling": "frameP90Ms" in source and "frameP99Ms" in source,
     "no artificial 60fps frame gate": "TARGET_FRAME_MS" not in source and "lastAcceptedFrame" not in source,
-    "refresh-adaptive quality budget": "qualityProfile.refreshFrameMs=sorted" in source and "p90>refreshFrameMs*1.35" in source,
+    "60fps adaptive quality budget without a render gate": "qualityProfile.refreshFrameMs=sorted" in source and "const target60FrameBudgetMs=1000/60" in source and "p90>18||p99>34" in source,
     "no fixed 16.7ms frame seed": "frameMs:16.7" not in source and "frameP90Ms:16.7" not in source,
     "unthrottled requestAnimationFrame loop": "function animate(frameNow=performance.now()){requestAnimationFrame(animate);if(document.hidden)return;updatePerformance(frameNow);" in source,
     "automatic quality mode": "qualityProfile.mode==='AUTO'" in source,
