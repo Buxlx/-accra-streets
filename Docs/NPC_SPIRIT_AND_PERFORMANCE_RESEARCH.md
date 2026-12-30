@@ -84,3 +84,22 @@ Spirit concepts are original game creatures inspired by coastal atmosphere and f
 3. Add at least two new spirit silhouettes beyond Sasabonsam, each with its own rig/motion grammar and restrained VFX.
 4. Replace near-field crowd placeholders through pooled actor/model swaps; preserve schedules, conversations and identity state independently of render meshes.
 5. Instrument browser and UE 5.8 builds, profile on target hardware, then tune based on the bottleneck.
+
+
+## Engine documentation cross-checks
+
+- Unreal Insights is the primary frame-by-frame telemetry source; pair it with stat commands for quick on-device triage. Android captures should be correlated with device-side Perfetto traces where possible. https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine
+- Epic's profiling overview explicitly separates CPU, GPU, memory and bandwidth costs; optimize the measured bottleneck rather than lowering every quality setting together. https://dev.epicgames.com/documentation/unreal-engine/introduction-to-performance-profiling-and-configuration-in-unreal-engine
+- Skeletal Mesh LODs can reduce geometry and even bone counts; per-platform default LODs help scale the same character across PC and memory-constrained devices. https://dev.epicgames.com/documentation/en-us/unreal-engine/per-platform-lods
+- Nanite can support skeletal meshes, but its current limitations include no Morph Target deformation support. Therefore, do not blindly enable Nanite on face-morph NPCs or assume it replaces skeletal LODs. Use it selectively and profile. https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine
+- Mobile Forward is the compatibility-oriented baseline and suits precomputed lighting; Mobile Deferred can be more efficient for some dynamic-light/material-heavy scenes. Choose by measured device and lighting mix, not a universal rule. https://dev.epicgames.com/documentation/en-us/unreal-engine/mobile-rendering-and-shading-modes-for-unreal-engine
+
+## Implemented in this pass
+
+- Added Tools/blender/generate_npc_variants.py. It derives three separately exportable rigged NPC models from the validated project humanoid base: Market Courier, Night Mechanic and Campus Creative. It authors Idle, Walk and Run actions for each rig and keeps distinct outfit/accessory palettes.
+- Updated the browser crowd registry to stream those three models. Resident identity, schedules and conversation state remain in the existing game data; the model is a replaceable presentation layer. Material variation now covers actual Skin-prefixed materials and hair materials, not only shirts and trousers.
+- Added Tools/blender/generate_tidemark_spirits.py for two original 3D spirit silhouettes: Tide Wraith (salt/brine membranes, sea-glass focal points and trailing tendrils) and Copper Guardian (heavy asymmetrical shell plates, oxidised metal and mineral stone).
+- The browser loads the new spirits only when night is active and the player approaches their encounter areas. This avoids downloading and retaining those models during ordinary daytime exploration.
+- Added adaptive crowd detail selection: mobile uses two nearby rigged residents normally and falls to one under sustained frame-time pressure; desktop uses six, then four, then two as p90/smoothed frame time worsens.
+- The performance HUD now shows WARMING UP until real frame samples exist. Static audit checks crowd instancing, distance gating, adaptive detail budget, mobile shadow/post-FX policy, Meshopt loading, render telemetry and the actual NPC/spirit asset paths.
+- CI now checks the three NPC GLBs for valid GLB headers, a humanoid skin, JOINTS/WEIGHTS and Idle/Walk/Run clips; it checks the spirit GLBs for real mesh/material content. These are export gates, not a substitute for UE 5.8 import, visual review or device profiling.
