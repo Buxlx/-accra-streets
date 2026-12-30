@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 
 namespace
 {
