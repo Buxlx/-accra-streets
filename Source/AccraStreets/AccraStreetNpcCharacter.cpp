@@ -3,6 +3,8 @@
 #include "AccraNpcAwarenessComponent.h"
 #include "AccraNpcRoutineComponent.h"
 #include "AccraFootstepSurfaceComponent.h"
+#include "AccraStreetsGameState.h"
+#include "AccraWorldClockComponent.h"
 #include "AccraStreetsCharacter.h"
 #include "Engine/Engine.h"
 #include "GameFramework/Actor.h"
@@ -50,6 +52,29 @@ bool AAccraStreetNpcCharacter::CanInteract_Implementation(AActor* InteractingAct
 {
     if (!IsValid(InteractingActor)) return false;
     return FVector::DistSquared(GetActorLocation(), InteractingActor->GetActorLocation()) <= FMath::Square(350.0f);
+}
+
+void AAccraStreetNpcCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (!HasAuthority() || !Routine || !GetWorld()) return;
+
+    const AAccraStreetsGameState* GameState = GetWorld()->GetGameState<AAccraStreetsGameState>();
+    if (!GameState || !GameState->WorldClock) return;
+
+    // Evaluate immediately so late-spawned NPCs enter the correct activity.
+    Routine->SetWorldMinuteOfDay(GameState->WorldClock->GetMinuteOfDay());
+    GameState->WorldClock->OnWorldMinuteChanged.AddUniqueDynamic(
+        this, &AAccraStreetNpcCharacter::HandleWorldMinuteChanged);
+}
+
+void AAccraStreetNpcCharacter::HandleWorldMinuteChanged(int32 MinuteOfDay, int32 DayIndex)
+{
+    if (HasAuthority() && Routine)
+    {
+        Routine->SetWorldMinuteOfDay(MinuteOfDay);
+    }
 }
 
 void AAccraStreetNpcCharacter::Tick(float DeltaSeconds)
