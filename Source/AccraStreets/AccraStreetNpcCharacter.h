@@ -9,6 +9,7 @@ class UAccraNpcAwarenessComponent;
 class UAccraNpcRoutineComponent;
 class UAccraFootstepSurfaceComponent;
 class AAccraStreetsGameState;
+class UAccraLocomotionAnimationComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAccraNpcTalkRequested, AActor*, PlayerActor);
 
@@ -38,6 +39,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio|Footsteps")
     TObjectPtr<UAccraFootstepSurfaceComponent> FootstepSurface;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Animation")
+    TObjectPtr<UAccraLocomotionAnimationComponent> LocomotionAnimation;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Accra Streets|NPC|Courier")
     bool bCourierDropoff = false;
