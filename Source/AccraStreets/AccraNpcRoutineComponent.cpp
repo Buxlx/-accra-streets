@@ -24,6 +24,7 @@ UAccraNpcRoutineComponent::UAccraNpcRoutineComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
     SetIsReplicatedByDefault(true);
+    MaxScheduleTimeJitterMinutes = 12;
 }
 
 void UAccraNpcRoutineComponent::BeginPlay()
