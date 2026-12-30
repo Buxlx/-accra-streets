@@ -58,7 +58,7 @@ def _download_and_extract(project_root):
             KINEMIQ_URL,
             headers={"User-Agent": "AccraStreets-UE5.8-AnimationImporter/1.0"},
         )
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with urllib.request.urlopen(request, timeout=45) as response:
             with open(temporary, "wb") as destination:
                 shutil.copyfileobj(response, destination)
         if _sha256(temporary) != KINEMIQ_SHA256:
@@ -67,27 +67,40 @@ def _download_and_extract(project_root):
         os.replace(temporary, archive)
 
     extraction = os.path.join(cache_dir, "FBX")
-    if not os.path.isdir(extraction):
+
+    def scan_extracted_fbx():
+        found_files = []
+        found_mannequin = None
+        if os.path.isdir(extraction):
+            for directory, _, names in os.walk(extraction):
+                for name in names:
+                    if not name.lower().endswith(".fbx") or name.startswith("._"):
+                        continue
+                    full_path = os.path.join(directory, name)
+                    if "mannequin" in name.lower():
+                        found_mannequin = full_path
+                    else:
+                        found_files.append(full_path)
+        found_files.sort()
+        return found_mannequin, found_files
+
+    mannequin, fbx_files = scan_extracted_fbx()
+    if not mannequin or len(fbx_files) != EXPECTED_CLIPS:
+        if os.path.isdir(extraction):
+            shutil.rmtree(extraction)
         os.makedirs(extraction, exist_ok=True)
         with zipfile.ZipFile(archive, "r") as package:
             bad_member = package.testzip()
             if bad_member:
                 raise RuntimeError("KinemIQ ZIP integrity check failed: " + bad_member)
+            root = os.path.realpath(extraction) + os.sep
+            for member in package.infolist():
+                destination = os.path.realpath(os.path.join(extraction, member.filename))
+                if not destination.startswith(root):
+                    raise RuntimeError("Unsafe path in KinemIQ archive: " + member.filename)
             package.extractall(extraction)
+        mannequin, fbx_files = scan_extracted_fbx()
 
-    fbx_files = []
-    mannequin = None
-    for directory, _, names in os.walk(extraction):
-        for name in names:
-            if not name.lower().endswith(".fbx") or name.startswith("._"):
-                continue
-            full_path = os.path.join(directory, name)
-            if "mannequin" in name.lower():
-                mannequin = full_path
-            else:
-                fbx_files.append(full_path)
-
-    fbx_files.sort()
     if not mannequin:
         raise RuntimeError("KinemIQ mannequin FBX was not found in the official archive")
     if len(fbx_files) != EXPECTED_CLIPS:
@@ -191,7 +204,8 @@ def _create_ik_rig(package_path, asset_name, skeletal_mesh, source_side):
         raise RuntimeError("Could not create IK Rig asset: " + object_path)
 
     controller = unreal.IKRigController.get_controller(rig)
-    controller.set_skeletal_mesh(skeletal_mesh)
+    if not controller.set_skeletal_mesh(skeletal_mesh):
+        raise RuntimeError("IK Rig rejected skeletal mesh: " + skeletal_mesh.get_name())
     generated = False
     try:
         generated = bool(controller.apply_auto_generated_retarget_definition())
@@ -288,10 +302,7 @@ def _create_retargeter(asset_tools, source_rig, target_rig, source_mesh, target_
     controller.set_preview_mesh(unreal.RetargetSourceOrTarget.TARGET, target_mesh)
     controller.add_default_ops()
     controller.auto_map_chains(unreal.AutoMapChainType.EXACT, True)
-    try:
-        controller.auto_align_all_bones(unreal.RetargetSourceOrTarget.TARGET)
-    except Exception as exc:
-        _warn("Automatic retarget-pose alignment could not run: " + str(exc))
+    controller.auto_align_all_bones(unreal.RetargetSourceOrTarget.TARGET)
     unreal.EditorAssetLibrary.save_loaded_asset(retargeter)
     return retargeter
 
@@ -335,8 +346,11 @@ def _retarget_all(source_paths, source_mesh, target_mesh, retargeter):
             raise RuntimeError("Retargeted sequence uses the wrong target Skeleton: " + object_path)
         sequences[asset.get_name().lower()] = asset.get_path_name()
 
-    if len(sequences) < EXPECTED_CLIPS:
-        raise RuntimeError("Retargeted folder does not contain all 35 target AnimSequences")
+    if len(sequences) != EXPECTED_CLIPS:
+        raise RuntimeError(
+            "Retargeted folder must contain exactly 35 target AnimSequences; found "
+            + str(len(sequences))
+        )
     return sequences
 
 
@@ -418,18 +432,13 @@ def import_and_retarget(project_root, target_skeleton=None):
             source_paths, source_mesh, target_mesh, retargeter
         )
         # Persist every target sequence before changing the runtime config.
-        try:
-            unreal.EditorAssetLibrary.save_directory(
-                RETARGETED_DIR, only_if_is_dirty=False, recursive=True
-            )
-        except Exception:
-            for object_path in unreal.EditorAssetLibrary.list_assets(
-                RETARGETED_DIR, recursive=True, include_folder=False
-            ):
-                asset = unreal.load_asset(object_path)
-                if asset and asset.get_class().get_name() == "AnimSequence":
-                    if not unreal.EditorAssetLibrary.save_loaded_asset(asset):
-                        raise RuntimeError("Could not save retargeted animation: " + object_path)
+        for object_path in unreal.EditorAssetLibrary.list_assets(
+            RETARGETED_DIR, recursive=True, include_folder=False
+        ):
+            asset = unreal.load_asset(object_path)
+            if asset and asset.get_class().get_name() == "AnimSequence":
+                if not unreal.EditorAssetLibrary.save_loaded_asset(asset):
+                    raise RuntimeError("Could not save retargeted animation: " + object_path)
         chosen = _write_locomotion_config(project_root, sequences)
         _log("Verified, saved and registered 35 CC0 retargeted sequences.")
         _log("Runtime locomotion now uses KinemIQ: " + str(chosen))
