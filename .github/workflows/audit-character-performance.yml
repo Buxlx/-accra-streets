@@ -1,0 +1,40 @@
+name: Audit Character and Browser Performance Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Preview/index.html"
+      - "Tools/validation/audit_browser_performance.py"
+      - "Docs/NPC_SPIRIT_AND_PERFORMANCE_RESEARCH.md"
+      - ".github/workflows/audit-character-performance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-character-performance-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Audit browser crowd and rendering safeguards
+        run: python3 Tools/validation/audit_browser_performance.py
+      - name: Check character asset generators
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast
+          scripts = [
+              Path("Tools/blender/generate_vendor_character.py"),
+              Path("Tools/blender/generate_sasabonsam.py"),
+          ]
+          for path in scripts:
+              ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+              print(f"PASS: Python syntax {path}")
+          print("CHARACTER_GENERATOR_SYNTAX=PASS")
+          PY
