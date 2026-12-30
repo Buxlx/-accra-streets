@@ -10,7 +10,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ROKOKO_DIR = ROOT / "Content" / "Animations" / "Rokoko" / "WalkRun"
+ROKOKO_DIR = Path(os.environ.get(
+    "ROKOKO_DIR",
+    str(ROOT / "Content" / "Animations" / "Rokoko" / "WalkRun")
+))
 HERO_FBX = ROOT / "Content" / "Characters" / "Accra_Player_Streetwear_High.fbx"
 OUT_DIR = ROOT / "Exports" / "Experimental" / "Rokoko"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
