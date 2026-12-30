@@ -8,6 +8,7 @@
 class UAccraNpcAwarenessComponent;
 class UAccraNpcRoutineComponent;
 class UAccraFootstepSurfaceComponent;
+class AAccraStreetsGameState;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAccraNpcTalkRequested, AActor*, PlayerActor);
 
@@ -18,6 +19,7 @@ class ACCRASTREETS_API AAccraStreetNpcCharacter : public ACharacter, public IAcc
 
 public:
     AAccraStreetNpcCharacter();
+    virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
 
     virtual void Interact_Implementation(AActor* InteractingActor) override;
@@ -39,4 +41,8 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Accra Streets|NPC|Courier")
     bool bCourierDropoff = false;
+
+private:
+    UFUNCTION()
+    void HandleWorldMinuteChanged(int32 MinuteOfDay, int32 DayIndex);
 };
