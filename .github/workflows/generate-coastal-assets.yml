@@ -126,11 +126,17 @@ jobs:
               raise SystemExit("Residential architecture archetypes missing: " + ", ".join(missing))
           if len(collision) < 6:
               raise SystemExit(f"Residential architecture collision hulls missing: {len(collision)}")
-          if len(doc.get("materials", [])) < 8 or len(doc.get("textures", [])) < 8:
-              raise SystemExit("Residential architecture PBR materials/textures are incomplete")
+          materials = doc.get("materials", [])
+          textures = doc.get("textures", [])
+          if len(materials) < 8 or len(textures) < 20:
+              raise SystemExit(f"Residential architecture PBR materials/textures are incomplete: {len(materials)} materials, {len(textures)} textures")
+          textured_base = sum(1 for material in materials if material.get("pbrMetallicRoughness", {}).get("baseColorTexture"))
+          normal_mapped = sum(1 for material in materials if material.get("normalTexture"))
+          if textured_base < 8 or normal_mapped < 8:
+              raise SystemExit(f"Residential architecture needs exportable albedo + normal maps: {textured_base} albedo, {normal_mapped} normal mapped")
           if total != len(data):
               raise SystemExit("Residential architecture GLB declared length mismatch")
-          print(f"PASS: six distinct residential archetypes, {len(collision)} UCX collision hulls, {len(doc['materials'])} PBR materials and {len(doc['textures'])} textures")
+          print(f"PASS: six distinct residential archetypes, {len(collision)} UCX collision hulls, {len(materials)} PBR materials, {len(textures)} textures, {textured_base} albedo maps and {normal_mapped} normal maps")
           PY
 
       - name: Validate skinned character runtime model
