@@ -41,10 +41,33 @@ def material(name, color, rough=.78, metal=0.0, noise_scale=7.0, bump=.07):
     albedo=image_map("Albedo",albedo_pixels,"sRGB")
     roughness=image_map("Roughness",rough_pixels,"Non-Color")
     height=image_map("MicroHeight",height_pixels,"Non-Color")
+
+    # Bake the generated micro-height field into a tangent-space normal image.
+    # Blender's Bump node is not a dependable glTF material export path; the
+    # Normal Map node is supported by glTF and preserves this surface detail.
+    normal_pixels=[]
+    for y in range(size):
+        ym,yp=(y-1)%size,(y+1)%size
+        for x in range(size):
+            xm,xp=(x-1)%size,(x+1)%size
+            left=height_pixels[4*(y*size+xm)]
+            right=height_pixels[4*(y*size+xp)]
+            down=height_pixels[4*(ym*size+x)]
+            up=height_pixels[4*(yp*size+x)]
+            nx=-(right-left)*2.0
+            ny=-(up-down)*2.0
+            nz=1.0
+            inv=1.0/math.sqrt(nx*nx+ny*ny+nz*nz)
+            normal_pixels.extend((nx*inv*.5+.5,ny*inv*.5+.5,nz*inv*.5+.5,1.0))
+    normal=image_map("Normal",normal_pixels,"Non-Color")
+
     links.new(albedo.outputs["Color"],p.inputs["Base Color"])
     links.new(roughness.outputs["Color"],p.inputs["Roughness"])
-    bump_node=nodes.new("ShaderNodeBump");bump_node.inputs["Strength"].default_value=bump;bump_node.inputs["Distance"].default_value=.018
-    links.new(height.outputs["Color"],bump_node.inputs["Height"]);links.new(bump_node.outputs["Normal"],p.inputs["Normal"])
+    normal_map=nodes.new("ShaderNodeNormalMap")
+    normal_map.space="TANGENT"
+    normal_map.inputs["Strength"].default_value=max(.35,min(1.0,bump*8.0))
+    links.new(normal.outputs["Color"],normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"],p.inputs["Normal"])
     return m
 
 PLASTER=material("PBR_Sunwashed_Plaster",(0.69,.55,.40),.9)
