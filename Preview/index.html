@@ -2822,29 +2822,40 @@ loadCharacterGLB(sasabonsamAssetUrl).then(gltf=>{
  if(host){const baseCount=host.userData.baseChildCount??host.children.length;host.children.forEach((child,i)=>{if(i<baseCount)child.visible=false;});host.add(creature);host.position.y=0;host.userData.generatedMesh=true;host.userData.animationMixer=sasabonsamAnimationMixer;}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.sasabonsamGeneratedMesh=true;
 }).catch(error=>{console.warn('Generated Sasabonsam GLB unavailable; using detailed procedural fallback:',error);window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.sasabonsamGeneratedMesh=false;});
-// Original TIDEMARK spirit models: stream only when the player approaches at night.
+// Original TIDEMARK spirits load only when night encounters approach the player.
 const ambientSpiritModels={tideWraith:null,copperGuardian:null};
-function loadAmbientSpirit(key,url,worldPosition,targetHeight){
- loadCharacterGLB(url).then(gltf=>{
+const ambientSpiritSpecs={
+ tideWraith:{url:'./assets/Accra_TideWraith.glb',position:new THREE.Vector3(54,0,53),height:2.9,radius:48},
+ copperGuardian:{url:'./assets/Accra_CopperGuardian.glb',position:new THREE.Vector3(-43,0,34),height:2.65,radius:42}
+};
+const ambientSpiritLoadState={tideWraith:'idle',copperGuardian:'idle'};
+function loadAmbientSpirit(key){
+ if(ambientSpiritLoadState[key]!=='idle')return;
+ const spec=ambientSpiritSpecs[key];ambientSpiritLoadState[key]='loading';
+ loadCharacterGLB(spec.url).then(gltf=>{
   const model=cloneSkinned(gltf.scene);model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=targetHeight/Math.max(.1,size.y);
+  const scale=spec.height/Math.max(.1,size.y);
   model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  const host=new THREE.Group();host.name='TIDEMARK_'+key;host.position.set(worldPosition.x,0,worldPosition.z);host.add(model);host.visible=false;scene.add(host);
-  ambientSpiritModels[key]=host;
-  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
-  window.__ACCRA_DEBUG__.ambientSpiritAssets=()=>Object.fromEntries(Object.entries(ambientSpiritModels).map(([name,group])=>[name,!!group]));
- }).catch(error=>{console.warn('Optional spirit asset unavailable: '+key,error);window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.ambientSpiritAssetErrors=window.__ACCRA_DEBUG__.ambientSpiritAssetErrors||{};window.__ACCRA_DEBUG__.ambientSpiritAssetErrors[key]=String(error?.message||error);});
+  const host=new THREE.Group();host.name='TIDEMARK_'+key;host.position.copy(spec.position);host.add(model);host.visible=false;scene.add(host);
+  ambientSpiritModels[key]=host;ambientSpiritLoadState[key]='loaded';
+ }).catch(error=>{ambientSpiritLoadState[key]='error';console.warn('Optional spirit asset unavailable: '+key,error);window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.ambientSpiritAssetErrors=window.__ACCRA_DEBUG__.ambientSpiritAssetErrors||{};window.__ACCRA_DEBUG__.ambientSpiritAssetErrors[key]=String(error?.message||error);});
 }
-loadAmbientSpirit('tideWraith','./assets/Accra_TideWraith.glb',{x:54,z:53},2.9);
-loadAmbientSpirit('copperGuardian','./assets/Accra_CopperGuardian.glb',{x:-43,z:34},2.65);
+window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
+window.__ACCRA_DEBUG__.ambientSpiritAssets=()=>({...ambientSpiritLoadState,visible:Object.fromEntries(Object.entries(ambientSpiritModels).map(([name,group])=>[name,!!group?.visible]))});
 function updateAmbientSpiritModels(dt){
  const t=clock.elapsedTime;
- const tide=ambientSpiritModels.tideWraith;
- if(tide){const d=Math.hypot(player.position.x-tide.position.x,player.position.z-tide.position.z);tide.visible=nightMode&&d<48;if(tide.visible){tide.position.y=.22+Math.sin(t*1.25)*.12;tide.rotation.y+=dt*.16;tide.rotation.z=Math.sin(t*.8)*.025;}}
- const copper=ambientSpiritModels.copperGuardian;
- if(copper){const d=Math.hypot(player.position.x-copper.position.x,player.position.z-copper.position.z);copper.visible=nightMode&&d<42;if(copper.visible){copper.rotation.y=.18+Math.sin(t*.24)*.08;copper.rotation.z=Math.sin(t*.65)*.012;}}
+ for(const [key,spec] of Object.entries(ambientSpiritSpecs)){
+  const distance=Math.hypot(player.position.x-spec.position.x,player.position.z-spec.position.z);
+  const shouldLoad=nightMode&&distance<spec.radius;
+  if(shouldLoad&&ambientSpiritLoadState[key]==='idle')loadAmbientSpirit(key);
+  const host=ambientSpiritModels[key];if(!host)continue;
+  host.visible=shouldLoad&&ambientSpiritLoadState[key]==='loaded';
+  if(!host.visible)continue;
+  if(key==='tideWraith'){host.position.y=.22+Math.sin(t*1.25)*.12;host.rotation.y+=dt*.16;host.rotation.z=Math.sin(t*.8)*.025;}
+  else{host.rotation.y=.18+Math.sin(t*.24)*.08;host.rotation.z=Math.sin(t*.65)*.012;}
+ }
 }
 // Adze: firefly-like lights, drifting in a loose, intelligent cloud after dusk.
 const adzeGlow=new THREE.PointLight(0xff8a3d,0,12,2);scene.add(adzeGlow);
