@@ -1,0 +1,47 @@
+name: Audit free Rokoko mocap against hero rig
+
+on:
+  push:
+    paths:
+      - ".github/workflows/audit-rokoko-mocap.yml"
+      - "Tools/blender/audit_rokoko_mocap.py"
+      - "Content/Animations/Rokoko/WalkRun/*.fbx"
+      - "Content/Characters/Accra_Player_Streetwear_High.fbx"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-mocap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Blender and runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1
+          blender --version
+
+      - name: Audit all 16 Rokoko clips and compare skeleton overlap
+        run: |
+          mkdir -p Exports/Experimental/Rokoko
+          blender --background --python-exit-code 1 --python Tools/blender/audit_rokoko_mocap.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("Exports/Experimental/Rokoko/rokoko_mocap_audit.json").read_text())
+          assert report["clip_count"] == 16
+          assert report["summary"]["clips_with_keyed_motion"] >= 10
+          print(json.dumps(report["summary"], indent=2))
+          print("Target skeleton:", report["target_rig"]["bone_count"], "bones")
+          PY
+
+      - name: Upload mocap audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: rokoko-mocap-rig-audit
+          path: Exports/Experimental/Rokoko/rokoko_mocap_audit.json
+          retention-days: 30
