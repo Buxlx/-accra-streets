@@ -20,13 +20,16 @@ checks = {
     "render statistics": "renderer.info.render.calls" in source and "renderer.info.render.triangles" in source,
     "compressed architecture asset": "MeshoptDecoder" in source and "setMeshoptDecoder" in source,
     "crowd state is independent of mesh": "npcSchedules" in source and "neighbourhoodSocial" in source,
+    "three authored near-field NPC models": all(name in source for name in ("Accra_NPC_Market_Courier.glb", "Accra_NPC_Night_Mechanic.glb", "Accra_NPC_Campus_Creative.glb")),
+    "two original spirit models": "Accra_TideWraith.glb" in source and "Accra_CopperGuardian.glb" in source,
+    "honest FPS warm-up display": "WARMING UP" in source,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
     print(f"{'PASS' if ok else 'FAIL'}: {name}")
 if failed:
     raise SystemExit("Browser performance source audit failed: " + ", ".join(failed))
-if "perfHud.textContent='60 FPS" in source:
-    print("WARN: performance HUD starts with a hard-coded 60 FPS placeholder; replace with WARMING UP until measured.")
+if "perfHud.textContent='60 FPS" in source or "qualityProfile.fps||60" in source:
+    raise SystemExit("FPS HUD contains a fabricated 60 FPS fallback; show WARMING UP until samples exist.")
 print("BROWSER_PERFORMANCE_SOURCE_AUDIT=PASS")
 print("NOTE: static source audit only; device FPS requires runtime profiling.")
