@@ -82,8 +82,15 @@ def halo(name, loc, radius, minor, mat, rotation=(0,0,0)):
 
 def export_asset(name):
     bpy.ops.object.select_all(action="DESELECT")
+    curves = [obj for obj in bpy.context.scene.objects if obj.type == "CURVE"]
+    for obj in curves:
+        obj.select_set(True)
+    if curves:
+        bpy.context.view_layer.objects.active = curves[0]
+        bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.select_all(action="DESELECT")
     for obj in bpy.context.scene.objects:
-        if obj.type in {"MESH", "CURVE"}:
+        if obj.type == "MESH":
             obj.select_set(True)
     selected = [o for o in bpy.context.selected_objects]
     if not selected:
