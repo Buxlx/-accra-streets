@@ -2,6 +2,7 @@
 This stays isolated from shipped player GLBs until rig, animation and runtime checks pass.
 Run inside Blender 4.5+: blender -b --python-exit-code 1 --python Tools/blender/generate_mpfb_tidemark.py
 """
+import array
 import bpy
 import os
 import sys
@@ -531,8 +532,17 @@ tidemark_texture_materials = [
 for material, family in tidemark_texture_materials:
     add_tidemark_albedo(material, family)
 
-hair_albedo = hair_cutout_image.copy()
-hair_albedo.name = hair_material.name + "_BaseColour"
+# Image.copy() keeps only the file reference, so copy the pixels themselves.
+hair_width, hair_height = hair_cutout_image.size
+if not hair_width or not hair_height:
+    raise RuntimeError("The afro cut-out texture could not be loaded")
+hair_pixels = array.array("f", [0.0]) * (hair_width * hair_height * 4)
+hair_cutout_image.pixels.foreach_get(hair_pixels)
+hair_albedo = bpy.data.images.new(
+    name=hair_material.name + "_BaseColour", width=hair_width, height=hair_height, alpha=True
+)
+hair_albedo.pixels.foreach_set(hair_pixels)
+hair_albedo.pack()
 hair_texture = hair_material.node_tree.nodes.new("ShaderNodeTexImage")
 hair_texture.image = hair_albedo
 hair_bsdf = hair_material.node_tree.nodes.get("Principled BSDF")
