@@ -4050,7 +4050,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
    const distance=boomLength*i/samples;
    point.copy(target).addScaledVector(direction,distance);
    if(cameraPointBlocked(point)){
-    safeCamera=target.clone().addScaledVector(direction,Math.max(.35,distance-.32));
+    safeCamera.copy(target).addScaledVector(direction,Math.max(.35,distance-.32));
     break;
    }
   }
