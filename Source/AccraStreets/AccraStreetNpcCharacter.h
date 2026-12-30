@@ -45,4 +45,9 @@ public:
 private:
     UFUNCTION()
     void HandleWorldMinuteChanged(int32 MinuteOfDay, int32 DayIndex);
+
+    UFUNCTION()
+    void HandleRoutineChanged(FName ActivityId, FName DestinationZoneId, FName AnimationStateId);
+
+    void MoveToScheduledZone(FName DestinationZoneId);
 };
