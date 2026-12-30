@@ -5,7 +5,6 @@ on:
     paths:
       - ".github/workflows/audit-rokoko-mocap.yml"
       - "Tools/blender/audit_rokoko_mocap.py"
-      - "Content/Animations/Rokoko/WalkRun/*.fbx"
       - "Content/Characters/Accra_Player_Streetwear_High.fbx"
 
 permissions:
@@ -18,6 +17,25 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+
+      - name: Download the official free Rokoko walk/run pack for inspection only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rokoko
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 \
+            "https://media.rokoko.com/WALK-RUN-CYCLES-MOCAP.zip" \
+            --output /tmp/rokoko/walk-run.zip
+          test "$(stat -c%s /tmp/rokoko/walk-run.zip)" -gt 100000
+          unzip -tq /tmp/rokoko/walk-run.zip
+          unzip -q /tmp/rokoko/walk-run.zip -d /tmp/rokoko/extracted
+          mapfile -d '' fbx_files < <(find /tmp/rokoko/extracted -type f -iname '*.fbx' ! -name '._*' -print0 | sort -z)
+          test "${#fbx_files[@]}" -eq 16
+          for file in "${fbx_files[@]}"; do
+            test "$(stat -c%s "$file")" -gt 100000
+          done
+          echo "ROKOKO_DIR=/tmp/rokoko/extracted" >> "$GITHUB_ENV"
+          echo "Verified ${#fbx_files[@]} official Rokoko FBX files; source pack remains outside the public repository."
 
       - name: Install Blender and runtime libraries
         run: |
