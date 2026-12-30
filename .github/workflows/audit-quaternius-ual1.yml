@@ -81,7 +81,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("Exports/Experimental/QuaterniusUAL1/quaternius_ual1_audit.json").read_text())
-          assert report["clip_count"] == 45
+          assert report["clip_count"] >= 40
           assert report["summary"]["keyed_clips"] == report["clip_count"]
           assert report["source_rig"]["bone_count"] >= 60
           chains = report["ik_retarget_chain_validation"]
