@@ -3720,7 +3720,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
     const walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
     const rigNames=Object.keys(playerRigBones||{}).map(n=>n.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,''));
-    const hasLegRig=(rigNames.includes('leftupleg')||rigNames.includes('thighl'))&&(rigNames.includes('rightupleg')||rigNames.includes('thighr'))&&(rigNames.includes('leftleg')||rigNames.includes('calfl'))&&(rigNames.includes('rightleg')||rigNames.includes('calfr'));playerProceduralGaitEnabled=hasLegRig;
+    const hasAnyRigName=names=>names.some(n=>rigNames.includes(n));
+    const hasLegRig=hasAnyRigName(['leftupleg','leftupperleg','thighl','leftthigh','upperlegl','upperlegleft'])&&hasAnyRigName(['rightupleg','rightupperleg','thighr','rightthigh','upperlegr','upperlegright'])&&hasAnyRigName(['leftleg','leftlowerleg','calfl','leftcalf','lowerlegl','lowerlegleft'])&&hasAnyRigName(['rightleg','rightlowerleg','calfr','rightcalf','lowerlegr','lowerlegright']);
+    playerProceduralGaitEnabled=hasLegRig;
     for(const [action,weight] of [[idle,hasLegRig?0:idleWeight],[walk,hasLegRig?0:walkWeight],[run,hasLegRig?0:runWeight]])if(action){
      if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
      action.setEffectiveWeight(weight);
@@ -3730,6 +3732,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     activePlayerAnim='LocomotionBlend';
    }
   }
+  // Restore the authored bind pose BEFORE advancing the mixer. Resetting
+  // after mixer.update() erased every sampled animation pose, leaving the
+  // rendered character frozen even while the locomotion action was running.
   if(playerRigBones&&playerRestPose)for(const [name,bone] of Object.entries(playerRigBones)){const rest=playerRestPose[name];if(rest)bone.rotation.copy(rest);}
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
