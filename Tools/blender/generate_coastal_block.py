@@ -512,5 +512,13 @@ for obj in bpy.context.scene.objects:
     if obj.type in {'MESH','CURVE'}:
         obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"Accra_Coastal_Block.glb"),export_format='GLB',use_selection=True,export_apply=True)
-export_fbx_compat(os.path.join(OUT,"Accra_Coastal_Block.fbx"), apply_scale_options='FBX_SCALE_ALL', bake_space_transform=False)
+# Keep generated PBR images alongside the native FBX handoff as well as
+# embedded in GLB, so Unreal imports do not silently lose material maps.
+export_fbx_compat(
+    os.path.join(OUT,"Accra_Coastal_Block.fbx"),
+    apply_scale_options='FBX_SCALE_ALL',
+    bake_space_transform=False,
+    path_mode='COPY',
+    embed_textures=True
+)
 print("Exported Accra_Coastal_Block.glb and .fbx to", OUT)
