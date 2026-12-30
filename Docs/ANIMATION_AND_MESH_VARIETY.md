@@ -22,7 +22,9 @@ Blend 3–5 idle variants with deterministic per-NPC seeds and long cooldowns. C
 - `UAccraAvatarVariationComponent` supports configured skeletal-mesh/AnimBP style definitions, seeded material selection and weighted socket accessories.
 - Appearance selection is routed to the owning server and the selected variant ID/seed replicate to clients.
 - The player character exposes stamina fraction and sprint state for Animation Blueprints, and supports crouch as well as sprint.
-- Actual meshes, sockets, animation classes and material palettes must still be assigned in Unreal assets; no animation clips or completed character meshes are included in this code-only foundation.
+- The native setup imports the generated Streetwear FBX locomotion takes (idle, walk, run) onto the shared human skeleton and writes their exact asset paths to Config/DefaultGame.ini. UAccraLocomotionAnimationComponent loads those references and switches in-place sequences from measured character speed for both the player and NPCs. CharacterMovement remains responsible for translation; the animation clips do not apply root motion.
+- If the FBX import or a named take is unavailable, the component leaves the existing fallback animation path active rather than disabling the character.
+- The current native runtime uses speed-based sequence selection, not a finished Animation Blueprint blend-space/state-machine graph. Additional start/stop, jump, turn, interaction, foot-IK and contextual layers remain separate animation work; do not describe those as complete.
 
 ## Mesh variety matrix
 For each clothing and prop family target 3 silhouette variants, 4 material/colour variants, 2 wear states and 2 accessory combinations. Reuse UV layouts and material instances. Character customisation layers: body archetype within rig-safe bounds; head/hair; top/bottom/footwear/outerwear; accessories; parameterised colours and roughness; animation profile.
