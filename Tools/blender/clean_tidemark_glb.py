@@ -3,6 +3,7 @@
 1. MakeHuman's base mesh carries modelling helpers (tights, a floor-length skirt,
    a hair hood, joint cubes). MPFB hides them with a modifier, which the glTF
    export does not apply, so they show up in game as skin. Only the body is kept.
+   The toes are dropped too: they are inside the boots and poked through them.
 2. Skin, teeth and eyes exported as alpha-blended. Blended materials do not write
    depth, so teeth and eyeballs drew through the face. They are made opaque, or
    alpha-tested where the texture really is a cut-out (lashes, brows, hair).
@@ -17,6 +18,58 @@ import sys
 BODY_POINTS = 13380  # unique positions in the hm08 body, without helpers
 FORMATS = {5121: "B", 5123: "H", 5125: "I", 5126: "f"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def trim_body(doc, read, write):
+    """Keep only the visible body. Returns (vertices removed, triangles before, after)."""
+    bodies = [mesh for mesh in doc["meshes"] if mesh.get("name") == "base"]
+    if len(bodies) != 1 or len(bodies[0]["primitives"]) != 1:
+        raise SystemExit("Expected one 'base' mesh with one primitive")
+    primitive = bodies[0]["primitives"][0]
+
+    positions = read(primitive["attributes"]["POSITION"])
+    indices = [row[0] for row in read(primitive["indices"])]
+    welded = {}
+    parent = [welded.setdefault(tuple(round(c, 5) for c in p), i) for i, p in enumerate(positions)]
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for t in range(0, len(indices), 3):
+        root = find(indices[t])
+        for other in indices[t + 1:t + 3]:
+            parent[find(other)] = root
+    sizes = collections.Counter(find(i) for i in welded.values())
+    body, points = sizes.most_common(1)[0]
+    if points != BODY_POINTS:
+        raise SystemExit(f"Largest piece has {points} points, expected the {BODY_POINTS}-point body")
+
+    kept = [i for t in range(0, len(indices), 3) if find(indices[t]) == body
+            for i in indices[t:t + 3]]
+    # The boots are solid shells; without this the bare toes poke out the front.
+    mesh_node = next(n for n in doc["nodes"] if n.get("mesh") == doc["meshes"].index(bodies[0]))
+    names = [doc["nodes"][j].get("name", "") for j in doc["skins"][mesh_node["skin"]]["joints"]]
+    joints = read(primitive["attributes"]["JOINTS_0"])
+    weights = read(primitive["attributes"]["WEIGHTS_0"])
+    toe = [names[j[w.index(max(w))]] in ("ball_l", "ball_r") for j, w in zip(joints, weights)]
+    kept = [i for t in range(0, len(kept), 3) if not all(toe[k] for k in kept[t:t + 3])
+            for i in kept[t:t + 3]]
+    used = sorted(set(kept))
+    removed = len(positions) - len(used)
+    if removed:
+        remap = {old: new for new, old in enumerate(used)}
+        streams = [(i, "attribute") for i in primitive["attributes"].values()]
+        for target in primitive.get("targets", []):
+            streams += [(i, "target") for i in target.values()]
+        for index, kind in streams:
+            rows = read(index)
+            write(index, [rows[i] for i in used], kind)
+        write(primitive["indices"], [(remap[i],) for i in kept], "index")
+
+    return removed, len(indices) // 3, len(kept) // 3
 
 
 def clean(source, destination):
@@ -85,44 +138,14 @@ def clean(source, destination):
         else:
             accessor["bufferView"] = add_view(pack(rows), 34963 if kind == "index" else 34962)
 
-    bodies = [mesh for mesh in doc["meshes"] if mesh.get("name") == "base"]
-    if len(bodies) != 1 or len(bodies[0]["primitives"]) != 1:
-        raise SystemExit("Expected one 'base' mesh with one primitive")
-    primitive = bodies[0]["primitives"][0]
-
-    positions = read(primitive["attributes"]["POSITION"])
-    indices = [row[0] for row in read(primitive["indices"])]
-    welded = {}
-    parent = [welded.setdefault(tuple(round(c, 5) for c in p), i) for i, p in enumerate(positions)]
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for t in range(0, len(indices), 3):
-        root = find(indices[t])
-        for other in indices[t + 1:t + 3]:
-            parent[find(other)] = root
-    sizes = collections.Counter(find(i) for i in welded.values())
-    body, points = sizes.most_common(1)[0]
-    if points != BODY_POINTS:
-        raise SystemExit(f"Largest piece has {points} points, expected the {BODY_POINTS}-point body")
-
-    kept = [i for t in range(0, len(indices), 3) if find(indices[t]) == body
-            for i in indices[t:t + 3]]
-    used = sorted(set(kept))
-    removed = len(positions) - len(used)
-    if removed:
-        remap = {old: new for new, old in enumerate(used)}
-        streams = [(i, "attribute") for i in primitive["attributes"].values()]
-        for target in primitive.get("targets", []):
-            streams += [(i, "target") for i in target.values()]
-        for index, kind in streams:
-            rows = read(index)
-            write(index, [rows[i] for i in used], kind)
-        write(primitive["indices"], [(remap[i],) for i in kept], "index")
+    # The mark makes a second run leave the geometry alone.
+    extras = doc["asset"].setdefault("extras", {})
+    if extras.get("tidemarkTrimmed"):
+        report = "body already trimmed"
+    else:
+        removed, before, after = trim_body(doc, read, write)
+        extras["tidemarkTrimmed"] = True
+        report = f"removed {removed} hidden vertices, {before} -> {after} body triangles"
 
     for material in doc.get("materials", []):
         name = material.get("name", "").lower()
@@ -168,8 +191,7 @@ def clean(source, destination):
         handle.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(packed)))
         handle.write(struct.pack("<I4s", len(text), b"JSON") + text)
         handle.write(struct.pack("<I4s", len(packed), b"BIN\0") + packed)
-    print(f"TIDEMARK_GLB_CLEAN removed {removed} helper vertices, "
-          f"{len(indices) // 3} -> {len(kept) // 3} body triangles")
+    print("TIDEMARK_GLB_CLEAN", report)
 
 
 if __name__ == "__main__":
