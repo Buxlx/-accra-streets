@@ -409,11 +409,21 @@ def import_and_retarget(project_root, target_skeleton=None):
         sequences = _retarget_all(
             source_paths, source_mesh, target_mesh, retargeter
         )
+        # Persist every target sequence before changing the runtime config.
+        try:
+            unreal.EditorAssetLibrary.save_directory(
+                RETARGETED_DIR, only_if_is_dirty=False, recursive=True
+            )
+        except Exception:
+            for object_path in unreal.EditorAssetLibrary.list_assets(
+                RETARGETED_DIR, recursive=True, include_folder=False
+            ):
+                asset = unreal.load_asset(object_path)
+                if asset and asset.get_class().get_name() == "AnimSequence":
+                    if not unreal.EditorAssetLibrary.save_loaded_asset(asset):
+                        raise RuntimeError("Could not save retargeted animation: " + object_path)
         chosen = _write_locomotion_config(project_root, sequences)
-        unreal.EditorAssetLibrary.save_directory(
-            RETARGETED_DIR, only_if_is_dirty=False, recursive=True
-        )
-        _log("Verified and registered 35 CC0 retargeted sequences.")
+        _log("Verified, saved and registered 35 CC0 retargeted sequences.")
         _log("Runtime locomotion now uses KinemIQ: " + str(chosen))
         return True
     except Exception as exc:
