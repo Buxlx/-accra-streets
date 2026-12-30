@@ -40,11 +40,9 @@ jobs:
           find Content/Animations/Rokoko/WalkRun -maxdepth 1 -type f -name '._*' -delete
           for file in "${fbx_files[@]}"; do
             base="$(basename "$file")"
-            if [[ -e "Content/Animations/Rokoko/WalkRun/$base" ]]; then
-              echo "Duplicate FBX basename: $base" >&2
-              exit 1
-            fi
-            cp "$file" "Content/Animations/Rokoko/WalkRun/$base"
+            # Replace the already-imported copy deterministically; this also
+            # repairs a previous import without creating duplicate files.
+            cp -f "$file" "Content/Animations/Rokoko/WalkRun/$base"
             test "$(stat -c%s "Content/Animations/Rokoko/WalkRun/$base")" -gt 100000
           done
           sha256sum Content/Animations/Rokoko/WalkRun/*.fbx > Content/Animations/Rokoko/WalkRun/SHA256SUMS
