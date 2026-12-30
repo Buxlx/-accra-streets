@@ -128,6 +128,79 @@ for filename in (
     except Exception as exc:
         unreal.log_warning("[Accra Streets] Avatar import failed; procedural player remains available (" + filename + "): " + str(exc))
 
+# Import the shared in-place humanoid locomotion takes onto the Streetwear skeleton.
+ANIMATION_DIR = "/Game/Accra/Animations/Locomotion"
+unreal.EditorAssetLibrary.make_directory(ANIMATION_DIR)
+animation_source = os.path.join(source_dir, "Accra_Player_Streetwear_High.fbx")
+if shared_skeleton and os.path.isfile(animation_source):
+    try:
+        def list_locomotion_assets():
+            found = {}
+            for object_path in unreal.EditorAssetLibrary.list_assets(ANIMATION_DIR, recursive=True, include_folder=False):
+                asset = unreal.load_asset(object_path)
+                if not asset or asset.get_class().get_name() not in ("AnimSequence", "AnimSequenceBase"):
+                    continue
+                asset_name = asset.get_name().lower()
+                for clip in ("idle", "walk", "run"):
+                    if clip in asset_name and clip not in found:
+                        found[clip] = asset.get_path_name()
+            return found
+
+        clips = list_locomotion_assets()
+        if not all(key in clips for key in ("idle", "walk", "run")):
+            animation_task = unreal.AssetImportTask()
+            animation_task.filename = animation_source
+            animation_task.destination_path = ANIMATION_DIR
+            animation_task.destination_name = "Accra_Human_Locomotion"
+            animation_task.automated = True
+            animation_task.replace_existing = False
+            animation_task.save = True
+
+            animation_options = unreal.FbxImportUI()
+            animation_options.import_mesh = False
+            animation_options.import_as_skeletal = True
+            animation_options.import_animations = True
+            animation_options.skeleton = shared_skeleton
+            animation_options.import_materials = False
+            animation_options.import_textures = False
+            animation_task.options = animation_options
+            asset_tools.import_asset_tasks([animation_task])
+            clips = list_locomotion_assets()
+
+        if all(key in clips for key in ("idle", "walk", "run")):
+            config_path = os.path.join(ROOT, "Config", "DefaultGame.ini")
+            section = "AccraStreets.Locomotion"
+            existing_config = ""
+            if os.path.isfile(config_path):
+                with open(config_path, "r", encoding="utf-8") as config_file:
+                    existing_config = config_file.read()
+
+            kept_lines = []
+            skipping_section = False
+            for line in existing_config.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("[") and stripped.endswith("]"):
+                    skipping_section = stripped == "[" + section + "]"
+                if not skipping_section:
+                    kept_lines.append(line)
+
+            kept_lines.extend([
+                "",
+                "[" + section + "]",
+                "IdleSequence=" + clips["idle"],
+                "WalkSequence=" + clips["walk"],
+                "RunSequence=" + clips["run"],
+            ])
+            with open(config_path, "w", encoding="utf-8") as config_file:
+                config_file.write("\\n".join(kept_lines).rstrip() + "\\n")
+            unreal.log("[Accra Streets] Imported and registered idle, walk and run animation sequences.")
+        else:
+            unreal.log_warning("[Accra Streets] FBX import did not expose all named locomotion takes: " + str(sorted(clips.keys())))
+    except Exception as exc:
+        unreal.log_warning("[Accra Streets] Locomotion import failed; existing procedural fallback remains active: " + str(exc))
+else:
+    unreal.log_warning("[Accra Streets] Shared avatar skeleton or Streetwear FBX missing; procedural fallback remains active.")
+
 # Import and place the six-style residential architecture kit when the generated FBX is present.
 ARCH_DIR = "/Game/Accra/Architecture"
 unreal.EditorAssetLibrary.make_directory(ARCH_DIR)
