@@ -1,4 +1,5 @@
 #include "AccraStreetsCharacter.h"
+#include "AccraLocomotionAnimationComponent.h"
 #include "AccraAvatarVariationComponent.h"
 #include "AccraFootstepSurfaceComponent.h"
 #include "AccraInteractionComponent.h"
@@ -46,6 +47,7 @@ AAccraStreetsCharacter::AAccraStreetsCharacter()
     AvatarVariation = CreateDefaultSubobject<UAccraAvatarVariationComponent>(TEXT("AvatarVariation"));
     FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
     Interaction = CreateDefaultSubobject<UAccraInteractionComponent>(TEXT("Interaction"));
+    LocomotionAnimation = CreateDefaultSubobject<UAccraLocomotionAnimationComponent>(TEXT("LocomotionAnimation"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
@@ -113,7 +115,7 @@ void AAccraStreetsCharacter::Tick(float DeltaSeconds)
     if (!HasAuthority()) return;
     DodgeCooldown = FMath::Max(0.0f, DodgeCooldown - DeltaSeconds);
     DodgeInvulnerability = FMath::Max(0.0f, DodgeInvulnerability - DeltaSeconds);
-    if (GetMesh() && GetMesh()->GetNumBones() > 0)
+    if ((!LocomotionAnimation || !LocomotionAnimation->HasUsableAnimations()) && GetMesh() && GetMesh()->GetNumBones() > 0)
     {
         const float SpeedAlpha = FMath::Clamp(GetVelocity().Size2D() / FMath::Max(1.0f, SprintSpeed), 0.0f, 1.0f);
         const float Gait = FMath::Sin(GetWorld()->GetTimeSeconds() * 9.0f) * SpeedAlpha * 34.0f;
