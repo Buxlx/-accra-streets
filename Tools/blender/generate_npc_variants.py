@@ -142,6 +142,48 @@ for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
         cap.parent = rig
         cap.matrix_parent_inverse = Matrix.Identity(4)
 
+def add_locomotion_actions(rig):
+    """Author seamless in-place locomotion clips for the crowd AnimationMixers."""
+    rig.animation_data_create()
+    actions = {
+        "Idle": [
+            (1, {"spine_02": (0,0,0), "neck": (0,0,0), "head": (0,0,0)}),
+            (24, {"spine_02": (.012,0,0), "neck": (-.008,0,.008), "head": (.006,0,-.008)}),
+            (48, {"spine_02": (0,0,0), "neck": (0,0,0), "head": (0,0,0)}),
+        ],
+        "Walk": [
+            (1, {"thigh_L": (.34,0,0), "thigh_R": (-.34,0,0), "calf_L": (.08,0,0), "calf_R": (.02,0,0), "upperarm_L": (-.20,0,0), "upperarm_R": (.20,0,0), "spine_02": (.018,0,0)}),
+            (13, {"thigh_L": (-.34,0,0), "thigh_R": (.34,0,0), "calf_L": (.02,0,0), "calf_R": (.08,0,0), "upperarm_L": (.20,0,0), "upperarm_R": (-.20,0,0), "spine_02": (-.018,0,0)}),
+            (25, {"thigh_L": (.34,0,0), "thigh_R": (-.34,0,0), "calf_L": (.08,0,0), "calf_R": (.02,0,0), "upperarm_L": (-.20,0,0), "upperarm_R": (.20,0,0), "spine_02": (.018,0,0)}),
+        ],
+        "Run": [
+            (1, {"thigh_L": (.62,0,0), "thigh_R": (-.62,0,0), "calf_L": (.28,0,0), "calf_R": (.08,0,0), "upperarm_L": (-.38,0,0), "upperarm_R": (.38,0,0), "spine_02": (.055,0,0)}),
+            (9, {"thigh_L": (-.62,0,0), "thigh_R": (.62,0,0), "calf_L": (.08,0,0), "calf_R": (.28,0,0), "upperarm_L": (.38,0,0), "upperarm_R": (-.38,0,0), "spine_02": (-.055,0,0)}),
+            (17, {"thigh_L": (.62,0,0), "thigh_R": (-.62,0,0), "calf_L": (.28,0,0), "calf_R": (.08,0,0), "upperarm_L": (-.38,0,0), "upperarm_R": (.38,0,0), "spine_02": (.055,0,0)}),
+        ],
+    }
+    scene = bpy.context.scene
+    for clip_name, frames in actions.items():
+        action = bpy.data.actions.new(clip_name)
+        rig.animation_data.action = action
+        for frame, poses in frames:
+            scene.frame_set(frame)
+            for bone_name, rotation in poses.items():
+                pose_bone = rig.pose.bones.get(bone_name)
+                if pose_bone:
+                    pose_bone.rotation_mode = "XYZ"
+                    pose_bone.rotation_euler = rotation
+                    pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+        for fcurve in getattr(action, "fcurves", []):
+            for keyframe in fcurve.keyframe_points:
+                keyframe.interpolation = "LINEAR"
+        action.use_fake_user = True
+    rig.animation_data.action = bpy.data.actions.get("Idle")
+    scene.frame_set(1)
+
+for rig in created_rigs:
+    add_locomotion_actions(rig)
+
 # Export each authored rig separately so the runtime can stream one archetype
 # per nearby resident instead of cloning a three-character scene per NPC.
 op = bpy.ops.export_scene.gltf
@@ -156,7 +198,7 @@ for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
     target = os.path.join(OUT, "Accra_NPC_" + spec["name"] + ".glb")
     options = {
         "filepath": target, "export_format": "GLB", "use_selection": True,
-        "export_apply": False, "export_animations": False,
+        "export_apply": False, "export_animations": True, "export_animation_mode": "ACTIONS", "export_nla_strips": False,
     }
     op(**{key: value for key, value in options.items() if key in supported})
     if not os.path.isfile(target) or os.path.getsize(target) < 50_000:
