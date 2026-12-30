@@ -1,8 +1,10 @@
 #include "AccraLocomotionAnimationComponent.h"
 
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -15,7 +17,7 @@ namespace
 UAccraLocomotionAnimationComponent::UAccraLocomotionAnimationComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
-    PrimaryComponentTick.TickInterval = 0.12f;
+    PrimaryComponentTick.TickInterval = 0.08f;
 }
 
 void UAccraLocomotionAnimationComponent::BeginPlay()
@@ -43,10 +45,37 @@ void UAccraLocomotionAnimationComponent::LoadSequences()
         RunSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
     if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("SprintSequence"), AssetPath, ConfigFilename))
         SprintSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("JumpTakeoffSequence"), AssetPath, ConfigFilename))
+        JumpTakeoffSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("JumpAirSequence"), AssetPath, ConfigFilename))
+        JumpAirSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("JumpLandSequence"), AssetPath, ConfigFilename))
+        JumpLandSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
 
-    // Missing optional speed tiers never disable the imported idle/walk pair.
+    // Missing optional speed/jump tiers never disable the idle/walk pair.
     if (!RunSequence) RunSequence = WalkSequence;
     if (!SprintSequence) SprintSequence = RunSequence;
+}
+
+void UAccraLocomotionAnimationComponent::PlaySequence(
+    USkeletalMeshComponent* Mesh,
+    UAnimSequence* Sequence,
+    bool bLooping,
+    ELocomotionState NewState)
+{
+    if (!Mesh || !Sequence) return;
+    Mesh->PlayAnimation(Sequence, bLooping);
+    ActiveSequence = Sequence;
+    CurrentState = NewState;
+}
+
+bool UAccraLocomotionAnimationComponent::IsActiveSequenceFinished(USkeletalMeshComponent* Mesh) const
+{
+    if (!Mesh || !ActiveSequence.IsValid()) return true;
+    const UAnimSingleNodeInstance* SingleNode = Mesh->GetSingleNodeInstance();
+    if (!SingleNode) return true;
+    return !SingleNode->IsPlaying()
+        || SingleNode->GetCurrentTime() >= ActiveSequence->GetPlayLength() - 0.025f;
 }
 
 void UAccraLocomotionAnimationComponent::TickComponent(
@@ -62,6 +91,58 @@ void UAccraLocomotionAnimationComponent::TickComponent(
     {
         ActiveMesh = Mesh;
         ActiveSequence.Reset();
+        CurrentState = ELocomotionState::None;
+    }
+
+    UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+    const bool bIsFalling = Movement && Movement->IsFalling();
+    const float VerticalSpeed = Character->GetVelocity().Z;
+
+    // Jump take-off, air and landing are one-shots. CharacterMovement owns
+    // world translation; these clips only pose the skeleton.
+    if (bIsFalling)
+    {
+        if (CurrentState != ELocomotionState::JumpTakeoff
+            && CurrentState != ELocomotionState::JumpAir)
+        {
+            if (JumpTakeoffSequence)
+                PlaySequence(Mesh, JumpTakeoffSequence, false, ELocomotionState::JumpTakeoff);
+            else if (JumpAirSequence)
+                PlaySequence(Mesh, JumpAirSequence, false, ELocomotionState::JumpAir);
+        }
+
+        if (CurrentState == ELocomotionState::JumpTakeoff
+            && (VerticalSpeed <= 0.0f || IsActiveSequenceFinished(Mesh)))
+        {
+            if (JumpAirSequence)
+                PlaySequence(Mesh, JumpAirSequence, false, ELocomotionState::JumpAir);
+            else
+                CurrentState = ELocomotionState::JumpAir;
+        }
+
+        if (CurrentState == ELocomotionState::JumpTakeoff
+            || CurrentState == ELocomotionState::JumpAir)
+        {
+            return;
+        }
+    }
+    else
+    {
+        if (CurrentState == ELocomotionState::JumpTakeoff
+            || CurrentState == ELocomotionState::JumpAir)
+        {
+            if (JumpLandSequence)
+                PlaySequence(Mesh, JumpLandSequence, false, ELocomotionState::JumpLand);
+            else
+                CurrentState = ELocomotionState::None;
+        }
+
+        if (CurrentState == ELocomotionState::JumpLand)
+        {
+            if (!IsActiveSequenceFinished(Mesh)) return;
+            CurrentState = ELocomotionState::None;
+            ActiveSequence.Reset();
+        }
     }
 
     const float Speed = Character->GetVelocity().Size2D();
@@ -70,9 +151,13 @@ void UAccraLocomotionAnimationComponent::TickComponent(
         : (Speed >= 720.0f ? SprintSequence.Get()
             : (Speed >= 560.0f ? RunSequence.Get() : WalkSequence.Get()));
 
+    const ELocomotionState DesiredState = Speed < 8.0f
+        ? ELocomotionState::Idle
+        : (Speed >= 720.0f ? ELocomotionState::Sprint
+            : (Speed >= 560.0f ? ELocomotionState::Run : ELocomotionState::Walk));
+
     if (!DesiredSequence || ActiveSequence.Get() == DesiredSequence) return;
 
     // Locomotion exports are in-place; CharacterMovement owns translation.
-    Mesh->PlayAnimation(DesiredSequence, true);
-    ActiveSequence = DesiredSequence;
+    PlaySequence(Mesh, DesiredSequence, true, DesiredState);
 }
