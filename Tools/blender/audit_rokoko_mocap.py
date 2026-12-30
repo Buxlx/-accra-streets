@@ -59,7 +59,7 @@ if not target or target["bone_count"] < 30:
 target_names = {normalized(name) for name in target["bones"]}
 
 results = []
-for path in sorted(ROKOKO_DIR.glob("*.fbx")):
+for path in sorted(ROKOKO_DIR.rglob("*.fbx")):
     if path.name.startswith("._"):
         continue
     clear_scene()
