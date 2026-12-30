@@ -123,6 +123,12 @@ jobs:
           const clockAfterKey=await page.evaluate(()=>window.__ACCRA_DEBUG__.worldClockState());
           const clockControls=await page.evaluate(()=>({mobileButton:!!document.querySelector('[data-tap="KeyN"]'),anchor:localStorage.getItem('accra-streets-world-clock-anchor-v1')}));
           if(!clockAfterKey.automatic||clockControls.anchor!==clockAnchorBefore||clockControls.mobileButton)throw new Error('Manual key changed the persistent autonomous world clock: '+JSON.stringify({clockEnd,clockAfterKey,clockAnchorBefore,clockControls}));
+          const sleepBefore=await page.evaluate(()=>{const d=window.__ACCRA_DEBUG__,bed=d.bedState()[0];if(!bed)throw new Error('No registered bed for sleep lifecycle test');d.setPlayerConditionForTest(37,19);const started=d.beginSleepForTest(bed.houseId);return {started,bed,health:d.sleepState().health,stamina:d.sleepState().stamina,hour:d.worldClockState().hour};});
+          if(!sleepBefore.started||sleepBefore.health!==37||sleepBefore.stamina!==19)throw new Error('Bed sleep did not start from a valid interior state: '+JSON.stringify(sleepBefore));
+          await page.waitForTimeout(2300);
+          const sleepAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.sleepState());
+          if(sleepAfter.phase!=='awake'||sleepAfter.health!==sleepAfter.maxHealth||sleepAfter.stamina!==100||sleepAfter.overlayDisplay!=='none'||sleepAfter.hour<6.9||sleepAfter.hour>7.2)throw new Error('Sleep lifecycle did not complete, restore resources, hide overlay and advance to morning: '+JSON.stringify({sleepBefore,sleepAfter}));
+          console.log('PASS gameplay: bed rest transitions cleanly, advances the autonomous clock to morning, restores health/stamina and releases the player');
           const routine=await page.evaluate(()=>window.__ACCRA_DEBUG__.npcRoutineDescription(0));
           if(!routine.role||!routine.activity||!routine.period)throw new Error('NPC daily routine context missing: '+JSON.stringify(routine));
           console.log('PASS gameplay: resident dialogue exposes live role, current scheduled task and autonomous time period: '+JSON.stringify(routine));
