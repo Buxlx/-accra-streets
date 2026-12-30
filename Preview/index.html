@@ -142,6 +142,22 @@
 #build-custom,.card button,#enter{background:linear-gradient(135deg,#b77b5e,#a45e49)!important;color:#fff4e5!important;border:1px solid #d6a58c!important}
 #start small{color:#a9b3aa!important}
 #street-interaction-hud,#combat-hud{border-color:#758c8366!important}
+/* Short screens (phones held sideways): characters beside the text, and keep the
+   task card clear of the joystick. */
+@media (max-height:560px) and (min-width:600px){
+ #start .card{width:calc(100vw - 24px)!important;max-width:920px;max-height:calc(100vh - 20px);box-sizing:border-box;padding:16px!important;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:repeat(5,auto) 1fr;column-gap:16px}
+ #start .card>*{grid-column:2}
+ #start #avatar-stage{grid-column:1;grid-row:1/span 6;height:calc(100vh - 56px);margin:0;position:sticky;top:0}
+ #start #avatar-picks{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 10px}
+ #start #enter{position:static;transform:none;width:100%;margin:0}
+}
+@media (max-height:450px) and (orientation:landscape){
+ #street-interaction-hud{top:74px!important;padding:7px 10px!important}
+ #street-hud-copy,#street-hud-reputation,#player-motion-hud .motion-caption{display:none!important}
+ #player-motion-hud{margin-top:6px!important;padding-top:5px!important}
+ #mobile-controls .analog-stick{width:108px!important;height:108px!important}
+ #mobile-controls .analog-thumb{width:46px!important;height:46px!important}
+}
 </style>
 </head>
 <body>
@@ -2156,7 +2172,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  if(activeAraIsCustom&&activeAraCharacter){activeAraCharacter.dispose?.();}activeAraCharacter=null;activeAraIsCustom=false;
  if(playerMixer)playerMixer.stopAllAction();if(playerRetargetMixer)playerRetargetMixer.stopAllAction();playerRetargetMixer=null;
  if(heroAvatarMesh?.parent===player)player.remove(heroAvatarMesh);
- const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+ const source=gltf.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=o.material.alphaTest>0?THREE.DoubleSide:THREE.FrontSide;o.material.needsUpdate=true}}});
  const hero=cloneSkinned(source);hero.name='Player_Avatar';hero.rotation.y=document.getElementById('start')?.style.display==='none'?Math.PI:0;hero.position.set(0,0,0);hero.scale.setScalar(1);
  for(const child of playerFallbackChildren)child.visible=false;
  heroAvatarMesh=hero;player.add(hero);

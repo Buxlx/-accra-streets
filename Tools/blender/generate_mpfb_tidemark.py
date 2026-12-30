@@ -72,7 +72,7 @@ human = HumanService.create_human()
 human.name = "TIDEMARK_CoastalRepair_Human"
 for key, value in {
     "african": 0.98, "asian": 0.01, "caucasian": 0.01,
-    "gender": 0.12, "age": 0.24, "muscle": 0.54,
+    "gender": 0.12, "age": 0.5, "muscle": 0.54,  # age 0.5 is a ~25 year old; 0.1875 is a child
     "weight": 0.44, "height": 0.56, "proportions": 0.60,
 }.items():
     HumanObjectProperties.set_value(key, value, entity_reference=human)
@@ -157,6 +157,16 @@ for polygon in knit.data.polygons:
 hair = added_assets["Hair"]
 if hair is None or hair.type != "MESH":
     raise RuntimeError("The MPFB afro hair asset did not create a mesh")
+# The CC0 afro is made of flat cards; only the texture's alpha cuts them into
+# strands. Keep that image before swapping the material, or they render solid.
+hair_cutout_image = next(
+    (node.image for material in hair.data.materials if material and material.use_nodes
+     for node in material.node_tree.nodes
+     if node.type == "TEX_IMAGE" and node.image and node.outputs["Alpha"].is_linked),
+    None,
+)
+if hair_cutout_image is None:
+    raise RuntimeError("The MPFB afro hair material has no alpha cut-out texture")
 if len(hair.data.materials) == 0:
     hair.data.materials.append(hair_material)
 else:
@@ -514,13 +524,20 @@ tidemark_texture_materials = [
     (webbing, "webbing"),
     (rust, "metal"),
     (sea_glass, "glass"),
-    (hair_material, "cloth"),
     (salt_thread, "thread"),
     (boot_upper, "leather"),
     (boot_sole, "rubber"),
 ]
 for material, family in tidemark_texture_materials:
     add_tidemark_albedo(material, family)
+
+hair_albedo = hair_cutout_image.copy()
+hair_albedo.name = hair_material.name + "_BaseColour"
+hair_texture = hair_material.node_tree.nodes.new("ShaderNodeTexImage")
+hair_texture.image = hair_albedo
+hair_bsdf = hair_material.node_tree.nodes.get("Principled BSDF")
+hair_material.node_tree.links.new(hair_texture.outputs["Color"], hair_bsdf.inputs["Base Color"])
+hair_material.node_tree.links.new(hair_texture.outputs["Alpha"], hair_bsdf.inputs["Alpha"])
 
 # Give FBX's Video nodes a real companion-media path as well as packed image
 # data. Blender otherwise writes only the .fbm directory in FileName for
@@ -820,6 +837,10 @@ bpy.ops.export_scene.gltf(
     export_cameras=False,
     export_lights=False
 )
+# Drop MakeHuman's helper geometry and make the skin solid (see the script).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clean_tidemark_glb import clean
+clean(glb_path, glb_path)
 
 # Export a matching skeletal-mesh interchange file for the Unreal Engine path.
 import addon_utils
