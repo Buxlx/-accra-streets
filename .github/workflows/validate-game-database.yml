@@ -1,0 +1,28 @@
+name: Validate game database
+
+on:
+  push:
+    paths:
+      - "Database/**"
+      - "Tools/validation/validate_database.py"
+      - ".github/workflows/validate-game-database.yml"
+  pull_request:
+    paths:
+      - "Database/**"
+      - "Tools/validation/validate_database.py"
+      - ".github/workflows/validate-game-database.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite-migration-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate clean install and migration re-entry
+        run: python3 Tools/validation/validate_database.py
