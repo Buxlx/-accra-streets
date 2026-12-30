@@ -2221,10 +2221,15 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  say('Loaded '+assetName+' avatar.');
 }
 // NPCs appear immediately as lightweight instanced silhouettes. Detailed skinned
-// residents stream in only around the player, then are reused from four shared GLBs.
+// residents stream in only around the player, then are reused from three authored rigged GLBs.
 const crowdActorMixers=[];
 let crowdStreamClock=0,crowdVisibilityClock=0,crowdGameplayWarmup=0,crowdAttachInFlight=false,crowdNearestCache=[],crowdActiveIdsCache=new Set(),crowdDesiredIdsCache=new Set(),crowdLoadedActors=0,crowdActiveActors=0,crowdFacialActors=0,crowdSkinnedMeshesTotal=0;const crowdLoadErrors=[];
-const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:56,CROWD_DETAIL_BUDGET=mobileDevice?2:6,CROWD_PRELOAD_BUDGET=8;
+const CROWD_DETAIL_RADIUS=mobileDevice?34:48,CROWD_HIDE_RADIUS=mobileDevice?42:56,CROWD_BASE_DETAIL_BUDGET=mobileDevice?2:6,CROWD_PRELOAD_BUDGET=8;
+function getCrowdDetailBudget(){
+ const p90=Math.max(qualityProfile.frameMs,qualityProfile.frameP90Ms||0);
+ if(mobileDevice)return p90>25?1:CROWD_BASE_DETAIL_BUDGET;
+ return p90>34?2:p90>27?4:CROWD_BASE_DETAIL_BUDGET;
+}
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
 const crowdTemplateStatus=['idle','idle','idle'];
@@ -2406,7 +2411,7 @@ async function attachDetailedResident(p){
 }
 function refreshCrowdStreamingSelection(){
  crowdNearestCache=pedestrians.map(p=>({p,d:Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)})).sort((a,b)=>a.d-b.d);
- const active=crowdNearestCache.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,CROWD_DETAIL_BUDGET);
+ const active=crowdNearestCache.filter(v=>v.d<CROWD_DETAIL_RADIUS).slice(0,getCrowdDetailBudget());
  crowdActiveIdsCache=new Set(active.map(v=>v.p.id));
  crowdDesiredIdsCache=new Set(crowdNearestCache.slice(0,CROWD_PRELOAD_BUDGET).map(v=>v.p.id));
  crowdVisibilityClock=0;
@@ -2528,7 +2533,7 @@ function updateCrowdStreaming(dt){
  let residentRootCount=0,residentSkinnedCount=0;
  for(const p of pedestrians)if(p.crowdActorRoot&&p.crowdActor){residentRootCount++;p.crowdActor.traverse(o=>{if(o.isSkinnedMesh)residentSkinnedCount++;});}
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
- Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:new Set(crowdCache.filter(Boolean)).size,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:crowdRunTemplateDiagnostics.trackCount,crowdRunTemplateDiagnostics,crowdRunRetargetedResidents:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).length,crowdRunRetargetDiagnostics:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).slice(0,8).map(p=>({id:p.id,type:p.crowdType,mode:p.crowdRunMode,...p.crowdRunCompatibility})),crowdIdentityVariants:pedestrians.filter(p=>p.crowdIdentityState).slice(0,8).map(p=>({id:p.id,type:p.crowdType,...p.crowdIdentityState})),meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
+ Object.assign(window.__ACCRA_DEBUG__,{crowdAssetCount:Math.max(crowdLoadedActors,residentRootCount),crowdActiveActors,crowdFacialActors,crowdArchetypes:new Set(crowdCache.filter(Boolean)).size,crowdTemplateStatus:crowdTemplateStatus.slice(),crowdTemplateProgress:crowdTemplateProgress.slice(),crowdTemplateLoadsInFlight:crowdTemplateStatus.filter(v=>v==='loading').length,crowdTemplateQueueLength:0,crowdSkinnedMeshes:Math.max(crowdSkinnedMeshesTotal,residentSkinnedCount),crowdLoadingDisabled:false,crowdRenderMode:'nearby-streamed-authored-skinned-only',crowdDetailBudget:getCrowdDetailBudget(),crowdLoadErrors:crowdLoadErrors.slice(),crowdLoading:pedestrians.filter(p=>p.crowdLoading).length,crowdRunClipInstalledCount,crowdRunFallbackCount,crowdRunAnimationAvailable:!!crowdRunTemplatePromise,crowdRunLoadError,crowdRunTrackCount:crowdRunTemplateDiagnostics.trackCount,crowdRunTemplateDiagnostics,crowdRunRetargetedResidents:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).length,crowdRunRetargetDiagnostics:pedestrians.filter(p=>p.crowdRunCompatibility?.acceptedTracks>0).slice(0,8).map(p=>({id:p.id,type:p.crowdType,mode:p.crowdRunMode,...p.crowdRunCompatibility})),crowdIdentityVariants:pedestrians.filter(p=>p.crowdIdentityState).slice(0,8).map(p=>({id:p.id,type:p.crowdType,...p.crowdIdentityState})),meshoptWorkerFallbackCount,meshoptWorkerFallbackReason,nearestResidentDistance:nearest[0]?.d??null});
 }
 function markCrowdAssetPolicy(){
  window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
