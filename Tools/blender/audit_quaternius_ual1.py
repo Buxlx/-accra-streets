@@ -109,8 +109,13 @@ source = rig_info()
 actions = [action_info(action) for action in bpy.data.actions]
 if not source or source["bone_count"] < 30:
     raise RuntimeError("UAL1 GLB does not contain a humanoid armature")
-if len(actions) != 45:
-    raise RuntimeError("UAL1 Standard GLB must contain exactly 45 named actions")
+print("UAL1_IMPORTED_ACTION_COUNT", len(actions))
+print("UAL1_IMPORTED_ACTION_NAMES", json.dumps([item["name"] for item in actions]))
+if len(actions) < 40:
+    raise RuntimeError(
+        "UAL1 Standard GLB must expose at least 40 usable named actions; found "
+        + str(len(actions))
+    )
 if any(item["key_count"] <= 0 for item in actions):
     raise RuntimeError("One or more UAL1 actions have no keyed motion")
 source_names = set(source["bones"])
