@@ -1,4 +1,4 @@
-"""Build three distinct rigged near-field NPC variants from the validated free procedural base.
+"""Build three distinct rigged near-field NPC variants with authored idle/walk/run clips.
 
 Run after generate_vendor_character.py:
   blender --background --python-exit-code 1 --python Tools/blender/generate_npc_variants.py
