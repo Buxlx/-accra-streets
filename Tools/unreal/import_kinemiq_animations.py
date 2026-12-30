@@ -262,6 +262,11 @@ def _add_manual_retarget_chains(controller, source_side):
     for chain_name, start_bone, end_bone in chains:
         if chain_name not in existing:
             controller.add_retarget_chain(chain_name, start_bone, end_bone, "")
+        else:
+            if not controller.set_retarget_chain_start_bone(chain_name, start_bone):
+                raise RuntimeError("Could not set " + chain_name + " start bone to " + start_bone)
+            if not controller.set_retarget_chain_end_bone(chain_name, end_bone):
+                raise RuntimeError("Could not set " + chain_name + " end bone to " + end_bone)
 
 
 def _create_retargeter(asset_tools, source_rig, target_rig, source_mesh, target_mesh):
