@@ -1,4 +1,5 @@
 #include "AccraStreetNpcCharacter.h"
+#include "AccraLocomotionAnimationComponent.h"
 
 #include "AccraNpcAwarenessComponent.h"
 #include "AccraNpcRoutineComponent.h"
@@ -53,6 +54,7 @@ AAccraStreetNpcCharacter::AAccraStreetNpcCharacter()
 
     Awareness = CreateDefaultSubobject<UAccraNpcAwarenessComponent>(TEXT("StreetAwareness"));
     FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
+    LocomotionAnimation = CreateDefaultSubobject<UAccraLocomotionAnimationComponent>(TEXT("LocomotionAnimation"));
 }
 
 void AAccraStreetNpcCharacter::Interact_Implementation(AActor* InteractingActor)
@@ -204,7 +206,7 @@ void AAccraStreetNpcCharacter::TryMoveToScheduledZone()
 void AAccraStreetNpcCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (!GetMesh() || GetMesh()->GetNumBones() == 0) return;
+    if ((LocomotionAnimation && LocomotionAnimation->HasUsableAnimations()) || !GetMesh() || GetMesh()->GetNumBones() == 0) return;
     const float SpeedAlpha = FMath::Clamp(GetVelocity().Size2D() / 260.0f, 0.0f, 1.0f);
     const float Gait = FMath::Sin(GetWorld()->GetTimeSeconds() * 7.5f + GetUniqueID() * 0.01f) * SpeedAlpha * 30.0f;
     GetMesh()->SetBoneRotationByName(TEXT("upperarm_L"), FRotator(0.0f, 0.0f, Gait), EBoneSpaces::ComponentSpace);
