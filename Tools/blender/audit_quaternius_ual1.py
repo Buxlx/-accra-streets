@@ -14,9 +14,15 @@ HERO_FBX = ROOT / "Content" / "Characters" / "Accra_Player_Streetwear_High.fbx"
 OUT_DIR = ROOT / "Exports" / "Experimental" / "QuaterniusUAL1"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-glb_candidates = list(PACK_DIR.rglob("UAL1_Standard.glb"))
+glb_candidates = [
+    path for path in PACK_DIR.rglob("*.glb")
+    if not path.name.lower().endswith("_rm.glb")
+]
 if len(glb_candidates) != 1:
-    raise RuntimeError("Expected exactly one UAL1_Standard.glb, found " + str(len(glb_candidates)))
+    raise RuntimeError(
+        "Expected exactly one non-root-motion UAL1 Standard GLB, found "
+        + repr([str(path) for path in glb_candidates])
+    )
 glb_path = glb_candidates[0]
 license_candidates = list(PACK_DIR.rglob("License.txt")) + list(PACK_DIR.rglob("LICENSE.txt"))
 if not license_candidates:
@@ -103,8 +109,8 @@ source = rig_info()
 actions = [action_info(action) for action in bpy.data.actions]
 if not source or source["bone_count"] < 30:
     raise RuntimeError("UAL1 GLB does not contain a humanoid armature")
-if len(actions) < 20:
-    raise RuntimeError("UAL1 GLB contains fewer than 20 named actions")
+if len(actions) != 45:
+    raise RuntimeError("UAL1 Standard GLB must contain exactly 45 named actions")
 if any(item["key_count"] <= 0 for item in actions):
     raise RuntimeError("One or more UAL1 actions have no keyed motion")
 source_names = set(source["bones"])
