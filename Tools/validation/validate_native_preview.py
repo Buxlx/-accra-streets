@@ -58,6 +58,7 @@ assert "shared_skeleton" in avatar_setup, "Native avatar presets must share a sk
 for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High"):
     assert preset in avatar_setup and preset in character_cpp, f"Missing imported native avatar preset: {preset}"
 assert "SetCourierDropoff" in npc_h and "DeliverCourierParcel" in npc_cpp, "Native courier NPC must support parcel delivery"
+assert "OnWorldMinuteChanged.AddUniqueDynamic" in npc_cpp and "SetWorldMinuteOfDay" in npc_cpp and "HandleWorldMinuteChanged" in npc_h, "NPC daily routines must receive authoritative world-clock updates"
 assert "AcceptCourierParcel" in npc_cpp and "DeliverCourierParcel" in character_cpp, "Native courier progression is not connected"
 for feature in ("AttackNearestSpirit", "BindNearestSpirit", "DodgeSpiritAttack", "CollectSpiritEssence", "ToggleDistrictLighting"):
     assert feature in character_h and f"AAccraStreetsCharacter::{feature}" in character_cpp, f"Missing native player feature: {feature}"
