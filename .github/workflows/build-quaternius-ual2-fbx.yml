@@ -1,0 +1,109 @@
+name: Build Unreal-ready Quaternius UAL2 CC0 FBX pack
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build-quaternius-ual2-fbx.yml"
+      - "Tools/blender/convert_quaternius_ual2_to_fbx.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quaternius-ual2-fbx-release
+  cancel-in-progress: false
+
+jobs:
+  convert-and-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Download and verify Quaternius UAL2 Standard CC0 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ual2
+          url="https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip"
+          expected_sha256="ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217"
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 "$url" -o /tmp/ual2/ual2.zip
+          echo "${expected_sha256}  /tmp/ual2/ual2.zip" | sha256sum -c -
+          unzip -tq /tmp/ual2/ual2.zip
+          unzip -q /tmp/ual2/ual2.zip -d /tmp/ual2/extracted
+          test -n "$(find /tmp/ual2/extracted -type f -name 'UAL2_Standard.glb' -print -quit)"
+          license="$(find /tmp/ual2/extracted -type f -iname 'License.txt' -print -quit)"
+          test -n "$license"
+          grep -qi 'CC0' "$license"
+          echo "UAL2_DIR=/tmp/ual2/extracted" >> "$GITHUB_ENV"
+          echo "UAL2_ARCHIVE=/tmp/ual2/ual2.zip" >> "$GITHUB_ENV"
+
+      - name: Install Blender 4.5.18 LTS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0
+          version="4.5.18"
+          archive="blender-${version}-linux-x64.tar.xz"
+          expected_sha256="1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+          mirrors=(
+            "https://mirror.blender.org/release/Blender4.5/${archive}"
+            "https://mirror.nju.edu.cn/blender/release/Blender4.5/${archive}"
+            "https://mirrors.aliyun.com/blender/release/Blender4.5/${archive}"
+            "https://mirror.clarkson.edu/blender/release/Blender4.5/${archive}"
+          )
+          downloaded=""
+          for url in "${mirrors[@]}"; do
+            if curl -fL --retry 2 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o /tmp/blender.tar.xz && test "$(stat -c%s /tmp/blender.tar.xz)" -gt 300000000; then
+              downloaded="$url"
+              break
+            fi
+            rm -f /tmp/blender.tar.xz
+          done
+          test -n "$downloaded"
+          echo "${expected_sha256}  /tmp/blender.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-${version}-linux-x64" >> "$GITHUB_PATH"
+          export PATH="/tmp/blender-${version}-linux-x64:$PATH"
+          blender --version
+          blender --background --python-expr "import numpy; print('NUMPY_READY', numpy.__version__)"
+
+      - name: Convert and validate all 43 UAL2 actions to animation FBX
+        run: |
+          blender --background --python-exit-code 1 --python Tools/blender/convert_quaternius_ual2_to_fbx.py
+          test "$(find /tmp/ual2/ue-fbx -maxdepth 1 -type f -name '*.fbx' | wc -l)" -eq 43
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("/tmp/ual2/ue-fbx/manifest.json").read_text())
+          assert len(manifest["actions"]) == 43
+          assert manifest["source_rig_bones"] == 65
+          assert all(item["key_count"] > 0 for item in manifest["actions"])
+          archive = Path("/tmp/ual2/ual2-unreal-fbx.zip")
+          print("UE_FBX_PACK_SHA256", hashlib.sha256(archive.read_bytes()).hexdigest())
+          print("UE_FBX_PACK_BYTES", archive.stat().st_size)
+          PY
+
+      - name: Upload converted FBX pack as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-ual2-unreal-fbx
+          path: /tmp/ual2/ual2-unreal-fbx.zip
+          retention-days: 90
+
+      - name: Publish CC0-converted pack as a versioned GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ual2-cc0-fbx-v1
+          name: Quaternius UAL2 CC0 — Unreal animation FBX
+          body: |
+            Converted from Quaternius Universal Animation Library 2 Standard.
+            Original source archive SHA-256: ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217
+            Includes 43 animation-only FBX clips on the original 65-bone source rig, plus the unchanged embedded CC0 license and a manifest.
+            Import against the KinemIQ/Quaternius source skeleton and retarget using the project's IK Retargeter.
+          files: /tmp/ual2/ual2-unreal-fbx.zip
+          draft: false
+          prerelease: false
+          make_latest: false
+          overwrite_files: true
