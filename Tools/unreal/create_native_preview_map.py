@@ -192,7 +192,7 @@ if shared_skeleton and os.path.isfile(animation_source):
                 "RunSequence=" + clips["run"],
             ])
             with open(config_path, "w", encoding="utf-8") as config_file:
-                config_file.write("\\n".join(kept_lines).rstrip() + "\\n")
+                config_file.write("\n".join(kept_lines).rstrip() + "\n")
             unreal.log("[Accra Streets] Imported and registered idle, walk and run animation sequences.")
         else:
             unreal.log_warning("[Accra Streets] FBX import did not expose all named locomotion takes: " + str(sorted(clips.keys())))
