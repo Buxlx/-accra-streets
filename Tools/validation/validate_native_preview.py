@@ -15,6 +15,7 @@ def read(path):
 project = json.loads(read("AccraStreets.uproject"))
 assert project.get("EngineAssociation") == "5.8", "Native preview requires Unreal 5.8"
 assert any(p.get("Name") == "PythonScriptPlugin" and p.get("Enabled") for p in project.get("Plugins", [])), "PythonScriptPlugin must be enabled"
+assert any(p.get("Name") == "IKRig" and p.get("Enabled") for p in project.get("Plugins", [])), "IKRig must be enabled for humanoid retargeting"
 
 game_mode_h = read("Source/AccraStreets/AccraStreetsGameMode.h")
 game_mode_cpp = read("Source/AccraStreets/AccraStreetsGameMode.cpp")
@@ -58,7 +59,13 @@ locomotion_cpp = read("Source/AccraStreets/AccraLocomotionAnimationComponent.cpp
 locomotion_h = read("Source/AccraStreets/AccraLocomotionAnimationComponent.h")
 assert "FbxImportUI" in avatar_setup and "AssetImportTask" in avatar_setup, "Native setup must import the staged skeletal avatars"
 assert "animation_options.import_mesh = False" in avatar_setup and "animation_options.import_animations = True" in avatar_setup and "AccraStreets.Locomotion" in avatar_setup, "Native setup must import and register locomotion takes"
+kinemiq_import = read("Tools/unreal/import_kinemiq_animations.py")
+assert "KinemIQ_Free_Animations_CC0_FBX.zip" in kinemiq_import and "KINEMIQ_SHA256" in kinemiq_import, "Native setup must fetch and hash-verify the official free CC0 animation pack"
+assert "IKRetargetBatchOperation.run_batch_retarget" in kinemiq_import and "apply_auto_generated_retarget_definition" in kinemiq_import and "add_retarget_chain" in kinemiq_import, "KinemIQ clips must be retargeted with UE IK Rig, including a manual-chain fallback"
+assert "len(sequences) < EXPECTED_CLIPS" in kinemiq_import and "SprintSequence" in kinemiq_import, "KinemIQ must verify the full clip set before registering four locomotion tiers"
+assert "import_kinemiq_animations.import_and_retarget(ROOT, shared_skeleton)" in avatar_setup, "Native setup must pilot the free CC0 pack after the Ara3D fallback is imported"
 assert "PlayAnimation(DesiredSequence, true)" in locomotion_cpp and "GetVelocity().Size2D()" in locomotion_cpp and "HasUsableAnimations" in locomotion_h, "Native locomotion component must switch idle/walk/run sequences using movement speed"
+assert "SprintSequence" in locomotion_h and "SprintSequence" in locomotion_cpp and "Speed >= 720.0f" in locomotion_cpp, "Native locomotion component must use a distinct sprint animation tier"
 assert "LocomotionAnimation" in character_cpp and "LocomotionAnimation" in npc_cpp, "Player and NPC must use the shared native locomotion component"
 assert "shared_skeleton" in avatar_setup, "Native avatar presets must share a skeleton for consistent rig compatibility"
 for preset in ("Streetwear_High", "Campus_High", "Workshop_High", "Football_High"):
