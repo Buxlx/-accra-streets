@@ -1,0 +1,93 @@
+name: Audit Quaternius Universal Animation Library 2
+
+on:
+  push:
+    paths:
+      - ".github/workflows/audit-quaternius-ual2.yml"
+      - "Tools/blender/audit_quaternius_ual2.py"
+      - "Content/Characters/Accra_Player_Streetwear_High.fbx"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quaternius-ual2-audit-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  inspect-ual2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Download and verify the free Quaternius UAL2 Standard archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ual2
+          url="https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip"
+          expected_sha256="ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217"
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 "$url" -o /tmp/ual2/ual2.zip
+          echo "${expected_sha256}  /tmp/ual2/ual2.zip" | sha256sum -c -
+          unzip -tq /tmp/ual2/ual2.zip
+          unzip -q /tmp/ual2/ual2.zip -d /tmp/ual2/extracted
+          glb="$(find /tmp/ual2/extracted -type f -name 'UAL2_Standard.glb' -print -quit)"
+          test -n "$glb"
+          license="$(find /tmp/ual2/extracted -type f -iname 'License.txt' -print -quit)"
+          test -n "$license"
+          grep -qi 'CC0' "$license"
+          echo "UAL2_DIR=/tmp/ual2/extracted" >> "$GITHUB_ENV"
+          echo "Verified pinned UAL2 Standard archive and embedded CC0 license."
+
+      - name: Install Blender 4.5.18 LTS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0
+          version="4.5.18"
+          archive="blender-${version}-linux-x64.tar.xz"
+          expected_sha256="1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+          mirrors=(
+            "https://mirror.blender.org/release/Blender4.5/${archive}"
+            "https://mirror.nju.edu.cn/blender/release/Blender4.5/${archive}"
+            "https://mirrors.aliyun.com/blender/release/Blender4.5/${archive}"
+            "https://mirror.clarkson.edu/blender/release/Blender4.5/${archive}"
+          )
+          downloaded=""
+          for url in "${mirrors[@]}"; do
+            if curl -fL --retry 2 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o /tmp/blender.tar.xz && test "$(stat -c%s /tmp/blender.tar.xz)" -gt 300000000; then
+              downloaded="$url"
+              break
+            fi
+            rm -f /tmp/blender.tar.xz
+          done
+          test -n "$downloaded"
+          echo "${expected_sha256}  /tmp/blender.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-${version}-linux-x64" >> "$GITHUB_PATH"
+          export PATH="/tmp/blender-${version}-linux-x64:$PATH"
+          blender --version
+          blender --background --python-expr "import numpy; print('NUMPY_READY', numpy.__version__)"
+
+      - name: Audit UAL2 clips and humanoid rig
+        run: |
+          mkdir -p Exports/Experimental/QuaterniusUAL2
+          blender --background --python-exit-code 1 --python Tools/blender/audit_quaternius_ual2.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("Exports/Experimental/QuaterniusUAL2/quaternius_ual2_audit.json").read_text())
+          assert report["clip_count"] >= 20
+          assert report["summary"]["keyed_clips"] == report["clip_count"]
+          assert report["source_rig"]["bone_count"] >= 30
+          print(json.dumps(report["summary"], indent=2))
+          print("Audited clips:", report["clip_count"])
+          PY
+
+      - name: Upload UAL2 audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-ual2-animation-audit
+          path: Exports/Experimental/QuaterniusUAL2/quaternius_ual2_audit.json
+          retention-days: 30
