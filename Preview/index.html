@@ -319,6 +319,9 @@ function evaluateAutoPostProcessing(now){
 }
 let shadowFollowTimer=0;
 function updatePlayerShadowFrustum(dt){
+ // The mobile quality tiers intentionally disable sun shadow maps. Do not
+ // update a shadow camera/frustum that cannot contribute to the mobile frame.
+ if(mobileDevice)return;
  shadowFollowTimer+=dt;if(shadowFollowTimer<.22)return;shadowFollowTimer=0;
  // Texel-snapped camera tracking preserves useful shadow resolution around the
  // player instead of spreading one small map over the entire district.
@@ -3420,6 +3423,9 @@ function updateMobileStaticVisibility(dt){
  staticBatchState.mobileVisibleBatches=visible;staticBatchState.mobileCulledBatches=culled;
 }
 function updateStaticShadowBudget(dt){
+ // Mobile renders with dynamic shadow maps disabled; skip the per-mesh shadow
+ // distance scan entirely instead of spending CPU on invisible shadow work.
+ if(mobileDevice)return;
  staticShadowBudgetTimer+=dt;if(staticShadowBudgetTimer<.5)return;staticShadowBudgetTimer=0;
  let active=0;for(const mesh of staticBatchMeshes){const sphere=mesh.geometry.boundingSphere;if(!sphere)continue;const center=sphere.center,dist=Math.hypot(center.x-player.position.x,center.z-player.position.z),shouldCast=dist<=36+sphere.radius;if(mesh.castShadow!==shouldCast)mesh.castShadow=shouldCast;if(shouldCast)active++;}
  staticBatchState.shadowCasters=active;
