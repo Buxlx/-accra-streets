@@ -9,6 +9,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/Actor.h"
 #include "AIController.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 
@@ -28,6 +29,27 @@ AAccraStreetNpcCharacter::AAccraStreetNpcCharacter()
     GetCharacterMovement()->BrakingDecelerationWalking = 700.0f;
 
     Routine = CreateDefaultSubobject<UAccraNpcRoutineComponent>(TEXT("DailyRoutine"));
+
+    // A compact, deterministic daily schedule gives every street NPC real destinations.
+    // Per-NPC schedule jitter is applied by the routine component.
+    auto AddRoutineWindow = [this](FName Activity, FName Zone, FName Animation, int32 Start, int32 End, int32 Priority)
+    {
+        FAccraNpcRoutineWindow Window;
+        Window.ActivityId = Activity;
+        Window.DestinationZoneId = Zone;
+        Window.AnimationStateId = Animation;
+        Window.StartMinuteOfDay = Start;
+        Window.EndMinuteOfDay = End;
+        Window.Priority = Priority;
+        Routine->DailyRoutine.Add(Window);
+    };
+    AddRoutineWindow(TEXT("Rest"), TEXT("Home"), TEXT("Idle"), 0, 360, 1);
+    AddRoutineWindow(TEXT("Commute"), TEXT("Market"), TEXT("Walk"), 360, 480, 1);
+    AddRoutineWindow(TEXT("Work"), TEXT("Workshop"), TEXT("Work"), 480, 750, 1);
+    AddRoutineWindow(TEXT("Lunch"), TEXT("CoastalCafe"), TEXT("Idle"), 750, 810, 2);
+    AddRoutineWindow(TEXT("Work"), TEXT("Workshop"), TEXT("Work"), 810, 1080, 1);
+    AddRoutineWindow(TEXT("ReturnHome"), TEXT("Home"), TEXT("Walk"), 1080, 1440, 1);
+
     Awareness = CreateDefaultSubobject<UAccraNpcAwarenessComponent>(TEXT("StreetAwareness"));
     FootstepSurface = CreateDefaultSubobject<UAccraFootstepSurfaceComponent>(TEXT("FootstepSurface"));
 }
@@ -63,6 +85,8 @@ void AAccraStreetNpcCharacter::BeginPlay()
     const AAccraStreetsGameState* GameState = GetWorld()->GetGameState<AAccraStreetsGameState>();
     if (!GameState || !GameState->WorldClock) return;
 
+    Routine->OnRoutineChanged.AddUniqueDynamic(this, &AAccraStreetNpcCharacter::HandleRoutineChanged);
+
     // Evaluate immediately so late-spawned NPCs enter the correct activity.
     Routine->SetWorldMinuteOfDay(GameState->WorldClock->GetMinuteOfDay());
     GameState->WorldClock->OnWorldMinuteChanged.AddUniqueDynamic(
@@ -71,10 +95,49 @@ void AAccraStreetNpcCharacter::BeginPlay()
 
 void AAccraStreetNpcCharacter::HandleWorldMinuteChanged(int32 MinuteOfDay, int32 DayIndex)
 {
+    (void)DayIndex;
     if (HasAuthority() && Routine)
     {
         Routine->SetWorldMinuteOfDay(MinuteOfDay);
     }
+}
+
+void AAccraStreetNpcCharacter::HandleRoutineChanged(FName ActivityId, FName DestinationZoneId, FName AnimationStateId)
+{
+    (void)ActivityId;
+    (void)AnimationStateId;
+    if (HasAuthority())
+    {
+        MoveToScheduledZone(DestinationZoneId);
+    }
+}
+
+void AAccraStreetNpcCharacter::MoveToScheduledZone(FName DestinationZoneId)
+{
+    if (!HasAuthority() || DestinationZoneId.IsNone()) return;
+
+    // Waypoints are kept on the two paved pedestrian verges of the preview district.
+    // They are deliberately outside building footprints and away from the vehicle lane.
+    static const TMap<FName, FVector> ZoneWaypoints = {
+        { TEXT("Home"), FVector(-4500.0f, -1080.0f, 120.0f) },
+        { TEXT("Market"), FVector(-2500.0f, -1080.0f, 120.0f) },
+        { TEXT("Workshop"), FVector(3500.0f, 1080.0f, 120.0f) },
+        { TEXT("CoastalCafe"), FVector(500.0f, 1080.0f, 120.0f) }
+    };
+
+    const FVector* Destination = ZoneWaypoints.Find(DestinationZoneId);
+    if (!Destination) return;
+
+    AAIController* Controller = Cast<AAIController>(GetController());
+    if (!Controller) return;
+
+    if (FVector::DistSquared2D(GetActorLocation(), *Destination) <= FMath::Square(220.0f))
+    {
+        Controller->StopMovement();
+        return;
+    }
+
+    Controller->MoveToLocation(*Destination, 140.0f);
 }
 
 void AAccraStreetNpcCharacter::Tick(float DeltaSeconds)
