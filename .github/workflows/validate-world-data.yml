@@ -31,4 +31,4 @@ jobs:
       - name: Validate native Unreal preview wiring
         run: python3 Tools/validation/validate_native_preview.py
       - name: Compile Python asset and Unreal setup scripts
-        run: python3 -m py_compile Tools/blender/generate_architecture_pack.py Tools/unreal/create_native_preview_map.py
+        run: python3 -m py_compile Tools/blender/generate_architecture_pack.py Tools/blender/audit_rokoko_mocap.py Tools/blender/audit_kinemiq_mocap.py Tools/unreal/create_native_preview_map.py Tools/unreal/import_kinemiq_animations.py
