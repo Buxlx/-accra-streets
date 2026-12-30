@@ -353,6 +353,9 @@ def _write_locomotion_config(project_root, sequences):
         "WalkSequence": find_sequence("walk_forwards"),
         "RunSequence": find_sequence("run_jog_forwards"),
         "SprintSequence": find_sequence("run_sprint"),
+        "JumpTakeoffSequence": find_sequence("jump_take_off"),
+        "JumpAirSequence": find_sequence("jump_in_the_air"),
+        "JumpLandSequence": find_sequence("jump_landing"),
     }
 
     config_path = os.path.join(project_root, "Config", "DefaultGame.ini")
