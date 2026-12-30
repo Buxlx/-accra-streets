@@ -89,6 +89,9 @@ void AAccraStreetNpcCharacter::BeginPlay()
 
     // Evaluate immediately so late-spawned NPCs enter the correct activity.
     Routine->SetWorldMinuteOfDay(GameState->WorldClock->GetMinuteOfDay());
+    // Component BeginPlay runs before this actor binds its delegate, so explicitly
+    // issue the already-selected first destination instead of waiting a full game minute.
+    MoveToScheduledZone(Routine->GetDestinationZoneId());
     GameState->WorldClock->OnWorldMinuteChanged.AddUniqueDynamic(
         this, &AAccraStreetNpcCharacter::HandleWorldMinuteChanged);
 }
