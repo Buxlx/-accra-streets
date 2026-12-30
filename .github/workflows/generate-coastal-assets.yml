@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: generate-coastal-assets-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
