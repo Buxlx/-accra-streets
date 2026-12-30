@@ -15,6 +15,7 @@ class UStaticMeshComponent;
 class UMaterialInterface;
 class USkeletalMesh;
 class AAccraFolkloreCreature;
+class UAccraLocomotionAnimationComponent;
 
 UCLASS()
 class ACCRASTREETS_API AAccraStreetsCharacter : public ACharacter
@@ -106,6 +107,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Interaction")
     TObjectPtr<UAccraInteractionComponent> Interaction;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Animation")
+    TObjectPtr<UAccraLocomotionAnimationComponent> LocomotionAnimation;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
