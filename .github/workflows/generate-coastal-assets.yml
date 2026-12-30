@@ -24,16 +24,30 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out project
         uses: actions/checkout@v4
 
-      - name: Install Blender from Ubuntu package mirror
+      - name: Install Blender with bounded mirror retries and official fallback
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-          blender --background --python-expr "import bpy; print('BLENDER_VERSION=' + bpy.app.version_string)"
+          set -euo pipefail
+          if ! command -v blender >/dev/null 2>&1; then
+            if timeout 240 sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 \
+              && timeout 240 sudo apt-get install -y blender python3-numpy; then
+              echo "Installed Blender and NumPy from Ubuntu packages."
+            else
+              echo "Ubuntu package mirror stalled or failed; using the official Blender 4.2.23 LTS archive."
+              curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 \
+                --connect-timeout 20 --max-time 420 \
+                https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz \
+                --output /tmp/blender-4.2.23-linux-x64.tar.xz
+              sudo mkdir -p /opt/blender
+              sudo tar -xJf /tmp/blender-4.2.23-linux-x64.tar.xz -C /opt/blender --strip-components=1
+              sudo ln -sf /opt/blender/blender /usr/local/bin/blender
+            fi
+          fi
+          blender --background --python-expr "import bpy, numpy; print('BLENDER_VERSION=' + bpy.app.version_string); print('NUMPY_VERSION=' + numpy.__version__)"
           blender --version
 
       - name: Generate district mesh exports
