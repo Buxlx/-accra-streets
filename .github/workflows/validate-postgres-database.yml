@@ -1,0 +1,86 @@
+name: Validate PostgreSQL game database
+
+on:
+  push:
+    paths:
+      - "Database/postgres/**"
+      - ".github/workflows/validate-postgres-database.yml"
+  pull_request:
+    paths:
+      - "Database/postgres/**"
+      - ".github/workflows/validate-postgres-database.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-database-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-schema:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: accra_streets_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d accra_streets_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply PostgreSQL schema and verify constraints/RLS
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d accra_streets_test -v ON_ERROR_STOP=1 -f Database/postgres/001_online_persistence.sql
+          psql -h localhost -U postgres -d accra_streets_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE accra_client NOLOGIN NOSUPERUSER NOBYPASSRLS;
+          GRANT USAGE ON SCHEMA public, app TO accra_client;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO accra_client;
+          INSERT INTO player_profiles(player_id,display_name) VALUES
+            ('00000000-0000-0000-0000-000000000001','Player One'),
+            ('00000000-0000-0000-0000-000000000002','Player Two');
+          SET ROLE accra_client;
+          BEGIN;
+          SET LOCAL app.player_id = '00000000-0000-0000-0000-000000000001';
+          DO $$
+          DECLARE visible_count integer;
+          BEGIN
+            SELECT count(*) INTO visible_count FROM player_profiles;
+            IF visible_count <> 1 THEN
+              RAISE EXCEPTION 'RLS leaked player rows: expected 1, got %', visible_count;
+            END IF;
+          END $$;
+          COMMIT;
+          RESET ROLE;
+          DO $$
+          BEGIN
+            INSERT INTO npc_definitions(npc_id,name_key,archetype,home_zone)
+            VALUES ('npc.test','npc.test','civilian','coast');
+            INSERT INTO npc_interactions(interaction_id,request_id,player_id,npc_id,interaction_kind)
+            VALUES
+              ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',
+               '00000000-0000-0000-0000-000000000001','npc.test','greeting');
+            BEGIN
+              INSERT INTO npc_interactions(interaction_id,request_id,player_id,npc_id,interaction_kind)
+              VALUES
+                ('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001',
+                 '00000000-0000-0000-0000-000000000001','npc.test','greeting');
+              RAISE EXCEPTION 'duplicate idempotency key was accepted';
+            EXCEPTION WHEN unique_violation THEN
+              NULL;
+            END;
+          END $$;
+          SQL
+          echo "POSTGRES_SCHEMA_VALIDATION=PASS"
+          echo "ROW_LEVEL_SECURITY=PASS"
+          echo "IDEMPOTENCY_CONSTRAINT=PASS"
