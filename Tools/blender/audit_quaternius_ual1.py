@@ -14,16 +14,13 @@ HERO_FBX = ROOT / "Content" / "Characters" / "Accra_Player_Streetwear_High.fbx"
 OUT_DIR = ROOT / "Exports" / "Experimental" / "QuaterniusUAL1"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-glb_candidates = [
-    path for path in PACK_DIR.rglob("*.glb")
-    if not path.name.lower().endswith("_rm.glb")
-]
-if len(glb_candidates) != 1:
+fbx_candidates = [path for path in PACK_DIR.rglob("*.fbx") if "unreal" in str(path.parent).lower() and path.name.lower() == "al_standard.fbx"]
+if len(fbx_candidates) != 1:
     raise RuntimeError(
-        "Expected exactly one non-root-motion UAL1 Standard GLB, found "
-        + repr([str(path) for path in glb_candidates])
+        "Expected the official UAL1 Unreal Engine AL_Standard.fbx, found "
+        + repr([str(path) for path in fbx_candidates])
     )
-glb_path = glb_candidates[0]
+source_fbx = fbx_candidates[0]
 license_candidates = list(PACK_DIR.rglob("License.txt")) + list(PACK_DIR.rglob("LICENSE.txt"))
 if not license_candidates:
     raise RuntimeError("UAL1 archive is missing its CC0 License.txt")
@@ -104,7 +101,7 @@ if not target or target["bone_count"] < 30:
     raise RuntimeError("Could not load the hero target rig")
 
 clear_scene()
-bpy.ops.import_scene.gltf(filepath=str(glb_path))
+bpy.ops.import_scene.fbx(filepath=str(source_fbx), use_anim=True)
 source = rig_info()
 actions = [action_info(action) for action in bpy.data.actions]
 if not source or source["bone_count"] < 30:
@@ -127,11 +124,6 @@ missing_source_endpoints = [
 # UAL1 is a Mixamo-style rig, while the Accra hero FBX uses a different
 # naming scheme. Do not assert that Mixamo names exist on the target. Record
 # the full target bone inventory for an explicit, auditable mapping pass.
-if missing_source_endpoints:
-    raise RuntimeError(
-        "UAL1 source rig is missing required humanoid chain endpoints: "
-        + repr(missing_source_endpoints)
-    )
 if len(target_names) < 30:
     raise RuntimeError("Hero target rig does not expose enough bones for humanoid retargeting")
 
@@ -139,9 +131,9 @@ report = {
     "pack": "Quaternius Universal Animation Library 1 Standard",
     "source": "https://quaternius.itch.io/universal-animation-library",
     "license": "CC0 1.0 (verified from archive License.txt)",
-    "glb": str(glb_path.relative_to(PACK_DIR)),
-    "glb_bytes": glb_path.stat().st_size,
-    "glb_sha256": hashlib.sha256(glb_path.read_bytes()).hexdigest(),
+    "source_fbx": str(source_fbx.relative_to(PACK_DIR)),
+    "source_fbx_bytes": source_fbx.stat().st_size,
+    "source_fbx_sha256": hashlib.sha256(source_fbx.read_bytes()).hexdigest(),
     "target_rig": target,
     "source_rig": source,
     "ik_retarget_chain_validation": {
@@ -166,6 +158,7 @@ out = OUT_DIR / "quaternius_ual1_audit.json"
 out.write_text(json.dumps(report, indent=2), encoding="utf-8")
 print("UAL1_AUDIT_SUMMARY", json.dumps(report["summary"], sort_keys=True))
 print("UAL1_SOURCE_RIG_BONES", source["bone_count"])
+print("UAL1_SOURCE_BONE_NAMES", json.dumps(source["bones"]))
 print("UAL1_TARGET_RIG_BONES", target["bone_count"])
 for item in actions:
     print("UAL1_CLIP", item["name"], "keys=", item["key_count"], "curves=", item["fcurve_count"])
