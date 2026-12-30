@@ -4,6 +4,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -25,11 +26,19 @@ void UAccraLocomotionAnimationComponent::BeginPlay()
 void UAccraLocomotionAnimationComponent::LoadSequences()
 {
     FString AssetPath;
-    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("IdleSequence"), AssetPath, GGameIni))
+    FString ConfigFilename = GGameIni;
+    const FString ProjectDefaultGameIni = FPaths::ProjectConfigDir() / TEXT("DefaultGame.ini");
+    if (GConfig && IFileManager::Get().FileExists(*ProjectDefaultGameIni))
+    {
+        GConfig->LoadFile(ProjectDefaultGameIni);
+        ConfigFilename = ProjectDefaultGameIni;
+    }
+
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("IdleSequence"), AssetPath, ConfigFilename))
         IdleSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
-    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("WalkSequence"), AssetPath, GGameIni))
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("WalkSequence"), AssetPath, ConfigFilename))
         WalkSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
-    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("RunSequence"), AssetPath, GGameIni))
+    if (GConfig && GConfig->GetString(LocomotionConfigSection, TEXT("RunSequence"), AssetPath, ConfigFilename))
         RunSequence = LoadObject<UAnimSequence>(nullptr, *AssetPath);
 
     // A missing sprint clip must not disable the imported idle/walk pair.
