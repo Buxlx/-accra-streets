@@ -1,0 +1,78 @@
+name: Import free Rokoko locomotion pilot
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-free-rokoko-locomotion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: free-rokoko-locomotion-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  import-free-mocap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download and verify the official free Rokoko walk/run pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rokoko Content/Animations/Rokoko/WalkRun
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 \
+            "https://media.rokoko.com/WALK-RUN-CYCLES-MOCAP.zip" \
+            --output /tmp/rokoko/walk-run.zip
+          test "$(stat -c%s /tmp/rokoko/walk-run.zip)" -gt 100000
+          unzip -tq /tmp/rokoko/walk-run.zip
+          unzip -q /tmp/rokoko/walk-run.zip -d /tmp/rokoko/extracted
+          mapfile -d '' fbx_files < <(find /tmp/rokoko/extracted -type f -iname '*.fbx' -print0 | sort -z)
+          test "${#fbx_files[@]}" -ge 10
+          for file in "${fbx_files[@]}"; do
+            base="$(basename "$file")"
+            if [[ -e "Content/Animations/Rokoko/WalkRun/$base" ]]; then
+              echo "Duplicate FBX basename: $base" >&2
+              exit 1
+            fi
+            cp "$file" "Content/Animations/Rokoko/WalkRun/$base"
+            test -s "Content/Animations/Rokoko/WalkRun/$base"
+          done
+          sha256sum Content/Animations/Rokoko/WalkRun/*.fbx > Content/Animations/Rokoko/WalkRun/SHA256SUMS
+          cat > Content/Animations/Rokoko/WalkRun/ASSET_SOURCE.md <<'EOF'
+          # Rokoko free walk/run mocap pilot
+
+          Source: https://www.rokoko.com/resources/rokoko-mocap-16-free-walk-and-run-cycle-animations
+          Download: https://media.rokoko.com/WALK-RUN-CYCLES-MOCAP.zip
+          Publisher's stated use: personal and commercial animation, VFX, games and 3D projects.
+          Format: FBX; Mixamo humanoid skeleton; 30 FPS.
+          These files are a motion-capture comparison/pilot set, not yet approved as the shipped game default.
+          Review the source page's current terms before redistribution outside this project.
+          EOF
+          echo "Imported ${#fbx_files[@]} FBX files"
+          find Content/Animations/Rokoko/WalkRun -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+
+      - name: Commit verified pilot assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Content/Animations/Rokoko/WalkRun
+          if git diff --cached --quiet; then
+            echo "Rokoko pilot assets already current"
+            exit 0
+          fi
+          git commit -m "Add free Rokoko mocap locomotion comparison pack"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
