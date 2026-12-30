@@ -10,6 +10,7 @@
 #include "GameFramework/Actor.h"
 #include "AIController.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "NavigationSystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 
@@ -85,6 +86,7 @@ void AAccraStreetNpcCharacter::BeginPlay()
     const AAccraStreetsGameState* GameState = GetWorld()->GetGameState<AAccraStreetsGameState>();
     if (!GameState || !GameState->WorldClock) return;
 
+    Routine->SetScheduleSeed(static_cast<int32>(GetUniqueID()));
     Routine->OnRoutineChanged.AddUniqueDynamic(this, &AAccraStreetNpcCharacter::HandleRoutineChanged);
 
     // Evaluate immediately so late-spawned NPCs enter the correct activity.
@@ -119,8 +121,19 @@ void AAccraStreetNpcCharacter::MoveToScheduledZone(FName DestinationZoneId)
 {
     if (!HasAuthority() || DestinationZoneId.IsNone()) return;
 
-    // Waypoints are kept on the two paved pedestrian verges of the preview district.
-    // They are deliberately outside building footprints and away from the vehicle lane.
+    if (PendingDestinationZoneId != DestinationZoneId)
+    {
+        GetWorldTimerManager().ClearTimer(NavigationRetryTimer);
+        NavigationRetryCount = 0;
+        PendingDestinationZoneId = DestinationZoneId;
+    }
+    TryMoveToScheduledZone();
+}
+
+void AAccraStreetNpcCharacter::TryMoveToScheduledZone()
+{
+    if (!HasAuthority() || !GetWorld() || PendingDestinationZoneId.IsNone()) return;
+
     static const TMap<FName, FVector> ZoneWaypoints = {
         { TEXT("Home"), FVector(-4500.0f, -1080.0f, 120.0f) },
         { TEXT("Market"), FVector(-2500.0f, -1080.0f, 120.0f) },
@@ -128,19 +141,64 @@ void AAccraStreetNpcCharacter::MoveToScheduledZone(FName DestinationZoneId)
         { TEXT("CoastalCafe"), FVector(500.0f, 1080.0f, 120.0f) }
     };
 
-    const FVector* Destination = ZoneWaypoints.Find(DestinationZoneId);
+    const FVector* Destination = ZoneWaypoints.Find(PendingDestinationZoneId);
     if (!Destination) return;
 
     AAIController* Controller = Cast<AAIController>(GetController());
-    if (!Controller) return;
-
-    if (FVector::DistSquared2D(GetActorLocation(), *Destination) <= FMath::Square(220.0f))
+    UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+    if (!Controller || !Navigation)
     {
-        Controller->StopMovement();
+        // Spawn/possession and dynamic NavMesh construction can finish after BeginPlay.
+        // Retry on a timer rather than burning a Tick on every NPC.
+        if (++NavigationRetryCount <= 30)
+        {
+            GetWorldTimerManager().SetTimer(
+                NavigationRetryTimer, this, &AAccraStreetNpcCharacter::TryMoveToScheduledZone, 1.0f, false);
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("NPC %s could not acquire AI navigation for zone %s after 30 seconds."),
+                *GetName(), *PendingDestinationZoneId.ToString());
+        }
         return;
     }
 
-    Controller->MoveToLocation(*Destination, 140.0f);
+    FNavLocation ProjectedDestination;
+    if (!Navigation->ProjectPointToNavigation(*Destination, ProjectedDestination, FVector(500.0f, 500.0f, 300.0f)))
+    {
+        if (++NavigationRetryCount <= 30)
+        {
+            GetWorldTimerManager().SetTimer(
+                NavigationRetryTimer, this, &AAccraStreetNpcCharacter::TryMoveToScheduledZone, 1.0f, false);
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("NPC %s destination zone %s is outside generated NavMesh."),
+                *GetName(), *PendingDestinationZoneId.ToString());
+        }
+        return;
+    }
+
+    const EPathFollowingRequestResult::Type Request = Controller->MoveToLocation(
+        ProjectedDestination.Location, 140.0f, true, true, false, false, nullptr, false);
+
+    if (Request == EPathFollowingRequestResult::Failed)
+    {
+        if (++NavigationRetryCount <= 30)
+        {
+            GetWorldTimerManager().SetTimer(
+                NavigationRetryTimer, this, &AAccraStreetNpcCharacter::TryMoveToScheduledZone, 1.0f, false);
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("NPC %s path request failed for zone %s."),
+                *GetName(), *PendingDestinationZoneId.ToString());
+        }
+        return;
+    }
+
+    NavigationRetryCount = 0;
+    GetWorldTimerManager().ClearTimer(NavigationRetryTimer);
 }
 
 void AAccraStreetNpcCharacter::Tick(float DeltaSeconds)
