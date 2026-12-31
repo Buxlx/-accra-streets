@@ -129,39 +129,23 @@ jobs:
           assert nodes and any("skin" in node for node in nodes), "No skinned scene node"
           assert not any("RenderOnly" in name or "Preview_Camera" in name for name in node_names), "Studio preview objects leaked into the runtime GLB"
           required_nodes = (
-              "TIDEMARK_Asymmetric_RepairHarness",
-              "TIDEMARK_SaltStitch_Seams",
-              "TIDEMARK_Reclaimed_SeaGlass_Fastener",
-              "TIDEMARK_Repaired_Salvage_Pouch",
-              "TIDEMARK_Oxidised_Copper_Buckle",
-              "TIDEMARK_FishermanKnit_OuterLayer",
-              "TIDEMARK_CoastalRepair_Boot_L",
-              "TIDEMARK_CoastalRepair_Boot_R",
-              "TIDEMARK_SaltSole_L",
-              "TIDEMARK_SaltSole_R",
+              "TIDEMARK_Asymmetric_RepairHarness", "TIDEMARK_SaltStitch_Seams",
+              "TIDEMARK_Reclaimed_SeaGlass_Fastener", "TIDEMARK_Repaired_Salvage_Pouch",
+              "TIDEMARK_Oxidised_Copper_Buckle", "TIDEMARK_FishermanKnit_OuterLayer",
+              "TIDEMARK_CoastalRepair_Boot_L", "TIDEMARK_CoastalRepair_Boot_R",
+              "TIDEMARK_SaltSole_L", "TIDEMARK_SaltSole_R",
           )
           missing_nodes = [name for name in required_nodes if name not in node_names]
           assert not missing_nodes, f"TIDEMARK accessories missing from GLB: {missing_nodes}"
           assert doc.get("meshes") and len(doc["meshes"]) >= 5, "Expected body plus facial, hair, garment and TIDEMARK meshes"
           skinned_primitives = [
-              primitive
-              for mesh in doc["meshes"]
-              for primitive in mesh.get("primitives", [])
+              primitive for mesh in doc["meshes"] for primitive in mesh.get("primitives", [])
               if "JOINTS_0" in primitive.get("attributes", {}) and "WEIGHTS_0" in primitive.get("attributes", {})
           ]
           assert len(skinned_primitives) >= 18, f"Expected skinned body, garment, harness, pouch, boots and boot hardware, found {len(skinned_primitives)}"
           images = doc.get("images", [])
           assert len(images) >= 6, f"Expected six deduplicated exportable TIDEMARK texture images, found {len(images)}"
           materials_by_name = {material.get("name", ""): material for material in doc.get("materials", [])}
-          print("EXPORTED_MATERIAL_DIAGNOSTICS", json.dumps([
-              {
-                  "name": material.get("name"),
-                  "pbrMetallicRoughness": material.get("pbrMetallicRoughness"),
-                  "extensions": material.get("extensions")
-              }
-              for material in doc.get("materials", [])
-          ], indent=2))
-          print("EXPORTED_IMAGE_DIAGNOSTICS", json.dumps(doc.get("images", []), indent=2))
           for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_FishermanKnit_StormCharcoal", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_StormCharcoal_Boot_Leather"):
               material = next((v for k, v in materials_by_name.items() if material_name in k), None)
               assert material and material.get("pbrMetallicRoughness", {}).get("baseColorTexture"), f"Packed color texture missing for {material_name}"
@@ -170,8 +154,6 @@ jobs:
           for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run", "TIDEMARK_JumpStart", "TIDEMARK_JumpAir", "TIDEMARK_JumpLand"):
               assert any(clip in name for name in animation_names), f"GLB animation clip missing: {clip}; found {animation_names}"
           print("PASS GLB animation clips:", animation_names)
-          # Reject leg-only cycles: a human walk must show weight transfer,
-          # counter-rotation through the torso, and a comparatively stable head.
           walk = next(a for a in doc.get("animations", []) if "TIDEMARK_Walk" in a.get("name", ""))
           walk_targets = {
               node_names[channel.get("target", {}).get("node", -1)]
@@ -184,8 +166,6 @@ jobs:
           assert not missing_motion, f"Walk clip is not full-body human motion; missing animated bones: {missing_motion}; got {sorted(normalized)}"
           assert len(walk_targets) >= 12, f"Walk clip has too few articulated body targets: {len(walk_targets)}"
           print("PASS full-body human gait channels:", sorted(walk_targets))
-          # Read the GLB binary accessors and prove the pelvis and spine really
-          # move; target names alone can pass for a visually static clip.
           bin_header = 20 + chunk_size
           bin_size, bin_kind = struct.unpack_from("<I4s", raw, bin_header)
           assert bin_kind == b"BIN\x00", "Missing GLB binary animation payload"
@@ -200,7 +180,7 @@ jobs:
               offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
               values = []
               for row in range(accessor["count"]):
-                  values.extend(struct.unpack_from("<" + fmt * components, binary, offset + row * stride))
+                  values.append(struct.unpack_from("<" + fmt * components, binary, offset + row * stride))
               return values
           pelvis_rotation = pelvis_translation = spine_rotation = None
           for channel in walk.get("channels", []):
@@ -225,12 +205,8 @@ jobs:
           assert spine_rotation and max_component_motion(spine_rotation) > 0.01, "Walk cycle torso counter-rotation is missing or static"
           print("PASS moving pelvis, pelvis weight transfer and torso counter-rotation")
           materials = [material.get("name", "") for material in doc.get("materials", [])]
-          assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
-          assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
-          assert any("TIDEMARK_RustRed_Repair_Webbing" in name for name in materials), "TIDEMARK red repair webbing material missing"
-          assert any("TIDEMARK_SeaGlass_Clasp" in name for name in materials), "TIDEMARK sea-glass material missing"
-          assert any("TIDEMARK_Charcoal_Hair" in name for name in materials), "TIDEMARK hair material missing"
-          assert any("TIDEMARK_SaltStitch_Thread" in name for name in materials), "TIDEMARK salt-stitch thread material missing"
+          for material_name in ("TIDEMARK_SaltWorn_Indigo", "TIDEMARK_Oxidised_Copper_Stitch", "TIDEMARK_RustRed_Repair_Webbing", "TIDEMARK_SeaGlass_Clasp", "TIDEMARK_Charcoal_Hair", "TIDEMARK_SaltStitch_Thread"):
+              assert any(material_name in name for name in materials), f"TIDEMARK material missing: {material_name}"
           print(f"PASS TIDEMARK MPFB: {p.stat().st_size / 1048576:.2f} MB, {joints} joints, {len(doc['meshes'])} meshes, {len(skinned_primitives)} weighted primitives")
           print("Materials:", materials)
           PY
@@ -251,9 +227,6 @@ jobs:
             echo "TIDEMARK browser character already current"
           else
             git commit -m "Install validated TIDEMARK player in browser preview"
-            # Other game-art workflows can advance the branch between our
-            # fetch and push. Retry the rebase/push transaction instead of
-            # discarding a fully validated 52 MB character export.
             pushed=0
             for attempt in 1 2 3 4 5 6; do
               git fetch origin "${GITHUB_REF_NAME}"
@@ -266,7 +239,6 @@ jobs:
               sleep $((attempt * 2))
             done
             test "$pushed" -eq 1 || { echo "Could not publish validated player after six rebase attempts"; exit 1; }
-            # Only the live branch may publish the game; other branches just keep the model.
             if [ "${GITHUB_REF_NAME}" = "art/coastal-neo-realism" ]; then
               gh workflow run deploy-browser-preview.yml --ref "${GITHUB_REF_NAME}"
             fi
