@@ -658,16 +658,24 @@ def build_pose_action(name, keyed_frames):
     for frame, pose_values in keyed_frames:
         scene.frame_set(frame)
         for bone_name, rotation in pose_values.items():
-            pose_bone = rig.pose.bones.get(bone_name)
+            location_channel = bone_name.startswith("__loc_")
+            target_name = bone_name[6:] if location_channel else bone_name
+            pose_bone = rig.pose.bones.get(target_name)
             if pose_bone is None:
-                # Hand bones are optional across humanoid rig variants; keep
-                # wrist articulation where the exported rig provides them.
-                if bone_name in ("hand_l", "hand_r"):
+                optional = {
+                    "hand_l", "hand_r", "spine_01", "clavicle_l", "clavicle_r",
+                    "neck_01", "toe_l", "toe_r"
+                }
+                if target_name in optional or location_channel:
                     continue
-                raise RuntimeError("Required game-rig bone missing for animation: " + bone_name)
-            pose_bone.rotation_mode = "XYZ"
-            pose_bone.rotation_euler = rotation
-            pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+                raise RuntimeError("Required game-rig bone missing for animation: " + target_name)
+            if location_channel:
+                pose_bone.location = rotation
+                pose_bone.keyframe_insert(data_path="location", frame=frame, group=target_name)
+            else:
+                pose_bone.rotation_mode = "XYZ"
+                pose_bone.rotation_euler = rotation
+                pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=target_name)
     rig.animation_data.action = None
     track = rig.animation_data.nla_tracks.new()
     track.name = name
@@ -677,22 +685,65 @@ def build_pose_action(name, keyed_frames):
     strip.extrapolation = "NOTHING"
     return action
 
-def locomotion_pose(left_leg, right_leg, left_knee, right_knee, left_arm, right_arm, left_elbow, right_elbow, lean):
+def human_locomotion_pose(phase, running=False):
+    """Full-body gait keyed to contact, loading, mid-stance, toe-off and swing.
+
+    The hips lead the legs, the ribcage counter-rotates, and the head remains
+    comparatively stable. The pelvis translates subtly over the support foot;
+    it is not a leg-only pendulum cycle.
+    """
+    import math
+    stride = 0.58 if running else 0.34
+    knee_peak = 0.82 if running else 0.62
+    arm_swing = 0.48 if running else 0.29
+    knee_l = 0.07 + knee_peak * max(0.0, math.sin(phase))
+    knee_r = 0.07 + knee_peak * max(0.0, math.sin(phase + math.pi))
+    ankle_l = 0.08 * max(0.0, math.cos(phase)) - 0.19 * max(0.0, -math.sin(phase))
+    ankle_r = 0.08 * max(0.0, math.cos(phase + math.pi)) - 0.19 * max(0.0, -math.sin(phase + math.pi))
+    toe_l = 0.13 * max(0.0, -math.sin(phase))
+    toe_r = 0.13 * max(0.0, -math.sin(phase + math.pi))
+    pelvis_yaw = math.sin(phase) * (0.085 if running else 0.065)
+    pelvis_roll = math.sin(phase * 2.0) * (0.028 if running else 0.022)
+    pelvis_pitch = (0.035 if running else 0.018) + math.cos(phase * 2.0) * 0.012
+    torso_counter = -pelvis_yaw * 0.48
+    head_counter = -pelvis_yaw * 0.24
+    bob = (0.018 if running else 0.012) * math.cos(phase * 2.0)
+    lateral = math.sin(phase) * (0.018 if running else 0.014)
+    elbow_l = 0.18 + max(0.0, math.sin(phase + 0.35)) * (0.30 if running else 0.18)
+    elbow_r = 0.18 + max(0.0, math.sin(phase + math.pi + 0.35)) * (0.30 if running else 0.18)
     return {
-        "thigh_l": (left_leg, 0.0, 0.0),
-        "thigh_r": (right_leg, 0.0, 0.0),
-        "calf_l": (left_knee, 0.0, 0.0),
-        "calf_r": (right_knee, 0.0, 0.0),
-        "foot_l": (-left_knee * 0.32, 0.0, 0.0),
-        "foot_r": (-right_knee * 0.32, 0.0, 0.0),
-        "upperarm_l": (left_arm, 0.0, 0.0),
-        "upperarm_r": (right_arm, 0.0, 0.0),
-        "lowerarm_l": (left_elbow, 0.0, 0.0),
-        "lowerarm_r": (right_elbow, 0.0, 0.0),
-        "spine_02": (lean, 0.0, 0.0),
-        "spine_03": (lean * 0.35, 0.0, 0.0),
-        "head": (-lean * 0.2, 0.0, 0.0),
+        "thigh_l": (stride * math.cos(phase), 0.0, 0.0),
+        "thigh_r": (stride * math.cos(phase + math.pi), 0.0, 0.0),
+        "calf_l": (knee_l, 0.0, 0.0),
+        "calf_r": (knee_r, 0.0, 0.0),
+        "foot_l": (ankle_l, 0.0, 0.0),
+        "foot_r": (ankle_r, 0.0, 0.0),
+        "toe_l": (toe_l, 0.0, 0.0),
+        "toe_r": (toe_r, 0.0, 0.0),
+        "upperarm_l": (-arm_swing * math.cos(phase), 0.0, -0.035),
+        "upperarm_r": (-arm_swing * math.cos(phase + math.pi), 0.0, 0.035),
+        "lowerarm_l": (-elbow_l, 0.0, -0.015),
+        "lowerarm_r": (-elbow_r, 0.0, 0.015),
+        "hand_l": (0.0, math.sin(phase + 0.55) * 0.025, -0.012),
+        "hand_r": (0.0, math.sin(phase + math.pi + 0.55) * 0.025, 0.012),
+        "pelvis": (pelvis_pitch, pelvis_yaw, pelvis_roll),
+        "spine_01": (0.0, -pelvis_yaw * 0.22, -pelvis_roll * 0.20),
+        "spine_02": (0.012 * math.sin(phase * 2.0), torso_counter, -pelvis_roll * 0.28),
+        "spine_03": (0.008 * math.sin(phase * 2.0 + 0.3), torso_counter * 0.42, 0.0),
+        "neck_01": (0.0, head_counter * 0.42, 0.0),
+        "head": (-0.008 * math.sin(phase * 2.0), head_counter, 0.0),
+        "__loc_pelvis": (lateral, bob, 0.0),
     }
+
+def locomotion_keyframes(running=False):
+    import math
+    frame_count = 16
+    cycle_frames = 32 if not running else 24
+    return [
+        (1 + round(i * cycle_frames / frame_count),
+         human_locomotion_pose(2.0 * math.pi * i / frame_count, running))
+        for i in range(frame_count + 1)
+    ]
 
 # Relaxed, alert standing rather than a rigid symmetrical bind pose.
 # The support leg stays long while the free leg softens; the pelvis and ribcage
@@ -728,21 +779,8 @@ build_pose_action("TIDEMARK_Idle", [
     (49, relaxed_idle_pose(-0.55, 0.000)),
 ])
 
-build_pose_action("TIDEMARK_Walk", [
-    (1, locomotion_pose(0.30, -0.30, 0.10, 0.40, -0.24, 0.24, 0.08, 0.14, 0.035)),
-    (7, locomotion_pose(0.02, -0.02, 0.12, 0.12, -0.02, 0.02, 0.06, 0.06, 0.018)),
-    (13, locomotion_pose(-0.30, 0.30, 0.40, 0.10, 0.24, -0.24, 0.14, 0.08, 0.035)),
-    (19, locomotion_pose(-0.02, 0.02, 0.12, 0.12, 0.02, -0.02, 0.06, 0.06, 0.018)),
-    (25, locomotion_pose(0.30, -0.30, 0.10, 0.40, -0.24, 0.24, 0.08, 0.14, 0.035)),
-])
-
-build_pose_action("TIDEMARK_Run", [
-    (1, locomotion_pose(0.56, -0.56, 0.18, 0.78, -0.48, 0.48, 0.22, 0.28, 0.085)),
-    (6, locomotion_pose(0.08, -0.08, 0.22, 0.30, -0.08, 0.08, 0.20, 0.20, 0.060)),
-    (11, locomotion_pose(-0.56, 0.56, 0.78, 0.18, 0.48, -0.48, 0.28, 0.22, 0.085)),
-    (16, locomotion_pose(-0.08, 0.08, 0.30, 0.22, 0.08, -0.08, 0.20, 0.20, 0.060)),
-    (21, locomotion_pose(0.56, -0.56, 0.18, 0.78, -0.48, 0.48, 0.22, 0.28, 0.085)),
-])
+build_pose_action("TIDEMARK_Walk", locomotion_keyframes(running=False))
+build_pose_action("TIDEMARK_Run", locomotion_keyframes(running=True))
 
 build_pose_action("TIDEMARK_JumpStart", [
     (1, {
