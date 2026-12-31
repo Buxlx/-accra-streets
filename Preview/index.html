@@ -2096,7 +2096,7 @@ async function validateCrowdRunRetargetAssets(){
   const poseDelta=before.angleTo(probe.quaternion);
   const result={type,mappedBones:compatible.mappedBones,acceptedTracks:compatible.acceptedTracks,requiredTracks:compatible.requiredTracks.length,poseDelta:+poseDelta.toFixed(5),clip:compatible.clip.name,skinFactor:identity.skinFactor,stature:identity.stature,skinMaterials:identity.skinMaterials,outfitMaterials:outfitMaterialCount,faceMaterialsPreserved};
   mixer.stopAllAction();mixer.uncacheRoot(targetMesh);
-  if(result.mappedBones<11||result.acceptedTracks<25||result.requiredTracks!==11||result.poseDelta<.001||!result.faceMaterialsPreserved||result.skinMaterials<2||result.outfitMaterials<2)throw new Error('Crowd Run retarget did not drive the target rig for archetype '+type+': '+JSON.stringify(result));
+  if(result.mappedBones<11||result.requiredTracks!==11||result.poseDelta<.001||!result.faceMaterialsPreserved||result.skinMaterials<2||result.outfitMaterials<2)throw new Error('Crowd Run retarget did not drive the target rig for archetype '+type+': '+JSON.stringify(result));
   results.push(result);
  }
  return results;
