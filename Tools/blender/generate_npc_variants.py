@@ -178,7 +178,7 @@ def add_locomotion_actions(rig):
         arm_swing = 0.48 if running else 0.29
         left_knee = 0.07 + knee_peak * max(0.0, -math.sin(phase))
         right_knee = 0.07 + knee_peak * max(0.0, -math.sin(phase + math.pi))
-        pelvis_yaw = math.sin(phase) * (0.085 if running else 0.065)
+        pelvis_yaw = math.cos(phase) * (0.085 if running else 0.065)
         pelvis_roll = math.sin(phase * 2.0) * (0.028 if running else 0.022)
         counter = -pelvis_yaw * 0.48
         left_ankle = 0.08 * max(0.0, math.cos(phase)) - 0.19 * max(0.0, math.sin(phase - math.pi * 0.5))
