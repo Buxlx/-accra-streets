@@ -2258,7 +2258,7 @@ function getCrowdDetailBudget(){
  // CPU simulation pressure, not total frame time, determines how many expensive
  // skinned/facial residents receive full detail. All 54 resident minds and routes remain active.
  const cpu=lastFrameCpuMs||0;
- if(mobileDevice)return cpu>13.5?1:CROWD_BASE_DETAIL_BUDGET;
+ if(mobileDevice)return cpu>15.5?1:CROWD_BASE_DETAIL_BUDGET;
  return cpu>15?2:cpu>12?4:CROWD_BASE_DETAIL_BUDGET;
 }
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
