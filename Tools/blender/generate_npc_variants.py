@@ -193,6 +193,8 @@ def add_locomotion_actions(rig):
         counter = -pelvis_yaw * 0.48
         left_ankle = 0.08 * max(0.0, math.cos(phase)) - 0.19 * max(0.0, math.sin(phase - math.pi * 0.5))
         right_ankle = 0.08 * max(0.0, math.cos(phase + math.pi)) - 0.19 * max(0.0, math.sin(phase + math.pi - math.pi * 0.5))
+        left_toe = 0.13 * max(0.0, math.sin(phase - math.pi * 0.5))
+        right_toe = 0.13 * max(0.0, math.sin(phase + math.pi - math.pi * 0.5))
         left_elbow = 0.18 + max(0.0, math.sin(phase + 0.35)) * (0.30 if running else 0.18)
         right_elbow = 0.18 + max(0.0, math.sin(phase + math.pi + 0.35)) * (0.30 if running else 0.18)
         return {
@@ -202,6 +204,10 @@ def add_locomotion_actions(rig):
             "calf_R": (right_knee, 0.0, 0.0),
             "foot_L": (left_ankle, 0.0, 0.0),
             "foot_R": (right_ankle, 0.0, 0.0),
+            "ball_L": (left_toe, 0.0, 0.0),
+            "ball_R": (right_toe, 0.0, 0.0),
+            "clavicle_L": (0.0, 0.0, -0.022 * math.cos(phase)),
+            "clavicle_R": (0.0, 0.0, -0.022 * math.cos(phase + math.pi)),
             "upperarm_L": (-arm_swing * math.cos(phase), 0.0, -0.035),
             "upperarm_R": (-arm_swing * math.cos(phase + math.pi), 0.0, 0.035),
             "lowerarm_L": (-left_elbow, 0.0, -0.015),
