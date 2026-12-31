@@ -3962,7 +3962,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const travelVelocityDirection=GAIT_IK.travelDirection||(GAIT_IK.travelDirection=new THREE.Vector3());
  travelVelocityDirection.set(horizontalVelocity.x,0,horizontalVelocity.y);
  const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(travelVelocityDirection.normalize()):1;
- const travelMode=Math.abs(inputStrafe)>.35&&Math.abs(inputForward)<.35?'strafe':inputForward<-.1&&Math.abs(inputStrafe)<.35?'backward':Math.abs(inputForward)>.1&&Math.abs(inputStrafe)>.35?'diagonal':moving?'forward':'idle';
+ // Read the live input state at the gait update point. This avoids a stale movement snapshot
+ // when the animation controller is advanced after keyboard state changes in the same frame.
+ const gaitInputForward=mobileMoveAxis.active?-mobileMoveAxis.y:((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0));
+ const gaitInputStrafe=mobileMoveAxis.active?mobileMoveAxis.x:((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0));
+ const travelMode=Math.abs(gaitInputStrafe)>.35&&Math.abs(gaitInputForward)<.35?'strafe':gaitInputForward<-.1&&Math.abs(gaitInputStrafe)<.35?'backward':Math.abs(gaitInputForward)>.1&&Math.abs(gaitInputStrafe)>.35?'diagonal':moving?'forward':'idle';
  const landingOffset=landingOffsetBase*(travelMode==='strafe'?.58:travelMode==='backward'?.70:travelMode==='diagonal'?.80:1);
  const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):coastalFootGroundHeightAt(x,z);
  const alignLandingToGround=(landing,footState,contact='heel')=>{
