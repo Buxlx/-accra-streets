@@ -184,6 +184,44 @@ jobs:
           assert not missing_motion, f"Walk clip is not full-body human motion; missing animated bones: {missing_motion}; got {sorted(normalized)}"
           assert len(walk_targets) >= 12, f"Walk clip has too few articulated body targets: {len(walk_targets)}"
           print("PASS full-body human gait channels:", sorted(walk_targets))
+          # Read the GLB binary accessors and prove the pelvis and spine really
+          # move; target names alone can pass for a visually static clip.
+          bin_header = 20 + chunk_size
+          bin_size, bin_kind = struct.unpack_from("<I4s", raw, bin_header)
+          assert bin_kind == b"BIN\\x00", "Missing GLB binary animation payload"
+          binary = raw[bin_header + 8:bin_header + 8 + bin_size]
+          def accessor_values(accessor_index):
+              accessor = doc["accessors"][accessor_index]
+              view = doc["bufferViews"][accessor["bufferView"]]
+              component = accessor["componentType"]
+              fmt, byte_size = {5126: ("f", 4), 5123: ("H", 2), 5125: ("I", 4), 5121: ("B", 1)}[component]
+              components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[accessor["type"]]
+              stride = view.get("byteStride", byte_size * components)
+              offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+              values = []
+              for row in range(accessor["count"]):
+                  values.extend(struct.unpack_from("<" + fmt * components, binary, offset + row * stride))
+              return values
+          pelvis_rotation = pelvis_translation = spine_rotation = None
+          for channel in walk.get("channels", []):
+              target = channel.get("target", {})
+              node_name = node_names[target.get("node", -1)] if 0 <= target.get("node", -1) < len(node_names) else ""
+              normalized_name = node_name.lower().replace(".", "_").replace("-", "_")
+              sampler = walk["samplers"][channel["sampler"]]
+              values = accessor_values(sampler["output"])
+              path_name = target.get("path")
+              if normalized_name == "pelvis" and path_name == "rotation":
+                  pelvis_rotation = values
+              if normalized_name == "pelvis" and path_name == "translation":
+                  pelvis_translation = values
+              if normalized_name == "spine_02" and path_name == "rotation":
+                  spine_rotation = values
+          def channel_range(values):
+              return max(values) - min(values) if values else 0.0
+          assert pelvis_rotation and channel_range(pelvis_rotation) > 0.015, "Walk cycle pelvis rotation is missing or static"
+          assert pelvis_translation and channel_range(pelvis_translation) > 0.004, "Walk cycle has no pelvis weight-transfer/bob translation"
+          assert spine_rotation and channel_range(spine_rotation) > 0.01, "Walk cycle torso counter-rotation is missing or static"
+          print("PASS moving pelvis, pelvis weight transfer and torso counter-rotation")
           materials = [material.get("name", "") for material in doc.get("materials", [])]
           assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
           assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
