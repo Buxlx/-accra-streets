@@ -216,11 +216,13 @@ jobs:
                   pelvis_translation = values
               if normalized_name == "spine_02" and path_name == "rotation":
                   spine_rotation = values
-          def channel_range(values):
-              return max(values) - min(values) if values else 0.0
-          assert pelvis_rotation and channel_range(pelvis_rotation) > 0.015, "Walk cycle pelvis rotation is missing or static"
-          assert pelvis_translation and channel_range(pelvis_translation) > 0.004, "Walk cycle has no pelvis weight-transfer/bob translation"
-          assert spine_rotation and channel_range(spine_rotation) > 0.01, "Walk cycle torso counter-rotation is missing or static"
+          def max_component_motion(values):
+              if not values:
+                  return 0.0
+              return max(max(row[i] for row in values) - min(row[i] for row in values) for i in range(len(values[0])))
+          assert pelvis_rotation and max_component_motion(pelvis_rotation) > 0.02, "Walk cycle pelvis rotation is missing or static"
+          assert pelvis_translation and max_component_motion(pelvis_translation) > 0.005, "Walk cycle has no pelvis weight-transfer/bob translation"
+          assert spine_rotation and max_component_motion(spine_rotation) > 0.01, "Walk cycle torso counter-rotation is missing or static"
           print("PASS moving pelvis, pelvis weight transfer and torso counter-rotation")
           materials = [material.get("name", "") for material in doc.get("materials", [])]
           assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
