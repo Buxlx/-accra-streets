@@ -143,45 +143,88 @@ for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
         cap.matrix_parent_inverse = Matrix.Identity(4)
 
 def add_locomotion_actions(rig):
-    """Author seamless in-place locomotion clips for the crowd AnimationMixers."""
+    """Full-body, phase-based gait: weight transfer, pelvis/chest counter-rotation,
+    heel/toe articulation, opposing arm swing and a steadier head."""
+    import math
     rig.animation_data_create()
-    actions = {
-        "Idle": [
-            (1, {"spine_02": (0,0,0), "neck": (0,0,0), "head": (0,0,0)}),
-            (24, {"spine_02": (.012,0,0), "neck": (-.008,0,.008), "head": (.006,0,-.008)}),
-            (48, {"spine_02": (0,0,0), "neck": (0,0,0), "head": (0,0,0)}),
-        ],
-        "Walk": [
-            (1, {"thigh_L": (.34,0,0), "thigh_R": (-.34,0,0), "calf_L": (.08,0,0), "calf_R": (.02,0,0), "upperarm_L": (-.20,0,0), "upperarm_R": (.20,0,0), "spine_02": (.018,0,0)}),
-            (13, {"thigh_L": (-.34,0,0), "thigh_R": (.34,0,0), "calf_L": (.02,0,0), "calf_R": (.08,0,0), "upperarm_L": (.20,0,0), "upperarm_R": (-.20,0,0), "spine_02": (-.018,0,0)}),
-            (25, {"thigh_L": (.34,0,0), "thigh_R": (-.34,0,0), "calf_L": (.08,0,0), "calf_R": (.02,0,0), "upperarm_L": (-.20,0,0), "upperarm_R": (.20,0,0), "spine_02": (.018,0,0)}),
-        ],
-        "Run": [
-            (1, {"thigh_L": (.62,0,0), "thigh_R": (-.62,0,0), "calf_L": (.28,0,0), "calf_R": (.08,0,0), "upperarm_L": (-.38,0,0), "upperarm_R": (.38,0,0), "spine_02": (.055,0,0)}),
-            (9, {"thigh_L": (-.62,0,0), "thigh_R": (.62,0,0), "calf_L": (.08,0,0), "calf_R": (.28,0,0), "upperarm_L": (.38,0,0), "upperarm_R": (-.38,0,0), "spine_02": (-.055,0,0)}),
-            (17, {"thigh_L": (.62,0,0), "thigh_R": (-.62,0,0), "calf_L": (.28,0,0), "calf_R": (.08,0,0), "upperarm_L": (-.38,0,0), "upperarm_R": (.38,0,0), "spine_02": (.055,0,0)}),
-        ],
-    }
     scene = bpy.context.scene
-    idle_action = None
-    for clip_name, frames in actions.items():
+
+    def key_pose(action, frame, poses):
+        scene.frame_set(frame)
+        for bone_name, rotation in poses.items():
+            pose_bone = rig.pose.bones.get(bone_name)
+            if pose_bone:
+                pose_bone.rotation_mode = "XYZ"
+                pose_bone.rotation_euler = rotation
+                pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+
+    idle = bpy.data.actions.new("Idle")
+    for frame, breath in ((1, 0.0), (13, 0.012), (25, 0.0), (37, -0.009), (49, 0.0)):
+        key_pose(idle, frame, {
+            "pelvis": (0.006, 0.0, 0.012 * math.sin(frame * 0.12)),
+            "spine_02": (breath, 0.0, -breath * 0.22),
+            "spine_03": (breath * 0.45, 0.0, breath * 0.12),
+            "neck": (-breath * 0.18, 0.0, 0.0),
+            "head": (-breath * 0.12, 0.0, 0.0),
+            "upperarm_L": (0.018, 0.0, -0.075),
+            "upperarm_R": (0.012, 0.0, 0.082),
+            "calf_L": (0.018, 0.0, 0.0),
+            "calf_R": (0.008, 0.0, 0.0),
+        })
+
+    def gait_pose(phase, running=False):
+        stride = 0.58 if running else 0.34
+        knee_peak = 0.82 if running else 0.62
+        arm_swing = 0.48 if running else 0.29
+        left_knee = 0.07 + knee_peak * max(0.0, math.sin(phase))
+        right_knee = 0.07 + knee_peak * max(0.0, math.sin(phase + math.pi))
+        pelvis_yaw = math.sin(phase) * (0.085 if running else 0.065)
+        pelvis_roll = math.sin(phase * 2.0) * (0.028 if running else 0.022)
+        counter = -pelvis_yaw * 0.48
+        left_ankle = 0.08 * max(0.0, math.cos(phase)) - 0.19 * max(0.0, -math.sin(phase))
+        right_ankle = 0.08 * max(0.0, math.cos(phase + math.pi)) - 0.19 * max(0.0, -math.sin(phase + math.pi))
+        left_elbow = 0.18 + max(0.0, math.sin(phase + 0.35)) * (0.30 if running else 0.18)
+        right_elbow = 0.18 + max(0.0, math.sin(phase + math.pi + 0.35)) * (0.30 if running else 0.18)
+        return {
+            "thigh_L": (stride * math.cos(phase), 0.0, 0.0),
+            "thigh_R": (stride * math.cos(phase + math.pi), 0.0, 0.0),
+            "calf_L": (left_knee, 0.0, 0.0),
+            "calf_R": (right_knee, 0.0, 0.0),
+            "foot_L": (left_ankle, 0.0, 0.0),
+            "foot_R": (right_ankle, 0.0, 0.0),
+            "upperarm_L": (-arm_swing * math.cos(phase), 0.0, -0.035),
+            "upperarm_R": (-arm_swing * math.cos(phase + math.pi), 0.0, 0.035),
+            "lowerarm_L": (-left_elbow, 0.0, -0.015),
+            "lowerarm_R": (-right_elbow, 0.0, 0.015),
+            "hand_L": (0.0, math.sin(phase + 0.55) * 0.025, -0.012),
+            "hand_R": (0.0, math.sin(phase + math.pi + 0.55) * 0.025, 0.012),
+            "pelvis": (0.018 + math.cos(phase * 2.0) * 0.012, pelvis_yaw, pelvis_roll),
+            "spine_01": (0.0, -pelvis_yaw * 0.22, -pelvis_roll * 0.20),
+            "spine_02": (0.012 * math.sin(phase * 2.0), counter, -pelvis_roll * 0.28),
+            "spine_03": (0.008 * math.sin(phase * 2.0 + 0.3), counter * 0.42, 0.0),
+            "neck": (0.0, -pelvis_yaw * 0.10, 0.0),
+            "head": (-0.008 * math.sin(phase * 2.0), -pelvis_yaw * 0.24, 0.0),
+        }
+
+    for clip_name, running in (("Walk", False), ("Run", True)):
         action = bpy.data.actions.new(clip_name)
-        if clip_name == "Idle":
-            idle_action = action
-        rig.animation_data.action = action
-        for frame, poses in frames:
-            scene.frame_set(frame)
-            for bone_name, rotation in poses.items():
-                pose_bone = rig.pose.bones.get(bone_name)
-                if pose_bone:
-                    pose_bone.rotation_mode = "XYZ"
-                    pose_bone.rotation_euler = rotation
-                    pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
-        for fcurve in getattr(action, "fcurves", []):
-            for keyframe in fcurve.keyframe_points:
-                keyframe.interpolation = "LINEAR"
+        cycle_frames = 24 if running else 32
+        frame_count = 16
+        for index in range(frame_count + 1):
+            phase = 2.0 * math.pi * index / frame_count
+            frame = 1 + round(cycle_frames * index / frame_count)
+            key_pose(action, frame, gait_pose(phase, running))
+
+    for action in (idle, bpy.data.actions.get("Walk"), bpy.data.actions.get("Run")):
+        if action is None:
+            raise RuntimeError("Missing authored humanoid animation action")
         action.use_fake_user = True
-    rig.animation_data.action = idle_action
+        for fcurve in getattr(action, "fcurves", []):
+            for key in fcurve.keyframe_points:
+                key.interpolation = "BEZIER"
+                key.handle_left_type = "AUTO_CLAMPED"
+                key.handle_right_type = "AUTO_CLAMPED"
+    rig.animation_data.action = idle
     scene.frame_set(1)
 
 for rig in created_rigs:
