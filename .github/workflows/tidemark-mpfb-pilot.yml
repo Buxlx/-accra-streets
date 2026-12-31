@@ -188,7 +188,7 @@ jobs:
           # move; target names alone can pass for a visually static clip.
           bin_header = 20 + chunk_size
           bin_size, bin_kind = struct.unpack_from("<I4s", raw, bin_header)
-          assert bin_kind == b"BIN\\x00", "Missing GLB binary animation payload"
+          assert bin_kind == b"BIN\x00", "Missing GLB binary animation payload"
           binary = raw[bin_header + 8:bin_header + 8 + bin_size]
           def accessor_values(accessor_index):
               accessor = doc["accessors"][accessor_index]
