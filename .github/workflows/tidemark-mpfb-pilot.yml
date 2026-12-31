@@ -170,6 +170,20 @@ jobs:
           for clip in ("TIDEMARK_Idle", "TIDEMARK_Walk", "TIDEMARK_Run", "TIDEMARK_JumpStart", "TIDEMARK_JumpAir", "TIDEMARK_JumpLand"):
               assert any(clip in name for name in animation_names), f"GLB animation clip missing: {clip}; found {animation_names}"
           print("PASS GLB animation clips:", animation_names)
+          # Reject leg-only cycles: a human walk must show weight transfer,
+          # counter-rotation through the torso, and a comparatively stable head.
+          walk = next(a for a in doc.get("animations", []) if "TIDEMARK_Walk" in a.get("name", ""))
+          walk_targets = {
+              node_names[channel.get("target", {}).get("node", -1)]
+              for channel in walk.get("channels", [])
+              if 0 <= channel.get("target", {}).get("node", -1) < len(node_names)
+          }
+          normalized = {name.lower().replace(".", "_").replace("-", "_") for name in walk_targets}
+          required_motion = ("pelvis", "spine_02", "spine_03", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "upperarm_l", "upperarm_r")
+          missing_motion = [bone for bone in required_motion if not any(name == bone or name.endswith("_" + bone) for name in normalized)]
+          assert not missing_motion, f"Walk clip is not full-body human motion; missing animated bones: {missing_motion}; got {sorted(normalized)}"
+          assert len(walk_targets) >= 12, f"Walk clip has too few articulated body targets: {len(walk_targets)}"
+          print("PASS full-body human gait channels:", sorted(walk_targets))
           materials = [material.get("name", "") for material in doc.get("materials", [])]
           assert any("TIDEMARK_SaltWorn_Indigo" in name for name in materials), "TIDEMARK indigo garment material missing"
           assert any("TIDEMARK_Oxidised_Copper_Stitch" in name for name in materials), "TIDEMARK copper stitch material missing"
