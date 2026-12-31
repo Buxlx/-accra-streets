@@ -3586,7 +3586,7 @@ function updateTidemarkPerceptionEcho(dt){
   tidemarkEchoLife=tidemarkEchoDuration;tidemarkEchoCooldown=42;tidemarkEchoGroup.visible=true;tidemarkEchoGroup.position.set(anchor.object?anchor.object.position.x:(anchor.x??player.position.x),.02,anchor.object?anchor.object.position.z:(anchor.z??player.position.z));tidemarkEchoLabel.style.opacity=reduced?'0':'.72';tidemarkSwarmState.echoes++;tidemarkSwarmState.echoActive=true;
  }
  if(tidemarkEchoLife>0){
-  tidemarkEchoLife=Math.max(0,tidemarkEchoLife-dt);const k=tidemarkEchoLife/tidemarkEchoDuration,fade=Math.sin(Math.PI*(1-k))*(reduced?.07:.16);
+  tidemarkEchoLife=Math.max(0,tidemarkEchoLife-dt);const k=tidemarkEchoLife/tidemarkEchoDuration,fade=Math.sin(Math.PI*(1-k))*(reduced ? 0.07 : 0.16);
   tidemarkEchoGroup.visible=true;tidemarkEchoGroup.rotation.y+=dt*.08;
   for(let i=0;i<tidemarkEchoRings.length;i++){tidemarkEchoRings[i].material.opacity=fade*(1-i*.18);tidemarkEchoRings[i].scale.setScalar(1+(1-k)*(.24+i*.12));}
   tidemarkEchoOverlay.style.opacity=String(fade);tidemarkEchoLabel.style.opacity=reduced?'0':String(Math.min(.72,fade*4));
