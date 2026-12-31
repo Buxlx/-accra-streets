@@ -752,6 +752,9 @@ def locomotion_keyframes(running=False):
 # and balance correction, not a looping dance or exaggerated sway.
 def relaxed_idle_pose(shift=0.0, breath=0.0):
     return {
+        "pelvis": (0.004 + breath * 0.15, shift * 0.018, -shift * 0.025),
+        "spine_01": (0.0, -shift * 0.006, shift * 0.010),
+        "__loc_pelvis": (shift * 0.012, breath * 0.35, 0.0),
         "thigh_l": (0.018 + shift * 0.035, 0.0, 0.012),
         "thigh_r": (-0.012 - shift * 0.018, 0.0, -0.008),
         "calf_l": (0.018 + max(0.0, shift) * 0.025, 0.0, 0.0),
