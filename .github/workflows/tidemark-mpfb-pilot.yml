@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: tidemark-mpfb-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mpfb-pilot:
