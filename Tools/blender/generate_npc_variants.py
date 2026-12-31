@@ -149,7 +149,16 @@ def add_locomotion_actions(rig):
     rig.animation_data_create()
     scene = bpy.context.scene
 
+    # Keep each take isolated while it is keyed, then bind it to an NLA
+    # strip. Merely creating bpy.data.actions is not enough: unassigned actions
+    # are not guaranteed to be exported with the armature into GLB.
+    for track in list(rig.animation_data.nla_tracks):
+        rig.animation_data.nla_tracks.remove(track)
+
     def key_pose(action, frame, poses):
+        for track in rig.animation_data.nla_tracks:
+            track.mute = True
+        rig.animation_data.action = action
         scene.frame_set(frame)
         for bone_name, rotation in poses.items():
             pose_bone = rig.pose.bones.get(bone_name)
@@ -224,7 +233,18 @@ def add_locomotion_actions(rig):
                 key.interpolation = "BEZIER"
                 key.handle_left_type = "AUTO_CLAMPED"
                 key.handle_right_type = "AUTO_CLAMPED"
-    rig.animation_data.action = idle
+        # NLA strips give the glTF exporter a concrete, named take for every
+        # action. Keep them muted during authoring to prevent pose contamination.
+        rig.animation_data.action = None
+        track = rig.animation_data.nla_tracks.new()
+        track.name = action.name
+        track.mute = True
+        strip = track.strips.new(action.name, int(action.frame_range[0]), action)
+        strip.blend_type = "REPLACE"
+        strip.extrapolation = "NOTHING"
+    for track in rig.animation_data.nla_tracks:
+        track.mute = False
+    rig.animation_data.action = None
     scene.frame_set(1)
 
 for rig in created_rigs:
@@ -244,7 +264,7 @@ for rig, mesh, spec in zip(created_rigs, created_meshes, variants):
     target = os.path.join(OUT, "Accra_NPC_" + spec["name"] + ".glb")
     options = {
         "filepath": target, "export_format": "GLB", "use_selection": True,
-        "export_apply": False, "export_animations": True, "export_animation_mode": "ACTIONS", "export_nla_strips": False,
+        "export_apply": False, "export_animations": True, "export_animation_mode": "ACTIONS", "export_nla_strips": True,
     }
     op(**{key: value for key, value in options.items() if key in supported})
     if not os.path.isfile(target) or os.path.getsize(target) < 50_000:
