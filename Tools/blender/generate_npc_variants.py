@@ -168,6 +168,7 @@ def add_locomotion_actions(rig):
                 pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
 
     idle = bpy.data.actions.new("Idle")
+    generated_actions = [idle]
     for frame, breath in ((1, 0.0), (13, 0.012), (25, 0.0), (37, -0.009), (49, 0.0)):
         key_pose(idle, frame, {
             "pelvis": (0.006, 0.0, 0.012 * math.sin(frame * 0.12)),
@@ -217,6 +218,7 @@ def add_locomotion_actions(rig):
 
     for clip_name, running in (("Walk", False), ("Run", True)):
         action = bpy.data.actions.new(clip_name)
+        generated_actions.append(action)
         cycle_frames = 24 if running else 32
         frame_count = 16
         for index in range(frame_count + 1):
@@ -224,7 +226,7 @@ def add_locomotion_actions(rig):
             frame = 1 + round(cycle_frames * index / frame_count)
             key_pose(action, frame, gait_pose(phase, running))
 
-    for action in (idle, bpy.data.actions.get("Walk"), bpy.data.actions.get("Run")):
+    for action in generated_actions:
         if action is None:
             raise RuntimeError("Missing authored humanoid animation action")
         action.use_fake_user = True
