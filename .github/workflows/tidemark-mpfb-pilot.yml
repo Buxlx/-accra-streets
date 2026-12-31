@@ -211,12 +211,21 @@ jobs:
             echo "TIDEMARK browser character already current"
           else
             git commit -m "Install validated TIDEMARK player in browser preview"
-            # Other independent game-art workflows can push while Blender is
-            # generating this asset. Rebase the generated binary commit onto
-            # the latest branch head instead of losing the validated model.
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            # Other game-art workflows can advance the branch between our
+            # fetch and push. Retry the rebase/push transaction instead of
+            # discarding a fully validated 52 MB character export.
+            pushed=0
+            for attempt in 1 2 3 4 5 6; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                pushed=1
+                break
+              fi
+              echo "Branch advanced during player publish (attempt ${attempt}); retrying after a fresh rebase"
+              sleep $((attempt * 2))
+            done
+            test "$pushed" -eq 1 || { echo "Could not publish validated player after six rebase attempts"; exit 1; }
             # Only the live branch may publish the game; other branches just keep the model.
             if [ "${GITHUB_REF_NAME}" = "art/coastal-neo-realism" ]; then
               gh workflow run deploy-browser-preview.yml --ref "${GITHUB_REF_NAME}"
