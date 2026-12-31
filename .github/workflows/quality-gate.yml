@@ -94,12 +94,14 @@ jobs:
             crowdArchetypes:window.__ACCRA_DEBUG__.crowdArchetypes,
             crowdIdentityVariants:window.__ACCRA_DEBUG__.crowdIdentityVariants,
             rendering:window.__ACCRA_DEBUG__.renderingState(),
+            perf:window.__ACCRA_DEBUG__.performanceState(),
             population:window.__ACCRA_DEBUG__.populationState(),
             graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
             terrain:window.__ACCRA_DEBUG__.coastalSurfaceState?.(),
             water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!menu.ready||!menu.rendering.sharedWebGLContext)throw new Error('Menu/player bootstrap failed: '+JSON.stringify(menu));
+          if(menu.perf.ambientVisualTicks!==0||!Number.isFinite(menu.perf.gpuMs))throw new Error('Character selection still advances the district simulation or GPU telemetry is invalid: '+JSON.stringify(menu.perf));
           if(menu.population.agents!==54||menu.population.mindGraphs!==54)throw new Error('Resident simulation did not initialise: '+JSON.stringify(menu.population));
           if(menu.population.crowdLoading!==0||menu.population.crowdAssets!==0)throw new Error('Crowd GLBs are being decoded before gameplay starts: '+JSON.stringify(menu.population));
           if(menu.graphics&&!menu.graphics.aces)throw new Error('ACES tone mapping is not active: '+JSON.stringify(menu.graphics));
@@ -166,6 +168,7 @@ jobs:
           if(game.crowdArchetypes<2)throw new Error('Mobile build did not load its two distinct compact crowd archetypes: '+JSON.stringify({crowdArchetypes:game.crowdArchetypes,crowdIdentityVariants:game.crowdIdentityVariants}));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs)||!Number.isFinite(game.perf.cpuWorkMs)||!Number.isFinite(game.perf.renderSubmitMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
           if(!game.perf.mobile||game.perf.pixelRatio<0.6)throw new Error('Mobile render resolution regressed below the quality floor: '+JSON.stringify(game.perf));
+          if(game.perf.ambientVisualHz!==30||game.perf.ambientVisualTicks<3||!Number.isFinite(game.perf.gpuMs))throw new Error('Adaptive mobile visual scheduler or asynchronous GPU timing did not initialise: '+JSON.stringify(game.perf));
           if(!game.perf.cameraCollision||game.perf.cameraCollision.wallDoorColliders>=game.perf.cameraCollision.sceneColliders||game.perf.cameraCollision.frameCandidates>game.perf.cameraCollision.wallDoorColliders)throw new Error('Camera collision broadphase is not excluding non-solid scene colliders: '+JSON.stringify(game.perf.cameraCollision));
           console.log('MOBILE PERFORMANCE DIAGNOSTICS '+JSON.stringify({fps:game.perf.fps,frameMs:game.perf.frameMs,p90:game.perf.p90FrameMs,p99:game.perf.p99FrameMs,cpuWorkMs:game.perf.cpuWorkMs,renderSubmitMs:game.perf.renderSubmitMs,pixelRatio:game.perf.pixelRatio,cameraCollision:game.perf.cameraCollision,drawCalls:game.rendering.drawCalls,triangles:game.rendering.triangles}));
           if(game.rendering.drawCalls>450||game.rendering.triangles>1500000)throw new Error('Renderer exceeds the configured baseline geometry budget: '+JSON.stringify(game.rendering));
