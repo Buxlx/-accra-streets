@@ -29,7 +29,7 @@ checks = {
     "render statistics": "renderer.info.render.calls" in source and "renderer.info.render.triangles" in source,
     "compressed architecture asset": "MeshoptDecoder" in source and "setMeshoptDecoder" in source,
     "crowd state is independent of mesh": "npcSchedules" in source and "neighbourhoodSocial" in source,
-    "three authored near-field NPC models": all(name in source for name in ("Accra_NPC_Market_Courier.glb", "Accra_NPC_Night_Mechanic.glb", "Accra_NPC_Campus_Creative.glb")),
+    "four original detailed crowd models restored": all(name in source for name in ("Accra_Crowd_Streetwear.glb", "Accra_Crowd_Campus.glb", "Accra_Crowd_Workshop.glb", "Accra_Crowd_Football.glb")),
     "two original spirit models": "Accra_TideWraith.glb" in source and "Accra_CopperGuardian.glb" in source,
     "honest FPS warm-up display": "WARMING UP" in source,
 }
