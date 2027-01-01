@@ -4058,8 +4058,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
     const rigNames=Object.keys(playerRigBones||{}).map(n=>n.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,''));
     const hasAnyRigName=names=>names.some(n=>rigNames.includes(n));
     const hasLegRig=hasAnyRigName(['leftupleg','leftupperleg','thighl','leftthigh','upperlegl','upperlegleft'])&&hasAnyRigName(['rightupleg','rightupperleg','thighr','rightthigh','upperlegr','upperlegright'])&&hasAnyRigName(['leftleg','leftlowerleg','calfl','leftcalf','lowerlegl','lowerlegleft'])&&hasAnyRigName(['rightleg','rightlowerleg','calfr','rightcalf','lowerlegr','lowerlegright']);
-    playerProceduralGaitEnabled=hasLegRig&&!(idle&&walk);
-    for(const [action,weight] of [[idle,playerProceduralGaitEnabled?0:idleWeight],[walk,playerProceduralGaitEnabled?0:walkWeight],[run,playerProceduralGaitEnabled?0:runWeight]])if(action){
+    playerProceduralGaitEnabled=hasLegRig;
+    for(const [action,weight] of [[idle,hasLegRig?0:idleWeight],[walk,hasLegRig?0:walkWeight],[run,hasLegRig?0:runWeight]])if(action){
      if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
      action.setEffectiveWeight(weight);
     }
