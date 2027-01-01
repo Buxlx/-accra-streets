@@ -1177,7 +1177,7 @@ for(let i=0;i<2;i++){
 const pedestrians=[];
 const skinMats=[mat(0x3e2924),mat(0x593c30),mat(0x754b37),mat(0x9b674b),mat(0xb47d5d),mat(0x8c5941),mat(0xc18b6a),mat(0xd1a184),mat(0x6f5147),mat(0x9a7767),mat(0xe0b99a),mat(0x4c3833)];
 const clothMats=[weathered(0x9b5942),weathered(0x476c61),weathered(0xd2ad67),weathered(0x53627b),weathered(0x8c4c57),weathered(0x252a35),weathered(0x777b83),weathered(0x355b82),weathered(0xb8a58e),weathered(0x674c7a),weathered(0x315b48),weathered(0x9a7d43)];
-for(let i=0;i<54;i++){const cohort=Math.floor(i/18),laneZ=[10.1,13.2,6.8][cohort],x=-60+(i%18)*7.05;const npc=new THREE.Group();npc.name='ResidentAnchor_'+String(i+1).padStart(2,'0');npc.position.set(x,0,laneZ);pedestrians.push({mesh:npc,phase:i*.73,baseZ:laneZ,dir:i%2?1:-1,heading:i%2?1:-1,walkSpeed:.82+(i%5)*.11,walkRate:.78+(i%4)*.13,velocity:new THREE.Vector2(),id:i,homePosition:new THREE.Vector3(x,0,laneZ)})}
+for(let i=0;i<54;i++){const cohort=Math.floor(i/18),laneZ=[10.1,13.2,6.8][cohort],x=-60+(i%18)*7.05;const npc=new THREE.Group();npc.name='ResidentAnchor_'+String(i+1).padStart(2,'0');npc.position.set(x,0,laneZ);pedestrians.push({mesh:npc,phase:i*.73,baseZ:laneZ,dir:i%2?1:-1,heading:i%2?1:-1,walkSpeed:.82+(i%5)*.11,walkRate:.78+(i%4)*.13,velocity:new THREE.Vector2(),id:i,homePosition:new THREE.Vector3(x,0,laneZ),visualPosition:new THREE.Vector3(x,0,laneZ),visualYaw:0})}
 // All 54 residents use four instanced body-part batches for low draw-call cost.
 // Only the nearby crowd is rendered, while every resident keeps a live routine and mind.
 const instancedCrowd={ids:Array.from({length:54},(_,i)=>i),torso:null,head:null,hair:null,arms:null,legs:null,shoes:null,bags:null,hats:null,jackets:null,skirts:null,scarves:null,dummy:new THREE.Object3D()};
@@ -2520,7 +2520,7 @@ async function attachDetailedResident(p){
    const root=new THREE.Group();root.name='StreamedResident_'+String(p.id+1).padStart(2,'0');
    actor.scale.setScalar(scale);actor.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    const outfitMaterialCount=applyResidentIdentityVariation(actor,p.id);applyHumanMaterialFinish(actor);
-   root.add(actor);root.position.copy(p.mesh.position);root.rotation.y=p.mesh.rotation.y;root.visible=Math.hypot(root.position.x-player.position.x,root.position.z-player.position.z)<CROWD_DETAIL_RADIUS;scene.add(root);
+   root.add(actor);root.position.copy(p.visualPosition||p.mesh.position);root.rotation.y=p.visualYaw??p.mesh.rotation.y;root.visible=Math.hypot(root.position.x-player.position.x,root.position.z-player.position.z)<CROWD_DETAIL_RADIUS;scene.add(root);
    p.crowdActorRoot=root;p.crowdActor=actor;p.crowdType=type;p.crowdOutfitMaterialCount=outfitMaterialCount;p.crowdIdentityState=actor.userData.crowdIdentityState;
    p.crowdFaceMeshes=[];actor.traverse(o=>{if(o.isSkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)p.crowdFaceMeshes.push(o);});
    p.crowdHeadBone=actor.getObjectByName('Head')||null;
@@ -2600,7 +2600,7 @@ function refreshCrowdStreamingSelection(){
   if(!p.crowdActorRoot||!p.crowdActor)continue;
   const d=Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z);
   p.crowdActorRoot.visible=crowdActiveIdsCache.has(p.id)&&d<CROWD_HIDE_RADIUS;
-  if(p.crowdActorRoot.visible){p.crowdActorRoot.position.copy(p.mesh.position);p.crowdActorRoot.rotation.y=p.mesh.rotation.y;}
+  if(p.crowdActorRoot.visible){p.crowdActorRoot.position.copy(p.visualPosition||p.mesh.position);p.crowdActorRoot.rotation.y=p.visualYaw??p.mesh.rotation.y;}
  }
 }
 function updateCrowdStreaming(dt){
@@ -2655,7 +2655,7 @@ function updateCrowdStreaming(dt){
  crowdActiveActors=0;crowdFacialActors=0;
  for(const p of pedestrians){
   if(!p.crowdActorRoot?.visible)continue;
-  p.crowdActorRoot.position.copy(p.mesh.position);p.crowdActorRoot.rotation.y=p.mesh.rotation.y;
+  p.crowdActorRoot.position.copy(p.visualPosition||p.mesh.position);p.crowdActorRoot.rotation.y=p.visualYaw??p.mesh.rotation.y;
   if(p.crowdMixer){
    const speed=p.velocity?.length?.()||0,weights=p.crowdAnimWeights,actions=p.crowdActions;
    if(weights&&actions&&!actions.fallback){
@@ -3951,7 +3951,19 @@ for(const p of pedestrians){
  for(const limb of p.mesh.userData.swing||[])limb.part.rotation.x=Math.sin(p.phase+limb.phase)*gaitAmplitude;
  if(p.mesh.userData.head){const look=p.gazeTimer>0?Math.atan2(-pdx,-pdz):0;p.gazeTimer=Math.max(0,(p.gazeTimer||0)-pedestrianDt);p.headYaw=THREE.MathUtils.damp(p.headYaw||0,look,.9,pedestrianDt);p.mesh.userData.head.rotation.y=p.headYaw;}
  if(p.rigBones?.Head){const look=p.reacting?Math.atan2(-pdx,-pdz):0;p.rigBones.Head.rotation.y=THREE.MathUtils.damp(p.rigBones.Head.rotation.y,look,.9,pedestrianDt);}
+ // Keep the visual anchor aligned with each authoritative simulation step.
+ if(p.visualPosition)p.visualPosition.copy(pos);else p.visualPosition=pos.clone();
+ p.visualYaw=p.mesh.rotation.y;
 }
+}
+// On mobile, the 8.3 Hz decision/schedule simulation is intentionally throttled.
+// Extrapolate only the render anchor between those steps so skinned residents do
+// not visibly teleport or stutter; the authoritative NPC state remains unchanged.
+if(mobileDevice&&!runPedestrianSimulation){
+ for(const p of pedestrians){
+  if(p.visualPosition)p.visualPosition.addScaledVector(p.velocity,dt);
+  if(p.velocity.lengthSq()>.02){const desiredYaw=Math.atan2(p.velocity.x,p.velocity.y);p.visualYaw=THREE.MathUtils.damp(p.visualYaw??p.mesh.rotation.y,desiredYaw,7,dt);}
+ }
 }
 for(const p of pedestrians){
  if(p.mixer){
