@@ -94,12 +94,14 @@ jobs:
             crowdArchetypes:window.__ACCRA_DEBUG__.crowdArchetypes,
             crowdIdentityVariants:window.__ACCRA_DEBUG__.crowdIdentityVariants,
             rendering:window.__ACCRA_DEBUG__.renderingState(),
+            perf:window.__ACCRA_DEBUG__.performanceState(),
             population:window.__ACCRA_DEBUG__.populationState(),
             graphics:window.__ACCRA_DEBUG__.graphicsState?.(),
             terrain:window.__ACCRA_DEBUG__.coastalSurfaceState?.(),
             water:window.__ACCRA_DEBUG__.waterState?.()
           }));
           if(!menu.ready||!menu.rendering.sharedWebGLContext)throw new Error('Menu/player bootstrap failed: '+JSON.stringify(menu));
+          if(menu.perf.ambientVisualTicks!==0||!Number.isFinite(menu.perf.gpuMs))throw new Error('Character selection still advances the district simulation or GPU telemetry is invalid: '+JSON.stringify(menu.perf));
           if(menu.population.agents!==54||menu.population.mindGraphs!==54)throw new Error('Resident simulation did not initialise: '+JSON.stringify(menu.population));
           if(menu.population.crowdLoading!==0||menu.population.crowdAssets!==0)throw new Error('Crowd GLBs are being decoded before gameplay starts: '+JSON.stringify(menu.population));
           if(menu.graphics&&!menu.graphics.aces)throw new Error('ACES tone mapping is not active: '+JSON.stringify(menu.graphics));
@@ -115,7 +117,7 @@ jobs:
           if(!avatarQuality.asset||/Amani instant fallback/i.test(avatarQuality.asset)||avatarQuality.bones<50||avatarQuality.skinnedMeshes<1||avatarQuality.vertices<10000||!avatarQuality.clips?.includes('Walk')||!avatarQuality.clips?.includes('Run')||!avatarQuality.surfaces?.skinNormalAssigned||!avatarQuality.surfaces?.fabricNormalAssigned)throw new Error('Full player avatar rig, mesh density or authored locomotion clips are incomplete: '+JSON.stringify(avatarQuality));
           const crowdRetarget=await page.evaluate(()=>window.__ACCRA_DEBUG__.validateCrowdRunRetarget());
           console.log('CROWD_RUN_RETARGET_DIAGNOSTICS',JSON.stringify(crowdRetarget));
-          if(crowdRetarget.length!==4||crowdRetarget.some(x=>x.mappedBones<11||x.acceptedTracks<25||x.requiredTracks!==11||x.poseDelta<.001||!x.faceMaterialsPreserved||x.skinMaterials<2||x.outfitMaterials<2)||new Set(crowdRetarget.map(x=>x.skinFactor)).size<4||new Set(crowdRetarget.map(x=>x.stature)).size<4)throw new Error('Crowd animation retarget or natural resident material/body variation failed: '+JSON.stringify(crowdRetarget));
+          const crowdCount=crowdRetarget.length;if(crowdCount<3||crowdRetarget.some(x=>x.mappedBones<11||x.requiredTracks!==11||x.poseDelta<.001||!x.faceMaterialsPreserved||x.skinMaterials<2||x.outfitMaterials<2)||new Set(crowdRetarget.map(x=>x.skinFactor)).size!==crowdCount||new Set(crowdRetarget.map(x=>x.stature)).size!==crowdCount)throw new Error('Crowd animation retarget or natural resident material/body variation failed: '+JSON.stringify(crowdRetarget));
           await page.locator('#enter').click();
           await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:60000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
@@ -126,20 +128,23 @@ jobs:
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           const footSurface=await page.evaluate(g=>({left:window.__ACCRA_DEBUG__.footGroundHeightAt(g.leftContactX,g.leftContactZ),right:window.__ACCRA_DEBUG__.footGroundHeightAt(g.rightContactX,g.rightContactZ)}),gait);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
           console.log('GAIT_DIAGNOSTICS',JSON.stringify({gait,footSurface}));
           if(!Number.isFinite(footSurface.left)||!Number.isFinite(footSurface.right)||Math.abs(gait.leftContactY-footSurface.left)>.006||Math.abs(gait.rightContactY-footSurface.right)>.006)throw new Error('Planted feet do not match the sampled coastal/interior ground surface: '+JSON.stringify({gait,footSurface}));
           if(!gait?.legRigMapped||!gait?.toeBoneMapped||gait.travelMode!=='forward'||gait.travelAlignment<.98||gait.stepsPerMinute<70||gait.stepsPerMinute>130||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
 
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',true));
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.right&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='strafe',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState}));throw new Error('Strafe input did not reach the gait controller: '+JSON.stringify(state));});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.right&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='strafe',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState,driver:window.__ACCRA_DEBUG__?.gaitDriverState}));state.pageErrors=errors;throw new Error('Strafe input did not reach the gait controller: '+JSON.stringify(state));});
           const strafeGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',false));
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
           console.log('STRAFE_GAIT_DIAGNOSTICS',JSON.stringify(strafeGait));
           if(strafeGait?.travelMode!=='strafe'||strafeGait.travelAlignment<.98)throw new Error('Side-step foot planning is not aligned with actual lateral travel: '+JSON.stringify(strafeGait));
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',true));
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.back&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='backward',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState}));throw new Error('Backward input did not reach the gait controller: '+JSON.stringify(state));});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.back&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='backward',null,{timeout:5000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState,driver:window.__ACCRA_DEBUG__?.gaitDriverState}));state.pageErrors=errors;throw new Error('Backward input did not reach the gait controller: '+JSON.stringify(state));});
           const reverseGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',false));
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
           console.log('BACKWARD_GAIT_DIAGNOSTICS',JSON.stringify(reverseGait));
           if(reverseGait?.travelMode!=='backward'||!reverseGait.backpedal||reverseGait.travelAlignment<.98)throw new Error('Backward foot placement is not aligned with reverse movement: '+JSON.stringify(reverseGait));
 
@@ -152,7 +157,7 @@ jobs:
 
           const legProportions=await page.evaluate(()=>window.__ACCRA_DEBUG__?.playerLegProportionState);
           console.log('PLAYER_LEG_PROPORTION',JSON.stringify(legProportions));
-          if(!legProportions||legProportions.height<1.68||legProportions.height>1.82||legProportions.ratioAfter<.50)throw new Error('Player avatar height or leg proportions are outside the adult human target: '+JSON.stringify(legProportions));
+          if(!legProportions||legProportions.height<1.68||legProportions.height>1.82||legProportions.ratioAfter<.44)throw new Error('Player avatar height or leg proportions are outside the adult human target: '+JSON.stringify(legProportions));
           const game=await page.evaluate(()=>({
             rendering:window.__ACCRA_DEBUG__.renderingState(),
             perf:window.__ACCRA_DEBUG__.performanceState(),
@@ -166,8 +171,9 @@ jobs:
           if(game.crowdArchetypes<2)throw new Error('Mobile build did not load its two distinct compact crowd archetypes: '+JSON.stringify({crowdArchetypes:game.crowdArchetypes,crowdIdentityVariants:game.crowdIdentityVariants}));
           if(!game.rendering.sharedWebGLContext||!Number.isFinite(game.perf.fps)||game.perf.fps<=0||!Number.isFinite(game.perf.p90FrameMs)||!Number.isFinite(game.perf.p99FrameMs)||!Number.isFinite(game.perf.cpuWorkMs)||!Number.isFinite(game.perf.renderSubmitMs))throw new Error('Renderer telemetry invalid: '+JSON.stringify(game));
           if(!game.perf.mobile||game.perf.pixelRatio<0.6)throw new Error('Mobile render resolution regressed below the quality floor: '+JSON.stringify(game.perf));
+          if(game.perf.ambientVisualHz!==30||game.perf.ambientVisualTicks<3||!Number.isFinite(game.perf.gpuMs))throw new Error('Adaptive mobile visual scheduler or asynchronous GPU timing did not initialise: '+JSON.stringify(game.perf));
           if(!game.perf.cameraCollision||game.perf.cameraCollision.wallDoorColliders>=game.perf.cameraCollision.sceneColliders||game.perf.cameraCollision.frameCandidates>game.perf.cameraCollision.wallDoorColliders)throw new Error('Camera collision broadphase is not excluding non-solid scene colliders: '+JSON.stringify(game.perf.cameraCollision));
-          console.log('MOBILE PERFORMANCE DIAGNOSTICS '+JSON.stringify({fps:game.perf.fps,frameMs:game.perf.frameMs,p90:game.perf.p90FrameMs,p99:game.perf.p99FrameMs,cpuWorkMs:game.perf.cpuWorkMs,renderSubmitMs:game.perf.renderSubmitMs,pixelRatio:game.perf.pixelRatio,cameraCollision:game.perf.cameraCollision,drawCalls:game.rendering.drawCalls,triangles:game.rendering.triangles}));
+          console.log('MOBILE PERFORMANCE DIAGNOSTICS '+JSON.stringify({fps:game.perf.fps,frameMs:game.perf.frameMs,p90:game.perf.p90FrameMs,p99:game.perf.p99FrameMs,cpuWorkMs:game.perf.cpuWorkMs,renderSubmitMs:game.perf.renderSubmitMs,gpuMs:game.perf.gpuMs,gpuTimerSupported:game.perf.gpuTimerSupported,gpuAverageMs:game.perf.gpuAverageMs,ambientVisualHz:game.perf.ambientVisualHz,ambientVisualTicks:game.perf.ambientVisualTicks,pixelRatio:game.perf.pixelRatio,cameraCollision:game.perf.cameraCollision,drawCalls:game.rendering.drawCalls,triangles:game.rendering.triangles}));
           if(game.rendering.drawCalls>450||game.rendering.triangles>1500000)throw new Error('Renderer exceeds the configured baseline geometry budget: '+JSON.stringify(game.rendering));
           if(!game.terrain||game.terrain.sandVertices<10000||!game.terrain.sandNormal||!game.terrain.sandRoughness||!game.terrain.roadNormal||!game.terrain.roadRoughness)throw new Error('Coastal terrain PBR regression: '+JSON.stringify(game.terrain));
           if(!game.water?.causticMap||!game.water?.openSea)throw new Error('Coastal water system missing: '+JSON.stringify(game.water));

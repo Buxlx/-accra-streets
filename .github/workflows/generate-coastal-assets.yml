@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: generate-coastal-assets-${{ github.ref_name }}
+  group: accra-generated-asset-publish-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -222,6 +222,19 @@ jobs:
               missing_clips = [clip for clip in ("idle", "walk", "run") if not any(clip in name for name in animation_names)]
               if missing_clips:
                   raise SystemExit(f"Missing crowd locomotion clips in {path}: {missing_clips}; found {animation_names}")
+              nodes = doc.get("nodes", [])
+              node_names = [n.get("name", "") for n in nodes]
+              walk = next(a for a in doc.get("animations", []) if "walk" in a.get("name", "").lower())
+              targets = {
+                  node_names[ch.get("target", {}).get("node", -1)]
+                  for ch in walk.get("channels", [])
+                  if 0 <= ch.get("target", {}).get("node", -1) < len(node_names)
+              }
+              normalized = {name.lower().replace(".", "_").replace("-", "_") for name in targets}
+              required_motion = ("pelvis", "spine_02", "thigh_l", "thigh_r", "calf_l", "calf_r", "upperarm_l", "upperarm_r")
+              missing_motion = [bone for bone in required_motion if not any(n == bone or n.endswith("_" + bone) for n in normalized)]
+              if missing_motion or len(targets) < 10:
+                  raise SystemExit(f"NPC walk is not full-body human motion in {path}: missing={missing_motion}; targets={sorted(targets)}")
               joints = doc["skins"][0].get("joints", [])
               if len(joints) < 25:
                   raise SystemExit(f"Insufficient rig joints in {path}: {len(joints)}")

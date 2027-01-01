@@ -56,3 +56,7 @@ Why the player looked frozen or wrong, and what changed in `Preview/index.html`:
   re-authored in `generate_mpfb_tidemark.py`, set `hasJumpSequence` back to the clip check.
 - Townspeople: walk step rate now follows travel speed (authored walk is about 0.9 m/s), so feet glide less.
 - `gaitRest` is reset when entering the game, after the hero is turned round.
+
+**Leg stretch (note for the other agent):** stretching the Streetwear leg bones by 1.118 pushes the boots
+under the ground, so the stretch now only applies below a 0.42 leg ratio and the integrity gate expects
+`ratioAfter >= .44` (was .50). Please do not restore the stretch without also lifting the character.
