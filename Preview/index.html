@@ -1833,7 +1833,7 @@ window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};window.__ACCRA_DEBUG__.meshopt
 const characterLoader=new GLTFLoader();characterLoader.setMeshoptDecoder(characterMeshoptDecoder);
 const avatarAssetPaths=['./assets/Accra_Player_Streetwear.glb','./assets/Accra_Player_Campus.glb','./assets/Accra_Player_Workshop.glb','./assets/Accra_Player_Football.glb'];
 const avatarAssetLabels=['Streetwear','Campus','Workshop','Football'];
-const crowdAssetPaths=['./assets/Accra_NPC_Market_Courier.glb','./assets/Accra_NPC_Night_Mechanic.glb','./assets/Accra_NPC_Campus_Creative.glb'];
+const crowdAssetPaths=['./assets/Accra_Crowd_Streetwear.glb','./assets/Accra_Crowd_Campus.glb','./assets/Accra_Crowd_Workshop.glb','./assets/Accra_Crowd_Football.glb'];
 const avatarCache=[],avatarLoadPromises=[],crowdCache=[],crowdLoadPromises=[];
 const playerBootstrap={stage:'idle',asset:null,loadedBytes:0,totalBytes:0,error:null,startedAt:0,elapsedMs:0};
 window.__ACCRA_DEBUG__=window.__ACCRA_DEBUG__||{};
@@ -2408,8 +2408,8 @@ function getCrowdDetailBudget(){
 }
 // Render authored rigged residents only. Never expose the primitive instanced proxy people as character models.
 window.__ACCRA_REAL_CROWD_ONLY__=true;
-const crowdTemplateStatus=['idle','idle','idle'];
-const crowdTemplateProgress=[null,null,null];
+const crowdTemplateStatus=Array(crowdAssetPaths.length).fill('idle');
+const crowdTemplateProgress=Array(crowdAssetPaths.length).fill(null);
 const CROWD_MORPH_TARGETS=['eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','browInnerUp','jawOpen','mouthSmile','mouthFrown','mouthPucker','mouthPress','viseme_aa','viseme_E','viseme_O'];
 function loadCrowdCharacterGLB(url,index){
  return new Promise((resolve,reject)=>{
@@ -4047,13 +4047,19 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
      activePlayerAction.fadeOut(.12);activePlayerAction=null;
     }
     const idle=playerActions.Idle,walk=playerActions.Walk,run=playerActions.Run;
-    const runWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
-    const walkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-runWeight),idleWeight=1-walkWeight-runWeight;
+    const targetRunWeight=THREE.MathUtils.clamp((actualSpeed-2.65)/2.45,0,1);
+    const targetWalkWeight=THREE.MathUtils.clamp(actualSpeed/2.65,0,1)*(1-targetRunWeight),targetIdleWeight=1-targetWalkWeight-targetRunWeight;
+    const locomotionWeights=player.userData.locomotionBlendWeights||(player.userData.locomotionBlendWeights={idle:1,walk:0,run:0});
+    const locomotionBlend=1-Math.exp(-7.5*Math.min(dt,.05));
+    locomotionWeights.idle+=(targetIdleWeight-locomotionWeights.idle)*locomotionBlend;
+    locomotionWeights.walk+=(targetWalkWeight-locomotionWeights.walk)*locomotionBlend;
+    locomotionWeights.run+=(targetRunWeight-locomotionWeights.run)*locomotionBlend;
+    const idleWeight=locomotionWeights.idle,walkWeight=locomotionWeights.walk,runWeight=locomotionWeights.run;
     const rigNames=Object.keys(playerRigBones||{}).map(n=>n.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,''));
     const hasAnyRigName=names=>names.some(n=>rigNames.includes(n));
     const hasLegRig=hasAnyRigName(['leftupleg','leftupperleg','thighl','leftthigh','upperlegl','upperlegleft'])&&hasAnyRigName(['rightupleg','rightupperleg','thighr','rightthigh','upperlegr','upperlegright'])&&hasAnyRigName(['leftleg','leftlowerleg','calfl','leftcalf','lowerlegl','lowerlegleft'])&&hasAnyRigName(['rightleg','rightlowerleg','calfr','rightcalf','lowerlegr','lowerlegright']);
-    playerProceduralGaitEnabled=hasLegRig;
-    for(const [action,weight] of [[idle,hasLegRig?0:idleWeight],[walk,hasLegRig?0:walkWeight],[run,hasLegRig?0:runWeight]])if(action){
+    playerProceduralGaitEnabled=hasLegRig&&!(idle&&walk);
+    for(const [action,weight] of [[idle,playerProceduralGaitEnabled?0:idleWeight],[walk,playerProceduralGaitEnabled?0:walkWeight],[run,playerProceduralGaitEnabled?0:runWeight]])if(action){
      if(!action.isRunning())action.reset().setLoop(THREE.LoopRepeat,Infinity).play();
      action.setEffectiveWeight(weight);
     }
