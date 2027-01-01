@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: accra-streets-integrity-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   integrity:
@@ -189,3 +189,48 @@ jobs:
           console.log('NOTE: SwiftShader is a software renderer; its FPS is telemetry only and is not accepted as a physical-GPU 60 FPS benchmark.');
           await browser.close();
           JS
+
+
+  deploy:
+    name: Publish tested browser preview
+    needs: integrity
+    if: github.ref == 'refs/heads/art/coastal-neo-realism' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: accra-streets-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the exact tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: Preview
+          sparse-checkout-cone-mode: true
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload tested browser build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: Preview
+      - name: Publish verified game
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Record release provenance
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          {
+            echo "## Accra Streets browser preview published"
+            echo
+            echo "- Tested commit: \`$GITHUB_SHA\`"
+            echo "- Published URL: $PAGE_URL"
+            echo "- Integrity job: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
