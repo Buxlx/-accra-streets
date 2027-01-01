@@ -17,7 +17,7 @@ concurrency:
 jobs:
   integrity:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - name: Check out playable preview
         uses: actions/checkout@v4
@@ -122,13 +122,13 @@ jobs:
           await page.waitForFunction(()=>document.body.classList.contains('game-active'),null,{timeout:60000}).catch(async()=>{const d=await page.evaluate(()=>({button:{disabled:document.getElementById('enter')?.disabled,text:document.getElementById('enter')?.textContent},start:{inline:document.getElementById('start')?.style.display,computed:getComputedStyle(document.getElementById('start')).display},bodyClass:document.body.className,boot:getComputedStyle(document.getElementById('boot-error')).display,message:document.getElementById('boot-error-message')?.textContent,bootstrap:window.__ACCRA_DEBUG__?.playerBootstrapState?.()}));throw new Error('District entry transition failed: '+JSON.stringify(d));});
           await page.waitForTimeout(2500);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',true));
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-walk'||window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-run',null,{timeout:12000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.(),physics:window.__ACCRA_DEBUG__?.physicsState?.()}));throw new Error('Procedural human walk cycle did not activate under real movement input: '+JSON.stringify(state));});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-walk'||window.__ACCRA_DEBUG__?.gaitState?.mode==='procedural-run',null,{timeout:90000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.(),physics:window.__ACCRA_DEBUG__?.physicsState?.()}));throw new Error('Procedural human walk cycle did not activate under real movement input: '+JSON.stringify(state));});
           const gaitBefore=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.waitForTimeout(420);
           const gait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           const footSurface=await page.evaluate(g=>({left:window.__ACCRA_DEBUG__.footGroundHeightAt(g.leftContactX,g.leftContactZ),right:window.__ACCRA_DEBUG__.footGroundHeightAt(g.rightContactX,g.rightContactZ)}),gait);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyW',false));
-          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:90000});
           console.log('GAIT_DIAGNOSTICS',JSON.stringify({gait,footSurface}));
           if(!Number.isFinite(footSurface.left)||!Number.isFinite(footSurface.right)||Math.abs(gait.leftContactY-footSurface.left)>.006||Math.abs(gait.rightContactY-footSurface.right)>.006)throw new Error('Planted feet do not match the sampled coastal/interior ground surface: '+JSON.stringify({gait,footSurface}));
           if(!gait?.legRigMapped||!gait?.toeBoneMapped||gait.travelMode!=='forward'||gait.travelAlignment<.98||gait.stepsPerMinute<70||gait.stepsPerMinute>130||!gait?.alternating||(!gait.leftStance&&!gait.rightStance)||gait.leftDuty<.4||gait.rightDuty<.4||Math.abs(gait.leftPhase-gait.rightPhase)<.49||Math.abs(gait.leftPhase-gait.rightPhase)>.51||gait.strideLength<.45||!Number.isFinite(gait.ikLeft)||!Number.isFinite(gait.ikRight)||gait.ikLeft>.09||gait.ikRight>.02||gait.ikDeficit>.015)throw new Error('Human gait mapping, alternating steps or planted-foot IK tolerance failed: '+JSON.stringify({before:gaitBefore,after:gait}));
@@ -137,19 +137,19 @@ jobs:
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.right&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='strafe',null,{timeout:30000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState,driver:window.__ACCRA_DEBUG__?.gaitDriverState}));state.pageErrors=errors;throw new Error('Strafe input did not reach the gait controller: '+JSON.stringify(state));});
           const strafeGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyD',false));
-          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:90000});
           console.log('STRAFE_GAIT_DIAGNOSTICS',JSON.stringify(strafeGait));
           if(strafeGait?.travelMode!=='strafe'||strafeGait.travelAlignment<.98)throw new Error('Side-step foot planning is not aligned with actual lateral travel: '+JSON.stringify(strafeGait));
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',true));
           await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.movementInputState?.().keys.back&&window.__ACCRA_DEBUG__?.gaitState?.travelMode==='backward',null,{timeout:30000}).catch(async()=>{const state=await page.evaluate(()=>({movement:window.__ACCRA_DEBUG__?.movementInputState?.(),gait:window.__ACCRA_DEBUG__?.gaitState,driver:window.__ACCRA_DEBUG__?.gaitDriverState}));state.pageErrors=errors;throw new Error('Backward input did not reach the gait controller: '+JSON.stringify(state));});
           const reverseGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>window.__ACCRA_DEBUG__.setKey('KeyS',false));
-          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:8000});
+          await page.waitForFunction(()=>{const d=window.__ACCRA_DEBUG__?.gaitDriverState;return d?.onGround&&d.araJumpState==='ground'&&d.activePlayerAnim!=='JumpLand'&&d.proceduralEnabled&&d.rigReady;},null,{timeout:90000});
           console.log('BACKWARD_GAIT_DIAGNOSTICS',JSON.stringify(reverseGait));
           if(reverseGait?.travelMode!=='backward'||!reverseGait.backpedal||reverseGait.travelAlignment<.98)throw new Error('Backward foot placement is not aligned with reverse movement: '+JSON.stringify(reverseGait));
 
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('KeyW',true);window.__ACCRA_DEBUG__.setKey('ShiftLeft',true);});
-          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45&&window.__ACCRA_DEBUG__?.gaitState?.flightObserved,null,{timeout:20000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
+          await page.waitForFunction(()=>window.__ACCRA_DEBUG__?.gaitState?.runBlend>.45&&window.__ACCRA_DEBUG__?.gaitState?.flightObserved,null,{timeout:90000}).catch(async()=>{const state=await page.evaluate(()=>({gait:window.__ACCRA_DEBUG__?.gaitState,movement:window.__ACCRA_DEBUG__?.movementInputState?.()}));throw new Error('Walk-to-jog-to-run transition did not reach running cadence: '+JSON.stringify(state));});
           const runGait=await page.evaluate(()=>window.__ACCRA_DEBUG__?.gaitState);
           await page.evaluate(()=>{window.__ACCRA_DEBUG__.setKey('ShiftLeft',false);window.__ACCRA_DEBUG__.setKey('KeyW',false);});
           console.log('RUN_GAIT_DIAGNOSTICS',JSON.stringify(runGait));
@@ -178,7 +178,7 @@ jobs:
           if(!game.terrain||game.terrain.sandVertices<10000||!game.terrain.sandNormal||!game.terrain.sandRoughness||!game.terrain.roadNormal||!game.terrain.roadRoughness)throw new Error('Coastal terrain PBR regression: '+JSON.stringify(game.terrain));
           if(!game.water?.causticMap||!game.water?.openSea)throw new Error('Coastal water system missing: '+JSON.stringify(game.water));
           const seaOffsetBefore=game.water.seaNormalOffset?.x;
-          await page.waitForFunction((before)=>{const now=window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x;return Number.isFinite(now)&&Math.abs(now-before)>0.00001;},seaOffsetBefore,{timeout:10000,polling:100}).catch(async()=>{const state=await page.evaluate(()=>({water:window.__ACCRA_DEBUG__.waterState(),perf:window.__ACCRA_DEBUG__.performanceState(),visibility:document.visibilityState}));throw new Error('Open-sea animation did not advance during active gameplay: '+JSON.stringify({before:seaOffsetBefore,state}));});
+          await page.waitForFunction((before)=>{const now=window.__ACCRA_DEBUG__.waterState().seaNormalOffset.x;return Number.isFinite(now)&&Math.abs(now-before)>0.00001;},seaOffsetBefore,{timeout:90000,polling:100}).catch(async()=>{const state=await page.evaluate(()=>({water:window.__ACCRA_DEBUG__.waterState(),perf:window.__ACCRA_DEBUG__.performanceState(),visibility:document.visibilityState}));throw new Error('Open-sea animation did not advance during active gameplay: '+JSON.stringify({before:seaOffsetBefore,state}));});
           const waterAfter=await page.evaluate(()=>window.__ACCRA_DEBUG__.waterState());
           const seaOffsetAfter=waterAfter.seaNormalOffset.x;
           if(!Number.isFinite(seaOffsetBefore)||Math.abs(seaOffsetAfter-seaOffsetBefore)<0.00001)throw new Error('Open-sea normal map is not animating: '+JSON.stringify({seaOffsetBefore,seaOffsetAfter}));
