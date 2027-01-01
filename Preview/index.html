@@ -1840,7 +1840,7 @@ window.__ACCRA_DEBUG__.playerBootstrapState=()=>({...playerBootstrap,elapsedMs:p
 let crowdTemplateLoadQueue=Promise.resolve();
 let crowdRunTemplatePromise=null,crowdRunClipInstalledCount=0,crowdRunFallbackCount=0,crowdRunLoadError=null;
 let ara3dModulePromise=null;
-let playerRestPose={};let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
+let playerAvatarArms=null;let playerRestPose={};let playerMixer=null,playerRetargetMixer=null,playerActions={},activePlayerAction=null,playerUsesAuthoredClips=false,playerUsesAraRuntime=false,playerLegs=null,activeAraCharacter=null,activeAraIsCustom=false,crowdSpawned=false,playerHairState={bones:[],guides:[],hasBraids:false},araJumpState='ground',araJumpElapsed=0,activeAraMotionAction=null;
 const PLAYER_RIG_ALIASES={Hips:['pelvis'],Spine:['spine01'],Spine1:['spine02'],Head:['head'],LeftUpLeg:['thighl'],RightUpLeg:['thighr'],LeftLeg:['calfl'],RightLeg:['calfr'],LeftFoot:['footl'],RightFoot:['footr'],LeftArm:['upperarml'],RightArm:['upperarmr'],LeftForeArm:['lowerarml'],RightForeArm:['lowerarmr'],LeftHand:['handl'],RightHand:['handr'],LeftShoulder:['claviclel'],RightShoulder:['clavicler'],LeftToeBase:['lefttoebase','balll'],RightToeBase:['righttoebase','ballr']};
 const HUMAN_GAIT_CURVES={
  hip:[[0,.22],[.02,.20],[.12,.13],[.31,-.025],[.50,-.20],[.62,-.12],[.75,.11],[.87,.27],[1,.22]],
@@ -1870,6 +1870,76 @@ const GAIT_IK={
  rootWorldQ:new THREE.Quaternion(),midWorldQ:new THREE.Quaternion(),endWorldQ:new THREE.Quaternion(),
  parentWorldQ:new THREE.Quaternion(),deltaQ:new THREE.Quaternion(),desiredWorldQ:new THREE.Quaternion()
 };
+// Avatar rigs rest in an A-pose and their bone axes differ, so rotating arm bones by
+// fixed angles leaves the arms sticking out. Aim each arm segment in world space.
+const ARM_AIM={a:new THREE.Vector3(),b:new THREE.Vector3(),cur:new THREE.Vector3(),want:new THREE.Vector3(),forward:new THREE.Vector3(),out:new THREE.Vector3(),delta:new THREE.Quaternion(),world:new THREE.Quaternion(),parent:new THREE.Quaternion(),root:new THREE.Quaternion()};
+function armBones(model){
+ const found={};
+ model.traverse(o=>{if(!o.isBone)return;const name=o.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
+  if(name==='pelvis'||name==='hips')found.Hips=o;
+  for(const side of ['Left','Right'])for(const [part,aliases] of [['Arm',['upperarm']],['ForeArm',['lowerarm']],['Hand',['hand']],['Thigh',['thigh','upleg']],['Calf',['calf','leg']],['Foot',['foot']]])if(aliases.some(alias=>name===alias+side[0].toLowerCase()||name===side.toLowerCase()+alias)||name===(side+part).toLowerCase())found[side+part]=o;});
+ return found;
+}
+function aimBone(bone,child,direction){
+ bone.getWorldPosition(ARM_AIM.a);child.getWorldPosition(ARM_AIM.b);ARM_AIM.cur.subVectors(ARM_AIM.b,ARM_AIM.a);
+ if(ARM_AIM.cur.lengthSq()<1e-8)return;
+ ARM_AIM.delta.setFromUnitVectors(ARM_AIM.cur.normalize(),direction);
+ bone.getWorldQuaternion(ARM_AIM.world);bone.parent.getWorldQuaternion(ARM_AIM.parent);
+ bone.quaternion.copy(ARM_AIM.parent.invert().multiply(ARM_AIM.delta.multiply(ARM_AIM.world)));
+ bone.updateWorldMatrix(false,true);
+}
+// swing: how far forward the upper arm is (radians from hanging straight down).
+// bend: extra forward angle of the forearm. spread: how far the arm sits from the body.
+function poseArm(model,bones,side,swing,bend,spread){
+ const upper=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'],other=bones[(side==='Left'?'Right':'Left')+'Arm'];
+ if(!upper||!fore||!hand||!other)return;
+ model.updateWorldMatrix(true,true);
+ ARM_AIM.forward.set(0,0,1).applyQuaternion(model.getWorldQuaternion(ARM_AIM.root));
+ upper.getWorldPosition(ARM_AIM.out);ARM_AIM.out.sub(other.getWorldPosition(ARM_AIM.a));ARM_AIM.out.y=0;ARM_AIM.out.normalize();
+ const aim=(bone,child,angle,out)=>{ARM_AIM.want.copy(ARM_AIM.forward).multiplyScalar(Math.sin(angle)).addScaledVector(ARM_AIM.out,out);ARM_AIM.want.y-=Math.cos(angle);aimBone(bone,child,ARM_AIM.want.normalize());};
+ aim(upper,fore,swing,spread);aim(fore,hand,swing+bend,spread*.45);
+}
+// Move a bone by an offset given in the character's own frame (x side, y up, z forward).
+function shiftBone(model,bone,x,y,z){
+ if(!model||!bone.parent)return;
+ bone.parent.updateWorldMatrix(true,false);
+ ARM_AIM.want.set(x,y,z).applyQuaternion(model.getWorldQuaternion(ARM_AIM.root)).applyQuaternion(bone.parent.getWorldQuaternion(ARM_AIM.parent).invert());
+ bone.position.add(ARM_AIM.want.divide(bone.parent.getWorldScale(ARM_AIM.a)));
+}
+// Jump and landing pose, layered over whatever the legs and arms were doing.
+function poseAirborne(model,bones,arms,state,dt,grounded,moving,falling){
+ if(grounded&&state.wasAirborne)state.crouch=1;
+ state.wasAirborne=!grounded;
+ state.air=THREE.MathUtils.damp(state.air||0,grounded?0:1,grounded?20:16,dt);
+ state.crouch=grounded?(state.crouch||0)*Math.exp(-6*dt):0;
+ const air=state.air,crouch=state.crouch;
+ if(air<.01&&crouch<.02)return;
+ model.updateWorldMatrix(true,true);
+ const blend=(list,weight,apply)=>{const before=list.map(b=>b.quaternion.clone());apply();list.forEach((b,i)=>b.quaternion.slerpQuaternions(before[i],b.quaternion.clone(),weight));};
+ const legs=['Left','Right'].map(side=>({side,thigh:bones[side+'Thigh'],calf:bones[side+'Calf'],foot:bones[side+'Foot']})).filter(l=>l.thigh&&l.calf&&l.foot);
+ const forward=new THREE.Vector3(0,0,1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
+ const aim=(bone,child,angle)=>{const want=forward.clone().multiplyScalar(Math.sin(angle));want.y-=Math.cos(angle);aimBone(bone,child,want.normalize());};
+ const bendLegs=(weight,thighAngle,kneeAngle)=>{for(const l of legs){
+  const t=thighAngle(l.side),k=kneeAngle(l.side);
+  blend([l.thigh],weight,()=>aim(l.thigh,l.calf,t));l.thigh.updateWorldMatrix(false,true);
+  blend([l.calf],weight,()=>aim(l.calf,l.foot,t-k));l.calf.updateWorldMatrix(false,true);
+ }};
+ if(air>=.01){
+  // Rising: one knee leads. Falling: legs reach back down for the ground.
+  bendLegs(air,side=>side==='Left'?THREE.MathUtils.lerp(.72,.28,falling):THREE.MathUtils.lerp(.14,.10,falling),side=>side==='Left'?THREE.MathUtils.lerp(1.15,.42,falling):THREE.MathUtils.lerp(.80,.34,falling));
+  if(arms)for(const side of ['Left','Right']){
+   const list=[arms[side+'Arm'],arms[side+'ForeArm']].filter(Boolean);
+   blend(list,air,()=>poseArm(model,arms,side,side==='Right'?.65:.15,.75,THREE.MathUtils.lerp(.28,.55,falling)));
+  }
+ }else{
+  // Touchdown: bend the knees and drop the hips by the same height so the feet stay down.
+  const angle=.55*crouch*(moving?.35:1),l=legs[0];
+  if(!l)return;
+  const length=l.thigh.getWorldPosition(new THREE.Vector3()).distanceTo(l.calf.getWorldPosition(new THREE.Vector3()))+l.calf.getWorldPosition(new THREE.Vector3()).distanceTo(l.foot.getWorldPosition(new THREE.Vector3()));
+  if(bones.Hips){shiftBone(model,bones.Hips,0,-length*(1-Math.cos(angle))*(moving?.5:1),0);bones.Hips.updateWorldMatrix(false,true);}
+  bendLegs(Math.min(1,crouch*2.5),()=>angle,()=>angle*2);
+ }
+}
 function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  if(!root||!middle||!foot||middle.parent!==root||foot.parent!==middle)return Infinity;
  const q=GAIT_IK;
@@ -2210,7 +2280,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
   const p=child.position,axis=Math.abs(p.x)>=Math.abs(p.y)&&Math.abs(p.x)>=Math.abs(p.z)?'x':Math.abs(p.y)>=Math.abs(p.z)?'y':'z';
   if(Math.abs(p[axis])>.001)bone.scale[axis]*=factor;
  };
- if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.465){
+ if(avatarHeight>1.25&&avatarHeight<2.05&&leftLegMeasure&&rightLegMeasure&&ratioBefore>0&&ratioBefore<.42){
   legScaleFactor=THREE.MathUtils.clamp(.505/ratioBefore,1,1.18);
   const segmentScale=legScaleFactor;
   for(const leg of [leftLegMeasure,rightLegMeasure]){
@@ -2223,7 +2293,7 @@ function installCharacter(gltf,assetName,index=selectedAvatarPreset){
  const finalLegLength=finalLeft&&finalRight?(finalLeft.length+finalRight.length)*.5:rawLegLength;
  playerLegProportionState={height:+avatarHeight.toFixed(3),targetHeight:+targetAvatarHeight.toFixed(3),normalizationScale:+normalizedScale.toFixed(3),legLengthBefore:+rawLegLength.toFixed(3),legLengthAfter:+finalLegLength.toFixed(3),ratioBefore:+ratioBefore.toFixed(3),ratioAfter:+(avatarHeight?finalLegLength/avatarHeight:0).toFixed(3),scaleFactor:+legScaleFactor.toFixed(3)};
  if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.playerLegProportionState={...playerLegProportionState};
- for(const [name,bone] of Object.entries(playerRigBones))playerRestPose[name]=bone.rotation.clone();const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
+ for(const [name,bone] of Object.entries(playerRigBones)){playerRestPose[name]=bone.rotation.clone();bone.userData.homePosition=bone.position.clone();}const hairBones=Object.values(playerRigBones).filter(b=>/hair|braid|ponytail/i.test(b.name));playerHairState={bones:hairBones.map((bone,i)=>({bone,rest:bone.rotation.clone(),angle:0,velocity:0,weight:1/(1+i*.22)})),guides:hairBones.length?[]:createHairGuideSimulation(playerRigBones.Head||playerRigBones.Neck,hasBraids),hasBraids};
  // Material polish and understated wearable detailing keep the player readable at street distance.
  hero.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const material of mats){if(!material)continue;if(material.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(material.roughness,.48,.92);if(material.metalness!==undefined)material.metalness=THREE.MathUtils.clamp(material.metalness,0,.22);material.needsUpdate=true;}});
  const styleBone=Object.values(playerRigBones||{}).find(b=>/chest|spine2|upperchest/i.test(b.name));
@@ -2512,13 +2582,13 @@ function updateCrowdStreaming(dt){
   if(p.crowdMixer){
    const speed=p.velocity?.length?.()||0,weights=p.crowdAnimWeights,actions=p.crowdActions;
    if(weights&&actions&&!actions.fallback){
-    const moving=THREE.MathUtils.smoothstep(speed,.08,.85),running=THREE.MathUtils.smoothstep(speed,1.7,3.0);
+    const moving=THREE.MathUtils.smoothstep(speed,.04,.28),running=THREE.MathUtils.smoothstep(speed,1.7,3.0);
     const targetRun=actions.run?running:0,targetWalk=actions.walk?moving*(1-targetRun):0,targetIdle=Math.max(0,1-targetWalk-targetRun);
     const blend=1-Math.exp(-5.5*dt);
     weights.idle+=(targetIdle-weights.idle)*blend;weights.walk+=(targetWalk-weights.walk)*blend;weights.run+=(targetRun-weights.run)*blend;
     for(const key of ['idle','walk','run'])if(actions[key])actions[key].setEffectiveWeight(weights[key]);
     if(actions.idle)actions.idle.timeScale=p.crowdIdleRate||1;
-    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(Math.sqrt(Math.max(.01,speed/1.05)),.72,1.42)*(p.crowdWalkRate||1);
+    if(actions.walk)actions.walk.timeScale=THREE.MathUtils.clamp(speed/.9,.4,1.6);
     if(actions.run)actions.run.timeScale=THREE.MathUtils.clamp(Math.sqrt(Math.max(.01,speed/2.55)),.78,1.28)*(p.crowdWalkRate||1);
    }else{
     const moving=speed>.08;
@@ -3117,7 +3187,7 @@ function handleHouseObject(item){
 }
 document.querySelectorAll('#avatar-picks [data-avatar]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.avatar);selectedAvatarPreset=index;document.querySelectorAll('#avatar-picks [data-avatar]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.selectedAvatarPreset=index;if(index===4){document.getElementById('avatar-customizer').style.display='block';say('Build a fully custom player avatar.');return;}document.getElementById('avatar-customizer').style.display='none';selectAvatar(index);}));document.getElementById('build-custom').addEventListener('click',buildCustomAvatar);
 document.getElementById('enter').disabled=true;document.getElementById('enter').textContent='LOADING CHARACTER…';
-document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;document.getElementById('start').style.display='none';document.body.classList.add('game-active');renderer.domElement.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none;display:block';document.body.appendChild(renderer.domElement);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(qualityProfile.mode!=='AUTO')applyVisualQuality('AUTO');if(!smokeTestMode&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};
+document.getElementById('enter').onclick=()=>{if(document.getElementById('enter').disabled)return;if(heroAvatarMesh)heroAvatarMesh.rotation.y=Math.PI;player.userData.gaitRest=null;/* feet were measured facing the other way */document.getElementById('start').style.display='none';document.body.classList.add('game-active');renderer.domElement.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none;display:block';document.body.appendChild(renderer.domElement);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(qualityProfile.mode!=='AUTO')applyVisualQuality('AUTO');if(!smokeTestMode&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};
 preloadAvatarAssets();
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0018))});
@@ -3733,7 +3803,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   activeAraCharacter?.lookAt?.(actualSpeed<.15?camera:null);activeAraCharacter?.update(dt);
   activePlayerAnim=araJumpState==='ground'?(actualSpeed<.15?'Idle':actualSpeed<2.45?'Walk':'Run'):(araJumpState==='landing'?'JumpLand':'Jump');
  }else{
-  const hasJumpSequence=!!(playerActions.JumpStart||playerActions.JumpAir||playerActions.JumpLand);
+  const hasJumpSequence=false;
   let jumpPlaying=false;
   if(hasJumpSequence){
    if(!onGround){
@@ -3816,7 +3886,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   if(playerRigBones&&playerRestPose)for(const [name,bone] of Object.entries(playerRigBones)){const rest=playerRestPose[name];if(rest)bone.rotation.copy(rest);}
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
- const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={},rigPositionBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones)){rigPoseBase[name]=bone.rotation.clone();rigPositionBase[name]=bone.position.clone();}if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones&&playerProceduralGaitEnabled&&araJumpState==='ground'&&activePlayerAnim!=='Jump'&&activePlayerAnim!=='JumpLand'){
+ const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={},rigPositionBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones)){rigPoseBase[name]=bone.rotation.clone();if(!playerUsesAraRuntime&&bone.userData.homePosition)bone.position.copy(bone.userData.homePosition);rigPositionBase[name]=bone.position.clone();}if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(playerRigBones&&playerProceduralGaitEnabled&&araJumpState==='ground'&&activePlayerAnim!=='Jump'&&activePlayerAnim!=='JumpLand'){
  const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
  const commandedGaitSpeed=actualSpeed??horizontalSpeed,previousGaitRoot=player.userData.gaitRootSample;
  let gaitSpeed=commandedGaitSpeed;
@@ -3844,19 +3914,21 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   return playerPoseBoneCache[name];
  };
  const pose=(name,x=0,y=0,z=0)=>{const bone=resolveBone(name),base=bone&&rigPoseBase[bone.name];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
- const posePosition=(name,x=0,y=0,z=0)=>{const bone=resolveBone(name),base=bone&&rigPositionBase[bone.name];if(bone&&base)bone.position.set(base.x+x,base.y+y,base.z+z);};
+ const add=(name,x=0,y=0,z=0)=>{const bone=resolveBone(name);if(bone)bone.rotation.set(bone.rotation.x+x,bone.rotation.y+y,bone.rotation.z+z);};
+ const posePosition=(name,x=0,y=0,z=0)=>{const bone=resolveBone(name),base=bone&&rigPositionBase[bone.name];if(bone&&base){bone.position.copy(base);shiftBone(heroAvatarMesh,bone,x,y,z);}};
  const turnDelta=THREE.MathUtils.euclideanModulo(player.rotation.y-(player.userData.animationYaw??player.rotation.y)+Math.PI,Math.PI*2)-Math.PI;
  player.userData.animationYaw=player.rotation.y;
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
  const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(.62-.15*jogBlend-.13*runBlend,.34,.62),landingOffsetBase=THREE.MathUtils.clamp(.08+gaitLength*.09,.14,.34);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(Math.min(.62-.15*jogBlend-.13*runBlend,strideLegLength*.85/gaitLength),.22,.62),landingOffsetBase=THREE.MathUtils.clamp(stanceRatio*gaitLength*.5,.08,.42);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
  const phase=player.userData.gaitPhase;
  const stride=THREE.MathUtils.clamp(gaitSpeed/1.4,0,1.3);
  const gaitWeight=THREE.MathUtils.damp(player.userData.gaitWeight??0,moving?1:0,moving?9:7,dt);
+ player.userData.gaitWeight=gaitWeight;
  // Normal walking has about 60–62% stance and 38–40% swing. The curves below
  // encode the eight clinical sub-phases rather than a sinusoidal knee kick.
  const playerWorldQ=player.getWorldQuaternion(GAIT_IK.parentWorldQ);
@@ -4003,15 +4075,12 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
      footState.landing.copy(landingBase).addScaledVector(stepDirectionWorld,landingOffset);footState.landingDirection.copy(stepDirectionWorld);alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');footState.swingTangent.copy(stepDirectionWorld).multiplyScalar(landingOffset*.62);
      footState.inSwing=true;
     }
+    // Re-aim every frame: the hips keep travelling until this foot touches down.
+    const remainingTravel=(1-p)*gaitLength;
+    footState.landing.copy(player.localToWorld(GAIT_IK.b.copy(footState.rest))).addScaledVector(stepDirectionWorld,landingOffset+remainingTravel);
+    footState.landingDirection.copy(stepDirectionWorld);footState.landingStride=landingOffset;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
     const t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2;
     targetWorld.copy(footState.start).multiplyScalar(h00).addScaledVector(footState.swingTangent,h10).addScaledVector(footState.landing,h01);
-    // Smoothly re-target a foot already in flight when the player turns or strafes.
-    const desiredStride=landingOffset;
-    const desiredLanding=player.localToWorld(GAIT_IK.b.copy(footState.rest)).addScaledVector(stepDirectionWorld,desiredStride);
-    if(footState.landingDirection.dot(stepDirectionWorld)<.985||Math.abs(desiredStride-(footState.landingStride||desiredStride))>.12){
-     const retargetBlend=1-Math.exp(-5*dt);
-     footState.landing.lerp(desiredLanding,retargetBlend);footState.landingDirection.lerp(stepDirectionWorld,retargetBlend).normalize();footState.landingStride+=(desiredStride-footState.landingStride)*retargetBlend;alignLandingToGround(footState.landing,footState,backpedal?'toe':'heel');
-    }
     const liftT=t<.25?THREE.MathUtils.smoothstep(t,0,.25):1-THREE.MathUtils.smoothstep(t,.25,1);
     targetWorld.y+=liftT*strideLegLength*THREE.MathUtils.lerp(.037,.15,runBlend);
    }
@@ -4039,12 +4108,6 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  else if(runBlend>.45&&!left.stance&&!right.stance)player.userData.gaitFlightObserved=true;
  // Contralateral arm swing is deliberately smaller than leg excursion.
  const armSwing=THREE.MathUtils.lerp(.26,.62,runBlend)*stride*gaitWeight,elbowBend=THREE.MathUtils.lerp(.22,.92,runBlend)*gaitWeight,locomotionLean=THREE.MathUtils.lerp(0,.18,Math.max(jogBlend,runBlend));
- pose('LeftArm',-Math.sin(right.phase*Math.PI*2)*armSwing,0,-.025+lean*.45+turnLean*.45);
- pose('RightArm',-Math.sin(left.phase*Math.PI*2)*armSwing,0,.025+lean*.45+turnLean*.45);
- pose('LeftForeArm',-elbowBend+Math.max(0,Math.sin(right.phase*Math.PI*2))*.12*gaitWeight);
- pose('RightForeArm',-elbowBend+Math.max(0,Math.sin(left.phase*Math.PI*2))*.12*gaitWeight);
- pose('LeftHand',-.018*gaitWeight,Math.sin(right.phase*Math.PI*2)*.014*gaitWeight,0);
- pose('RightHand',-.018*gaitWeight,Math.sin(left.phase*Math.PI*2)*.014*gaitWeight,0);
  const supportBias=left.stance&&!right.stance?1:(!left.stance&&right.stance?-1:Math.sin(phase*2)),supportShift=moving?supportBias*.026*stride:0,supportRoll=moving?supportBias*.035*gaitWeight:0;
  const bodyBob=moving?Math.sin(phase*2)*(.012+.008*runBlend):0;
  pose('Hips',bodyBob*.22+Math.sin(phase*2)*.031*gaitWeight,Math.sin(phase)*.085*gaitWeight,supportRoll-turnLean*.25);
@@ -4058,24 +4121,28 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  if(idleBlend>.001){
   const idleClock=clock.elapsedTime,breath=Math.sin(idleClock*1.25)*.010*idleBlend;
   const settle=Math.sin(idleClock*.62)*.014*idleBlend;
-  pose('Hips',breath*.22,0,settle);posePosition('Hips',0,breath*.35,0);
-  pose('Spine',breath,0,-settle*.32);
-  pose('Spine1',breath*.38,0,settle*.18);
-  pose('Head',-breath*.22,0,-settle*.08);
-  pose('LeftUpLeg',.010*idleBlend,0,.005*idleBlend);
-  pose('RightUpLeg',-.005*idleBlend,0,-.003*idleBlend);
-  pose('LeftLeg',.022*idleBlend);
-  pose('RightLeg',.008*idleBlend);
-  pose('LeftArm',-.016*idleBlend,0,-.085*idleBlend);
-  pose('RightArm',-.012*idleBlend,0,.075*idleBlend);
-  pose('LeftForeArm',-.12*idleBlend);
-  pose('RightForeArm',-.09*idleBlend);
+  add('Hips',breath*.22,0,settle);{const hips=resolveBone('Hips');if(hips)shiftBone(heroAvatarMesh,hips,0,breath*.35,0);}
+  add('Spine',breath,0,-settle*.32);
+  add('Spine1',breath*.38,0,settle*.18);
+  add('Head',-breath*.22,0,-settle*.08);
+  add('LeftUpLeg',.010*idleBlend,0,.005*idleBlend);
+  add('RightUpLeg',-.005*idleBlend,0,-.003*idleBlend);
+  add('LeftLeg',.022*idleBlend);
+  add('RightLeg',.008*idleBlend);
   const wristWave=Math.sin(idleClock*.78+.6)*.016*idleBlend;
   const wristCounter=Math.sin(idleClock*.78+.6+Math.PI*.72)*.012*idleBlend;
-  pose('LeftHand',-.016*idleBlend,wristWave,-.010*idleBlend);
-  pose('RightHand',-.012*idleBlend,-wristCounter,.012*idleBlend);
-  pose('LeftShoulder',0,0,-settle*.20);
-  pose('RightShoulder',0,0,settle*.16);
+  add('LeftHand',-.016*idleBlend,wristWave,-.010*idleBlend);
+  add('RightHand',-.012*idleBlend,-wristCounter,.012*idleBlend);
+  add('LeftShoulder',0,0,-settle*.20);
+  add('RightShoulder',0,0,settle*.16);
+ }
+ // Arms swing against the legs: left arm forward as the right heel lands (phase 0).
+ if(!playerUsesAraRuntime&&heroAvatarMesh){
+  const arms=playerAvatarArms&&playerAvatarArms.model===heroAvatarMesh?playerAvatarArms:(playerAvatarArms={model:heroAvatarMesh,bones:armBones(heroAvatarMesh)});
+  const sway=Math.sin(clock.elapsedTime*1.25)*.025*idleBlend,air=onGround?0:1;
+  const bend=.16*(1-gaitWeight)+elbowBend+air*.35,spread=.17+air*.3;
+  poseArm(arms.model,arms.bones,'Left',.04+sway+Math.cos(right.phase*Math.PI*2)*armSwing+air*.45,bend,spread);
+  poseArm(arms.model,arms.bones,'Right',.04+sway+Math.cos(left.phase*Math.PI*2)*armSwing+air*.45,bend,spread);
  }
  if(window.__ACCRA_DEBUG__){
   window.__ACCRA_DEBUG__.gaitState={
@@ -4091,6 +4158,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   };
  }
 }
+ if(!playerUsesAraRuntime&&heroAvatarMesh){
+  const arms=playerAvatarArms&&playerAvatarArms.model===heroAvatarMesh?playerAvatarArms:(playerAvatarArms={model:heroAvatarMesh,bones:armBones(heroAvatarMesh)});
+  poseAirborne(heroAvatarMesh,arms.bones,arms.bones,arms,dt,onGround,horizontalVelocity.lengthSq()>.25,THREE.MathUtils.clamp(-vy/3,0,1));
+  if(!onGround)activePlayerAnim='Jump';
+ }
  if(window.__ACCRA_DEBUG__){const armBone=Object.values(playerRigBones||{}).find(b=>/arm|shoulder/i.test(b.name));const q=armBone?.quaternion;window.__ACCRA_DEBUG__.activePlayerAnim=activePlayerAnim;window.__ACCRA_DEBUG__.forcedMotion=window.__ACCRA_DEBUG__.forcedMotion||null;window.__ACCRA_DEBUG__.playerUpperArmQuatX=q?Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)):0;window.__ACCRA_DEBUG__.moveLength=move.lengthSq();window.__ACCRA_DEBUG__.keyW=!!(keys.KeyW||window.__ACCRA_DEBUG__.forcedMotion==='Walk');window.__ACCRA_DEBUG__.testRun=window.__ACCRA_DEBUG__.forcedMotion==='Run';window.__ACCRA_DEBUG__.rigDriverReady=!!playerMixer;}
 }player.visible=third&&playerAvatarReady;
  // Tighter over-the-shoulder framing keeps the full player silhouette readable.
@@ -4130,7 +4202,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  camera.position.lerp(safeCamera,1-Math.pow(.0008,dt));
  // Never let camera smoothing leave the camera on the far side of a wall.
  if(third&&cameraPointBlocked(camera.position))camera.position.copy(safeCamera);
- const look=cameraScratch.look.copy(target).addScaledVector(forward,5.8);look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}lastFrameCpuMs=performance.now()-frameWorkStart;if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel)showcasePivot.rotation.y+=dt*.16;showcaseRenderer.render(showcaseScene,showcaseCamera)}else{const renderSubmitStart=performance.now();if(postFxState.enabled&&worldComposer)worldComposer.render();else renderer.render(scene,camera);lastFrameRenderSubmitMs=performance.now()-renderSubmitStart;}staticBatchState.drawCallsAfter=renderer.info.render.calls}
+ const look=cameraScratch.look.copy(target).addScaledVector(forward,5.8);look.y+=pitch*3.4;camera.lookAt(look);minimapTimer-=dt;if(minimapTimer<=0){drawMinimap();minimapTimer=.12;}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}lastFrameCpuMs=performance.now()-frameWorkStart;if(document.getElementById('start').style.display!=='none'){if(showcaseMixer)showcaseMixer.update(dt);if(showcaseModel){showcasePivot.rotation.y+=dt*.16;const arms=showcaseModel.userData.arms||(showcaseModel.userData.arms=armBones(showcaseModel));for(const side of ['Left','Right'])poseArm(showcaseModel,arms,side,.04,.16,.17);}showcaseRenderer.render(showcaseScene,showcaseCamera)}else{const renderSubmitStart=performance.now();if(postFxState.enabled&&worldComposer)worldComposer.render();else renderer.render(scene,camera);lastFrameRenderSubmitMs=performance.now()-renderSubmitStart;}staticBatchState.drawCallsAfter=renderer.info.render.calls}
 window.__ACCRA_DEBUG__.environmentState=()=>({vegetation:'procedural-coastal-palm-and-scrub',palmCount:8,scrubInstances:42,weather:weatherMode,season:harmattanSeason?'harmattan':majorRainSeason?'major-rains':minorRainSeason?'minor-rains':'coastal-dry-lull',month:climateMonth,raining,wetness:+wetness.toFixed(2),wetnessTarget:+wetnessTarget.toFixed(2),roadRoughness:+road.roughness.toFixed(3),wetRoadOpacity:+wetRoadMaterial.opacity.toFixed(3),puddles:puddleMeshes.length,rainSplashes:rainSplashMeshes.filter(m=>m.visible).length,hazeParticles:hazeCount,hazeOpacity:+hazeMaterial.opacity.toFixed(3),clouds:weatherClouds.length,cloudOpacity:+cloudMaterial.opacity.toFixed(3),windFoliage:windFoliage.length,gust:+currentGust.toFixed(2),wind:{x:+windVector.x.toFixed(2),z:+windVector.y.toFixed(2)},lightning:lightningFlash>0});
 Object.defineProperties(window.__ACCRA_DEBUG__,{
  playerAvatarReady:{configurable:true,enumerable:true,get:()=>playerAvatarReady},

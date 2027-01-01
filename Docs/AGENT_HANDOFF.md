@@ -42,3 +42,17 @@ I did not push to your branch. Please merge this one (or cherry-pick) when you a
   call, so I left it alone.
 - At the time of writing, the quality gate fails on both branches because `Accra_NPC_*.glb` are not published
   yet (your asset build).
+
+## Animation fixes (2027-01-01, Claude)
+
+Why the player looked frozen or wrong, and what changed in `Preview/index.html`:
+
+- `player.userData.gaitWeight` was never saved, so the idle block overwrote every bone each frame.
+- The pelvis bone axes are rotated (its local Y points into depth, not up), and offsets added to it
+  built up frame after frame. Use `shiftBone(model,bone,side,up,forward)`; home positions are restored each frame.
+- Arms are aimed in world space (`poseArm`); local Euler offsets on this rig do not point where they appear to.
+- The authored `TIDEMARK_Jump*` clips bend the legs backwards, so the preview no longer plays them.
+  `poseAirborne` handles jump and landing for every avatar. The clips are still in the GLB; if they are
+  re-authored in `generate_mpfb_tidemark.py`, set `hasJumpSequence` back to the clip check.
+- Townspeople: walk step rate now follows travel speed (authored walk is about 0.9 m/s), so feet glide less.
+- `gaitRest` is reset when entering the game, after the hero is turned round.
