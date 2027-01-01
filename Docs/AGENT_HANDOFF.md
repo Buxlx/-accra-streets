@@ -60,3 +60,17 @@ Why the player looked frozen or wrong, and what changed in `Preview/index.html`:
 **Leg stretch (note for the other agent):** stretching the Streetwear leg bones by 1.118 pushes the boots
 under the ground, so the stretch now only applies below a 0.42 leg ratio and the integrity gate expects
 `ratioAfter >= .44` (was .50). Please do not restore the stretch without also lifting the character.
+
+## Joystick movement (2027-01-01, Claude)
+
+`steerLikeAHuman` in `Preview/index.html` drives the character while the on-screen stick is in use
+(keyboard controls are unchanged, so the gate's keyboard checks still apply).
+
+- Tilt picks the gait (`STICK_SPEEDS`: careful step 0.35 m/s up to run 3.6 m/s). Push past the ring, or hold RUN, to sprint.
+- A gentle push sideways or back steps without turning; a push past 68% turns and goes.
+- Reversing at speed brakes first, then turns. Turning banks the body; the head leads.
+- Feet are stepped home after stopping or turning on the spot (`footState.settle`).
+- While steering, gait direction is read from the body's point of view (`bodyRelative`), not the camera's.
+
+Research behind the numbers: walk-to-run transition about 2 m/s (1.6 backward), head leads turns by
+0.2 to 0.6 s, speed drops from about 1.38 to 1.06 m/s in sharp turns, steady walking in about 3 steps.

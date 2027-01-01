@@ -158,6 +158,7 @@
  #mobile-controls .analog-stick{width:108px!important;height:108px!important}
  #mobile-controls .analog-thumb{width:46px!important;height:46px!important}
 }
+.analog-stick.is-sprint{box-shadow:0 0 0 3px #ffb347,0 0 18px #ffb34799!important}
 </style>
 </head>
 <body>
@@ -1872,7 +1873,7 @@ const GAIT_IK={
 };
 // Avatar rigs rest in an A-pose and their bone axes differ, so rotating arm bones by
 // fixed angles leaves the arms sticking out. Aim each arm segment in world space.
-const ARM_AIM={a:new THREE.Vector3(),b:new THREE.Vector3(),cur:new THREE.Vector3(),want:new THREE.Vector3(),forward:new THREE.Vector3(),out:new THREE.Vector3(),delta:new THREE.Quaternion(),world:new THREE.Quaternion(),parent:new THREE.Quaternion(),root:new THREE.Quaternion()};
+const ARM_AIM={turn:new THREE.Quaternion(),up:new THREE.Vector3(0,1,0),a:new THREE.Vector3(),b:new THREE.Vector3(),cur:new THREE.Vector3(),want:new THREE.Vector3(),forward:new THREE.Vector3(),out:new THREE.Vector3(),delta:new THREE.Quaternion(),world:new THREE.Quaternion(),parent:new THREE.Quaternion(),root:new THREE.Quaternion()};
 function armBones(model){
  const found={};
  model.traverse(o=>{if(!o.isBone)return;const name=o.name.toLowerCase().replace(/mixamorig:?/g,'').replace(/[^a-z0-9]/g,'');
@@ -1897,7 +1898,7 @@ function poseArm(model,bones,side,swing,bend,spread){
  ARM_AIM.forward.set(0,0,1).applyQuaternion(model.getWorldQuaternion(ARM_AIM.root));
  upper.getWorldPosition(ARM_AIM.out);ARM_AIM.out.sub(other.getWorldPosition(ARM_AIM.a));ARM_AIM.out.y=0;ARM_AIM.out.normalize();
  const aim=(bone,child,angle,out)=>{ARM_AIM.want.copy(ARM_AIM.forward).multiplyScalar(Math.sin(angle)).addScaledVector(ARM_AIM.out,out);ARM_AIM.want.y-=Math.cos(angle);aimBone(bone,child,ARM_AIM.want.normalize());};
- aim(upper,fore,swing,spread);aim(fore,hand,swing+bend,spread*.45);
+ aim(upper,fore,swing,spread);aim(fore,hand,swing+bend,spread*.45-Math.min(.16,bend*.1));
 }
 // Move a bone by an offset given in the character's own frame (x side, y up, z forward).
 function shiftBone(model,bone,x,y,z){
@@ -1939,6 +1940,80 @@ function poseAirborne(model,bones,arms,state,dt,grounded,moving,falling){
   if(bones.Hips){shiftBone(model,bones.Hips,0,-length*(1-Math.cos(angle))*(moving?.5:1),0);bones.Hips.updateWorldMatrix(false,true);}
   bendLegs(Math.min(1,crouch*2.5),()=>angle,()=>angle*2);
  }
+}
+// Joystick movement modelled on how people move. Tilt picks the gait, a gentle push sideways or back
+// steps without turning, a full push turns and goes, and hard reversals plant and brake first.
+const STICK_SPEEDS=[[.12,.35],[.35,.8],[.6,1.4],[.74,1.8],[.78,2.3],[.9,2.9],[1,3.6]];
+const angleBetween=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+function stickSpeed(tilt){
+ for(let i=1;i<STICK_SPEEDS.length;i++){const [t1,v1]=STICK_SPEEDS[i-1],[t2,v2]=STICK_SPEEDS[i];if(tilt<=t2)return THREE.MathUtils.lerp(v1,v2,THREE.MathUtils.clamp((tilt-t1)/(t2-t1),0,1));}
+ return STICK_SPEEDS[STICK_SPEEDS.length-1][1];
+}
+// Returns the new ground velocity, or null to leave the ordinary controls in charge.
+function steerLikeAHuman(state,o){
+ if(o.keyboard||o.riding){state.steer=null;return null;}
+ const {stick,dt,yaw}=o;
+ let s=state.steer;
+ if(stick.active&&!s)s=state.steer={facing:o.facing,target:o.facing,mode:null,brake:false,restYaw:yaw,follow:false,look:0,bank:0};
+ if(!s)return null;
+ let speed=Math.hypot(o.vx,o.vz),vx=o.vx,vz=o.vz,turn=0;
+ const turnTo=(target,rate)=>{const off=angleBetween(target,s.facing),step=Math.sign(off)*Math.min(Math.abs(off),rate*dt,Math.abs(off)*dt*10);s.facing+=step;turn+=step;};
+ const approach=(value,goal,up,down)=>value+THREE.MathUtils.clamp(goal-value,-down*dt,up*dt);
+ if(stick.active){
+  const x=stick.x,forward=-stick.y,tilt=Math.min(1,Math.hypot(x,forward));
+  const wx=Math.cos(yaw)*x-Math.sin(yaw)*forward,wz=-Math.sin(yaw)*x-Math.cos(yaw)*forward,want=Math.atan2(-wx,-wz);
+  const off=angleBetween(want,s.facing);
+  if(!s.mode)s.mode=tilt<.6&&Math.abs(off)>1.05&&speed<1.3?'step':'go';
+  if(s.mode==='step'&&tilt>=.68)s.mode='go';
+  s.target=want;s.look=off;s.follow=false;s.restYaw=yaw;
+  if(!o.grounded)return null;
+  if(s.mode==='step'){
+   // Careful steps keep the body facing the same way: sidestep, step back, or step diagonally back.
+   s.target=s.facing;
+   const goal=Math.min(stickSpeed(tilt),1.05),length=Math.hypot(wx,wz)||1;
+   const dx=wx/length*goal-vx,dz=wz/length*goal-vz,change=Math.hypot(dx,dz),most=3.5*dt;
+   const k=change>most?most/change:1;vx+=dx*k;vz+=dz*k;
+  }else{
+   if(!s.brake&&Math.abs(off)>2.1&&speed>1.8)s.brake=true;
+   if(s.brake){
+    // A person running one way cannot flip round instantly: brake on the planted foot, then turn.
+    const next=Math.max(0,speed-7*dt),k=speed>0?next/speed:0;vx*=k;vz*=k;
+    if(next<.9||Math.abs(off)<1.4)s.brake=false;
+   }else{
+    turnTo(want,speed<.6?6:Math.min(6,6.5/speed));
+    const left=Math.abs(angleBetween(want,s.facing));
+    let goal=(o.sprinting?6.15:stickSpeed(tilt))*THREE.MathUtils.lerp(1,.25,THREE.MathUtils.smoothstep(left,.6,2.4));
+    if(speed<.5&&left>1.5)goal=0;
+    const next=approach(speed,goal,o.sprinting?4.5:3.2,5);
+    vx=-Math.sin(s.facing)*next;vz=-Math.cos(s.facing)*next;
+   }
+  }
+ }else{
+  s.mode=null;s.brake=false;
+  if(!o.grounded)return null;
+  const next=approach(speed,0,0,speed>2.5?5.5:4),k=speed>0?next/speed:0;vx*=k;vz*=k;
+  if(next<.5){
+   // A quick flick still completes the turn. Afterwards only a camera swing turns the body.
+   if(Math.abs(angleBetween(s.target,s.facing))>.03)turnTo(s.target,6);
+   else{
+    const toCamera=angleBetween(yaw,s.facing);
+    if(Math.abs(angleBetween(yaw,s.restYaw))>.2&&Math.abs(toCamera)>1.22)s.follow=true;
+    if(s.follow){turnTo(yaw,3.4);s.target=s.facing;s.restYaw=yaw;if(Math.abs(angleBetween(yaw,s.facing))<.15)s.follow=false;}
+   }
+  }
+  const toCamera=angleBetween(yaw,s.facing);
+  s.look=Math.abs(angleBetween(s.target,s.facing))>.1?angleBetween(s.target,s.facing):Math.abs(toCamera)<1.5?toCamera:0;
+ }
+ // Lean into curves: tan(lean) = speed x turn rate / gravity.
+ s.bank=THREE.MathUtils.damp(s.bank,THREE.MathUtils.clamp(Math.atan(Math.hypot(vx,vz)*turn/Math.max(dt,.001)/9.81),-.22,.22),8,dt);
+ return {x:vx,z:vz};
+}
+// Velocity seen from the body: +forward is the way the character faces, +strafe its right.
+function bodyRelative(steer,velocity){
+ if(!steer)return null;
+ const speed=Math.hypot(velocity.x,velocity.y);
+ if(speed<.08)return {forward:0,strafe:0};
+ return {forward:(-Math.sin(steer.facing)*velocity.x-Math.cos(steer.facing)*velocity.y)/speed,strafe:(Math.cos(steer.facing)*velocity.x-Math.sin(steer.facing)*velocity.y)/speed};
 }
 function solveGaitLegIK(root,middle,foot,targetWorld,poleWorld){
  if(!root||!middle||!foot||middle.parent!==root||foot.parent!==middle)return Infinity;
@@ -3275,9 +3350,10 @@ const mobileControls=document.getElementById('mobile-controls');
  const moveStick=document.getElementById('move-stick'),moveThumb=document.getElementById('move-thumb');
  let movePointer=null;
  let mobileMoveAxis={x:0,y:0,active:false};
- function applyStickVector(x,y){
+ function applyStickVector(x,y,push=false){
   const dead=.12,mag=Math.hypot(x,y),active=mag>dead,nx=active?x:0,ny=active?y:0;
-  mobileMoveAxis={x:nx,y:ny,active};
+  mobileMoveAxis={x:nx,y:ny,active,push:active&&push};
+  moveStick?.classList.toggle('is-sprint',mobileMoveAxis.push);
   keys.ArrowUp=active&&ny<-.28;keys.ArrowDown=active&&ny>.28;keys.ArrowLeft=active&&nx<-.28;keys.ArrowRight=active&&nx>.28;
   if(moveThumb)moveThumb.style.transform='translate(calc(-50% + '+(nx*42)+'px),calc(-50% + '+(ny*42)+'px))';
   moveStick?.classList.toggle('is-active',active);
@@ -3285,7 +3361,7 @@ const mobileControls=document.getElementById('mobile-controls');
  function updateMoveStick(e){
   const rect=moveStick.getBoundingClientRect(),radius=Math.max(1,rect.width*.36);
   let x=(e.clientX-(rect.left+rect.width/2))/radius,y=(e.clientY-(rect.top+rect.height/2))/radius;
-  const length=Math.hypot(x,y),scale=length>1?1/length:1;applyStickVector(x*scale,y*scale);
+  const length=Math.hypot(x,y),scale=length>1?1/length:1;applyStickVector(x*scale,y*scale,length>1.6);
  }
  function releaseMoveStick(e){if(movePointer!==null&&e&&e.pointerId!==movePointer)return;movePointer=null;applyStickVector(0,0);}
  moveStick?.addEventListener('pointerdown',e=>{e.preventDefault();movePointer=e.pointerId;moveStick.setPointerCapture?.(e.pointerId);updateMoveStick(e);});
@@ -3889,11 +3965,11 @@ if(!spiritActive&&clock.elapsedTime>spiritAt){spiritActive=true;spirit.visible=t
 if(spiritActive){const t=clock.elapsedTime;spirit.position.x+=Math.sin(t*.42)*dt*1.8;spirit.position.y=8+Math.sin(t*1.7)*.65;spirit.position.z=-18+Math.cos(t*.35)*2;spirit.rotation.y=Math.sin(t*.4)*.35;spirit.children[2].rotation.z=Math.sin(t*5)*.18;spirit.children[3].rotation.z=-Math.sin(t*5)*.18;spiritTimer-=dt;if(spiritTimer<=0){spirit.visible=false;spiritActive=false;spiritAt=clock.elapsedTime+90+Math.random()*80}}
 if(!goatActive&&clock.elapsedTime>goatEventAt){goatActive=true;goat.visible=true;goatTimer=13;say('Market moment: a goat has wandered into the street!')}
 if(goatActive){goat.position.x+=Math.sin(clock.elapsedTime*1.8)*dt*2.1;goat.position.z=13+Math.sin(clock.elapsedTime*.9)*2.2;goat.rotation.y=Math.sin(clock.elapsedTime*1.8)*.35;goatTimer-=dt;if(goatTimer<=0){goat.visible=false;goatActive=false;goatEventAt=clock.elapsedTime+42+Math.random()*35}}
-forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));const inputForward=mobileMoveAxis.active?-mobileMoveAxis.y:((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)),inputStrafe=mobileMoveAxis.active?mobileMoveAxis.x:((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0));move.set(0,0,0);if(inputForward)move.addScaledVector(forward,inputForward);if(inputStrafe)move.addScaledVector(right,inputStrafe);const inputMagnitude=Math.min(1,move.length());if(inputMagnitude)move.normalize();const sprintRequested=(keys.ShiftLeft||keys.ShiftRight)&&inputForward>0&&inputMagnitude>.12;const sprinting=sprintRequested&&playerCombat.stamina>12;const forwardSpeed=sprinting?6.15:2.75,backwardSpeed=1.45,strafeSpeed=sprinting?3.9:2.05;const targetForward=inputForward>=0?forwardSpeed:backwardSpeed;const targetWorld=forward.clone().multiplyScalar(inputForward*targetForward).addScaledVector(right,inputStrafe*strafeSpeed);const maxTargetSpeed=inputForward<0?backwardSpeed:forwardSpeed;if(targetWorld.length()>maxTargetSpeed)targetWorld.normalize().multiplyScalar(maxTargetSpeed);const accelerating=inputMagnitude>0,airControl=onGround?1:.16;const velocityDelta=new THREE.Vector2(targetWorld.x-horizontalVelocity.x,targetWorld.z-horizontalVelocity.y);const reversing=accelerating&&velocityDelta.dot(horizontalVelocity)<-.02;const maxAcceleration=accelerating?(onGround?(reversing?12.5:(sprinting?8.8:7.6)):1.25):(onGround?7.2:.42);if(sprinting&&accelerating&&onGround){playerCombat.stamina=Math.max(0,playerCombat.stamina-dt*13.5);sprintRecoveryDelay=.85;}else{sprintRecoveryDelay=Math.max(0,sprintRecoveryDelay-dt);if(sprintRecoveryDelay<=0)playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*(accelerating?9:16));}if(!accelerating){horizontalVelocity.multiplyScalar(Math.exp(-(onGround?6.2:.18)*dt));if(onGround&&horizontalVelocity.length()<.055)horizontalVelocity.set(0,0);}else{velocityDelta.clampLength(0,maxAcceleration*dt*airControl);horizontalVelocity.add(velocityDelta);}const stepX=horizontalVelocity.x*dt,stepZ=horizontalVelocity.y*dt;const substeps=Math.max(1,Math.ceil(Math.max(Math.abs(stepX),Math.abs(stepZ))/.16));for(let step=0;step<substeps;step++)resolvePlayerMotion(stepX/substeps,stepZ/substeps);if(blockedAt(player.position.x+Math.sign(horizontalVelocity.x)*.42,player.position.z))horizontalVelocity.x=0;if(blockedAt(player.position.x,player.position.z+Math.sign(horizontalVelocity.y)*.42))horizontalVelocity.y=0;move.set(horizontalVelocity.x*dt,horizontalVelocity.y*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-102,102);player.position.z=THREE.MathUtils.clamp(player.position.z,-62,inCoastalShrine?58:52);if(onGround)coyoteTime=.14;else coyoteTime=Math.max(0,coyoteTime-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);if(jumpBuffer>0&&coyoteTime>0){vy=5.25+Math.min(.45,horizontalVelocity.length()*.075);onGround=false;coyoteTime=0;jumpBuffer=0;broadcastPlayerAction('nearby_jump');}if(!keys.Space&&vy>0)vy=Math.min(vy,3.05);const verticalSteps=Math.max(1,Math.ceil(dt/.02)),verticalDt=dt/verticalSteps;const floorY=interiorFloorHeightAt(player.position.x,player.position.z);
+forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));const inputForward=mobileMoveAxis.active?-mobileMoveAxis.y:((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)),inputStrafe=mobileMoveAxis.active?mobileMoveAxis.x:((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0));move.set(0,0,0);if(inputForward)move.addScaledVector(forward,inputForward);if(inputStrafe)move.addScaledVector(right,inputStrafe);const inputMagnitude=Math.min(1,move.length());if(inputMagnitude)move.normalize();const keyboardSteering=!mobileMoveAxis.active&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(code=>keys[code]);const sprintRequested=mobileMoveAxis.active?(mobileMoveAxis.push||keys.ShiftLeft||keys.ShiftRight)&&inputMagnitude>.5:(keys.ShiftLeft||keys.ShiftRight)&&inputForward>0&&inputMagnitude>.12;const sprinting=sprintRequested&&playerCombat.stamina>12;const forwardSpeed=sprinting?6.15:2.75,backwardSpeed=1.45,strafeSpeed=sprinting?3.9:2.05;const targetForward=inputForward>=0?forwardSpeed:backwardSpeed;const targetWorld=forward.clone().multiplyScalar(inputForward*targetForward).addScaledVector(right,inputStrafe*strafeSpeed);const maxTargetSpeed=inputForward<0?backwardSpeed:forwardSpeed;if(targetWorld.length()>maxTargetSpeed)targetWorld.normalize().multiplyScalar(maxTargetSpeed);const velocityBefore={x:horizontalVelocity.x,z:horizontalVelocity.y};const accelerating=inputMagnitude>0,airControl=onGround?1:.16;const velocityDelta=new THREE.Vector2(targetWorld.x-horizontalVelocity.x,targetWorld.z-horizontalVelocity.y);const reversing=accelerating&&velocityDelta.dot(horizontalVelocity)<-.02;const maxAcceleration=accelerating?(onGround?(reversing?12.5:(sprinting?8.8:7.6)):1.25):(onGround?7.2:.42);if(sprinting&&accelerating&&onGround){playerCombat.stamina=Math.max(0,playerCombat.stamina-dt*13.5);sprintRecoveryDelay=.85;}else{sprintRecoveryDelay=Math.max(0,sprintRecoveryDelay-dt);if(sprintRecoveryDelay<=0)playerCombat.stamina=Math.min(100,playerCombat.stamina+dt*(accelerating?9:16));}if(!accelerating){horizontalVelocity.multiplyScalar(Math.exp(-(onGround?6.2:.18)*dt));if(onGround&&horizontalVelocity.length()<.055)horizontalVelocity.set(0,0);}else{velocityDelta.clampLength(0,maxAcceleration*dt*airControl);horizontalVelocity.add(velocityDelta);}{const steered=steerLikeAHuman(player.userData,{stick:mobileMoveAxis,keyboard:keyboardSteering,riding:!!activeVehicle,facing:player.rotation.y,yaw,vx:velocityBefore.x,vz:velocityBefore.z,dt,grounded:onGround,sprinting});if(steered)horizontalVelocity.set(steered.x,steered.z);}const stepX=horizontalVelocity.x*dt,stepZ=horizontalVelocity.y*dt;const substeps=Math.max(1,Math.ceil(Math.max(Math.abs(stepX),Math.abs(stepZ))/.16));for(let step=0;step<substeps;step++)resolvePlayerMotion(stepX/substeps,stepZ/substeps);if(blockedAt(player.position.x+Math.sign(horizontalVelocity.x)*.42,player.position.z))horizontalVelocity.x=0;if(blockedAt(player.position.x,player.position.z+Math.sign(horizontalVelocity.y)*.42))horizontalVelocity.y=0;move.set(horizontalVelocity.x*dt,horizontalVelocity.y*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-102,102);player.position.z=THREE.MathUtils.clamp(player.position.z,-62,inCoastalShrine?58:52);if(onGround)coyoteTime=.14;else coyoteTime=Math.max(0,coyoteTime-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);if(jumpBuffer>0&&coyoteTime>0){vy=5.25+Math.min(.45,horizontalVelocity.length()*.075);onGround=false;coyoteTime=0;jumpBuffer=0;broadcastPlayerAction('nearby_jump');}if(!keys.Space&&vy>0)vy=Math.min(vy,3.05);const verticalSteps=Math.max(1,Math.ceil(dt/.02)),verticalDt=dt/verticalSteps;const floorY=interiorFloorHeightAt(player.position.x,player.position.z);
 if(shouldSnapToInteriorFloor(floorY,player.position.y,onGround)){player.position.y=floorY;vy=0;}
 else if(onGround&&floorY<player.position.y-.34)onGround=false;
 for(let verticalStep=0;verticalStep<verticalSteps;verticalStep++){vy-=16.2*verticalDt;const nextY=player.position.y+vy*verticalDt;if(nextY<=floorY){player.position.y=floorY;if(!onGround&&vy< -1)landingImpact=Math.min(1,Math.abs(vy)/8);if(vy<0)onGround=true;if(vy< -1&&inCoastalShrine&&Math.hypot(player.position.x-69,player.position.z-38)<2.9)spawnTidalRipple(player.position.x,player.position.z,1.8);vy=0;break;}else{player.position.y=nextY;onGround=false;}}if(activeVehicle){player.position.set(activeVehicle.mesh.position.x,0,activeVehicle.mesh.position.z);horizontalVelocity.set(0,0);}
-const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,horizontalSpeed,!onGround);const targetFacing=horizontalSpeed>.22?Math.atan2(-horizontalVelocity.x,-horizontalVelocity.y):yaw;const turnRate=horizontalSpeed>.22?THREE.MathUtils.lerp(7.2,sprinting?5.4:6.1,THREE.MathUtils.clamp(horizontalSpeed/5.5,0,1)):5.2;player.rotation.y+=Math.atan2(Math.sin(targetFacing-player.rotation.y),Math.cos(targetFacing-player.rotation.y))*Math.min(1,dt*turnRate);if(playerAvatarReady){
+const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,horizontalSpeed,!onGround);const targetFacing=horizontalSpeed>.22?Math.atan2(-horizontalVelocity.x,-horizontalVelocity.y):yaw;const turnRate=horizontalSpeed>.22?THREE.MathUtils.lerp(7.2,sprinting?5.4:6.1,THREE.MathUtils.clamp(horizontalSpeed/5.5,0,1)):5.2;if(player.userData.steer)player.rotation.y=player.userData.steer.facing;else player.rotation.y+=Math.atan2(Math.sin(targetFacing-player.rotation.y),Math.cos(targetFacing-player.rotation.y))*Math.min(1,dt*turnRate);if(playerAvatarReady){
  const forced=window.__ACCRA_DEBUG__?.forcedMotion||null;
  let actualSpeed=horizontalSpeed;if(forced==='Idle')actualSpeed=0;else if(forced==='Walk')actualSpeed=2.25;else if(forced==='Run')actualSpeed=4.8;
  const desired=forced||(inputForward<-.1&&playerActions.WalkBackward?'WalkBackward':(actualSpeed>3.25?'Run':actualSpeed>.18?'Walk':'Idle'));
@@ -3993,7 +4069,7 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
   if(playerMixer)playerMixer.update(dt);if(playerRetargetMixer)playerRetargetMixer.update(dt);
  }
  const horizontalSpeedDelta=(horizontalSpeed-(player.userData.animationSpeed??horizontalSpeed))/Math.max(dt,.001);player.userData.animationSpeed=horizontalSpeed;const rigPoseBase={},rigPositionBase={};if(playerRigBones)for(const [name,bone] of Object.entries(playerRigBones)){rigPoseBase[name]=bone.rotation.clone();if(!playerUsesAraRuntime&&bone.userData.homePosition)bone.position.copy(bone.userData.homePosition);rigPositionBase[name]=bone.position.clone();}if(playerHairState.bones?.length){for(const strand of playerHairState.bones){const windForce=(windVector.x*.2+windVector.y*.08)*(strand.weight||1),inertia=-horizontalVelocity.x*.026-vy*.006,target=THREE.MathUtils.clamp(windForce+inertia,-.2,.2);strand.velocity+=(target-strand.angle)*(playerHairState.hasBraids?9:6.5)*dt;strand.velocity*=Math.exp(-(playerHairState.hasBraids?4.1:5.4)*dt);strand.angle+=strand.velocity*dt;strand.bone.rotation.set(strand.rest.x+strand.angle*.35,strand.rest.y,strand.rest.z+strand.angle);}}if(playerHairState.guides?.length){const localWind=windVector.x*Math.cos(player.rotation.y)+windVector.y*Math.sin(player.rotation.y);for(const strand of playerHairState.guides){for(let j=1;j<strand.points.length;j++){const p=strand.points[j],old=strand.previous[j],vx=(p.x-old.x)*.985,vyHair=(p.y-old.y)*.985,vz=(p.z-old.z)*.985;strand.previous[j].copy(p);p.x+=vx+localWind*.32*dt*dt-horizontalVelocity.x*.012*dt*dt;p.y+=vyHair-4.8*dt*dt;p.z+=vz+windVector.y*.08*dt*dt;}for(let pass=0;pass<3;pass++){strand.points[0].copy(strand.root);for(let j=1;j<strand.points.length;j++){const delta=strand.points[j].clone().sub(strand.points[j-1]),distance=delta.length()||.0001;strand.points[j].copy(strand.points[j-1]).addScaledVector(delta,strand.rest[j]/distance);}}const tip=strand.points[3];strand.angle=tip.x-strand.root.x;strand.velocity=(strand.angle-(strand.previous[3].x-strand.root.x))/Math.max(dt,.001);for(let j=1;j<strand.points.length;j++){const a=strand.points[j-1],b=strand.points[j],direction=b.clone().sub(a),length=direction.length();const link=strand.links[j-1];link.position.copy(a).add(b).multiplyScalar(.5);link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());link.scale.y=length;}}}if(window.__ACCRA_DEBUG__)window.__ACCRA_DEBUG__.gaitDriverState={inputForward,inputStrafe,keys:{forward:!!keys.KeyW,back:!!keys.KeyS,left:!!keys.KeyA,right:!!keys.KeyD},mobileAxis:{active:mobileMoveAxis.active,x:mobileMoveAxis.x,y:mobileMoveAxis.y},activePlayerAnim,araJumpState,proceduralEnabled:playerProceduralGaitEnabled,rigReady:!!playerRigBones,onGround,horizontalSpeed:+horizontalSpeed.toFixed(3)};if(playerRigBones&&playerProceduralGaitEnabled&&araJumpState==='ground'&&activePlayerAnim!=='Jump'&&activePlayerAnim!=='JumpLand'){
- const lateral=THREE.MathUtils.clamp(inputStrafe,-1,1),backpedal=inputForward<-.1?1:0;
+ const body=bodyRelative(player.userData.steer,horizontalVelocity),lateral=THREE.MathUtils.clamp(body?body.strafe:inputStrafe,-1,1),backpedal=(body?body.forward<-.35:inputForward<-.1)?1:0;
  const commandedGaitSpeed=actualSpeed??horizontalSpeed,previousGaitRoot=player.userData.gaitRootSample;
  let gaitSpeed=commandedGaitSpeed;
  if(previousGaitRoot){
@@ -4025,9 +4101,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const turnDelta=THREE.MathUtils.euclideanModulo(player.rotation.y-(player.userData.animationYaw??player.rotation.y)+Math.PI,Math.PI*2)-Math.PI;
  player.userData.animationYaw=player.rotation.y;
  const turnLean=onGround?THREE.MathUtils.clamp(turnDelta/Math.max(dt,.001)*.022,-.16,.16):0;
- const braking=onGround?THREE.MathUtils.clamp(-horizontalSpeedDelta*.055,-.12,.16):0,lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
+ const braking=player.userData.accelLean=THREE.MathUtils.damp(player.userData.accelLean||0,onGround?THREE.MathUtils.clamp(horizontalSpeedDelta*.032,-.16,.13):0,8,dt),lean=THREE.MathUtils.clamp(-horizontalSpeedDelta*.028,-.12,.12);
  // Stride length follows speed; a full phase is one same-foot-to-same-foot stride.
- const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6),stanceRatio=THREE.MathUtils.clamp(Math.min(.62-.15*jogBlend-.13*runBlend,strideLegLength*.85/gaitLength),.22,.62),landingOffsetBase=THREE.MathUtils.clamp(stanceRatio*gaitLength*.5,.08,.42);
+ const strideLegLength=Math.max(.5,playerLegProportionState?.legLengthAfter||.78),cadenceHz=THREE.MathUtils.clamp(.72*Math.sqrt(Math.max(.05,gaitSpeed/strideLegLength)),.62,1.75),gaitLength=THREE.MathUtils.clamp(gaitSpeed/Math.max(.1,cadenceHz),.45,3.6)*(body&&Math.abs(lateral)>.7?.55:body&&backpedal?.75:1),stanceRatio=THREE.MathUtils.clamp(Math.min(.62-.15*jogBlend-.13*runBlend,strideLegLength*.85/gaitLength),.22,.62),landingOffsetBase=THREE.MathUtils.clamp(stanceRatio*gaitLength*.5,.08,.42);
  let gaitPhase=player.userData.gaitPhase||0;
  if(moving)gaitPhase+=gaitSpeed*dt/gaitLength*Math.PI*2;
  player.userData.gaitPhase=THREE.MathUtils.euclideanModulo(gaitPhase,Math.PI*2);
@@ -4048,10 +4124,10 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const travelAlignment=horizontalVelocity.lengthSq()>.0004?stepDirectionWorld.dot(travelVelocityDirection.normalize()):1;
  // Read the live input state at the gait update point. This avoids a stale movement snapshot
  // when the animation controller is advanced after keyboard state changes in the same frame.
- const gaitInputForward=mobileMoveAxis.active?-mobileMoveAxis.y:((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0));
- const gaitInputStrafe=mobileMoveAxis.active?mobileMoveAxis.x:((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0));
+ const gaitInputForward=body?body.forward:mobileMoveAxis.active?-mobileMoveAxis.y:((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0));
+ const gaitInputStrafe=body?body.strafe:mobileMoveAxis.active?mobileMoveAxis.x:((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0));
  const travelMode=Math.abs(gaitInputStrafe)>.35&&Math.abs(gaitInputForward)<.35?'strafe':gaitInputForward<-.1&&Math.abs(gaitInputStrafe)<.35?'backward':Math.abs(gaitInputForward)>.1&&Math.abs(gaitInputStrafe)>.35?'diagonal':moving?'forward':'idle';
- const landingOffset=landingOffsetBase*(travelMode==='strafe'?.58:travelMode==='backward'?.70:travelMode==='diagonal'?.80:1);
+ const landingOffset=(body&&travelMode==='strafe'?Math.min(.1,landingOffsetBase*.5):landingOffsetBase)*(travelMode==='strafe'?.58:travelMode==='backward'?.70:travelMode==='diagonal'?.80:1);
  const footGroundAt=(x,z)=>activeInteriorBuildingId!==null?interiorFloorHeightAt(x,z):coastalFootGroundHeightAt(x,z);
  const alignLandingToGround=(landing,footState,contact='heel')=>{
   const localOffset=contact==='toe'?footState.toeLocal:footState.heelLocal;
@@ -4076,7 +4152,11 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  const leg=(side,offset)=>{
   const p=THREE.MathUtils.euclideanModulo(phase/(Math.PI*2)+offset,1);
   const footState=restState[side.toLowerCase()],thigh=resolveBone(side+'UpLeg'),shin=resolveBone(side+'Leg'),ankleBone=resolveBone(side+'Foot');
-  if(footState.initialized&&footState.wasMoving!==moving)footState.initialized=false;
+  if(footState.initialized&&footState.wasMoving!==moving){
+   if(moving||!onGround){footState.initialized=false;}
+   else{footState.inSwing=false;footState.duty=1;footState.contactType='heel';GAIT_IK.offsetWorld.copy(footState.heelLocal).applyQuaternion(footState.lastFootQ);footState.planted.copy(footState.lastAnkle).add(GAIT_IK.offsetWorld);footState.planted.y=footGroundAt(footState.planted.x,footState.planted.z);}
+  }
+  if(moving)footState.settle=null;
   footState.wasMoving=moving;
   let duty=footState.initialized?(footState.duty??(moving?stanceRatio:1)):(moving?stanceRatio:1);
   // When speed rises from walking into a run, shorten an existing stance
@@ -4206,6 +4286,15 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
      targetWorld.copy(GAIT_IK.a).add(GAIT_IK.dir);
     }
    }
+   if(!moving){
+    const home=player.localToWorld(GAIT_IK.b.copy(footState.rest)),other=restState[side==='Left'?'right':'left'];
+    if(!footState.settle&&!other.settle&&Math.hypot(footState.lastAnkle.x-home.x,footState.lastAnkle.z-home.z)>.09)footState.settle={t:0,from:footState.lastAnkle.clone()};
+    if(footState.settle){
+     const step=footState.settle;step.t=Math.min(1,step.t+dt/.22);const k=step.t*step.t*(3-2*step.t);
+     targetWorld.copy(step.from).lerp(home,k);targetWorld.y+=Math.sin(Math.PI*k)*.08;stance=false;
+     if(step.t>=1){footState.settle=null;footState.initialized=false;}
+    }
+   }
    const poleWorld=shin.getWorldPosition(GAIT_IK.poleTarget).addScaledVector(forwardWorld,.42);
    ikError=solveGaitLegIK(thigh,shin,ankleBone,targetWorld,poleWorld);
    ankleBone.getWorldPosition(footState.lastAnkle);ankleBone.getWorldQuaternion(footState.lastFootQ);
@@ -4227,6 +4316,8 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  pose('Head',rising*.04+falling*.018-bodyBob*.18,-Math.sin(phase)*.012*gaitWeight,-lateral*.012-turnLean*.18);
  pose('LeftShoulder',0,0,-Math.sin(right.phase*Math.PI*2)*.014*gaitWeight);
  pose('RightShoulder',0,0,-Math.sin(left.phase*Math.PI*2)*.014*gaitWeight);
+ {const steer=player.userData.steer,head=resolveBone('Head');player.userData.headLook=THREE.MathUtils.damp(player.userData.headLook||0,THREE.MathUtils.clamp(steer?steer.look:0,-.9,.9),7,dt);if(head&&head.parent&&!playerUsesAraRuntime&&Math.abs(player.userData.headLook)>.01){head.parent.updateWorldMatrix(true,false);const parentQ=head.parent.getWorldQuaternion(ARM_AIM.parent),worldQ=ARM_AIM.root.copy(parentQ).multiply(head.quaternion),swivel=ARM_AIM.turn.setFromAxisAngle(ARM_AIM.up,player.userData.headLook);head.quaternion.copy(parentQ.invert()).multiply(swivel.multiply(worldQ));}}
+ if(heroAvatarMesh&&!playerUsesAraRuntime)heroAvatarMesh.rotation.z=-(player.userData.steer?.bank||0);
  const idleBlend=(1-gaitWeight)*(onGround?1:0);
  if(idleBlend>.001){
   const idleClock=clock.elapsedTime,breath=Math.sin(idleClock*1.25)*.010*idleBlend;
@@ -4250,9 +4341,9 @@ const horizontalSpeed=horizontalVelocity.length();updateMovementHud(sprinting,ho
  if(!playerUsesAraRuntime&&heroAvatarMesh){
   const arms=playerAvatarArms&&playerAvatarArms.model===heroAvatarMesh?playerAvatarArms:(playerAvatarArms={model:heroAvatarMesh,bones:armBones(heroAvatarMesh)});
   const sway=Math.sin(clock.elapsedTime*1.25)*.025*idleBlend,air=onGround?0:1;
-  const bend=.16*(1-gaitWeight)+elbowBend+air*.35,spread=.17+air*.3;
-  poseArm(arms.model,arms.bones,'Left',.04+sway+Math.cos(right.phase*Math.PI*2)*armSwing+air*.45,bend,spread);
-  poseArm(arms.model,arms.bones,'Right',.04+sway+Math.cos(left.phase*Math.PI*2)*armSwing+air*.45,bend,spread);
+  const bend=.16*(1-gaitWeight)+elbowBend+air*.35+runBlend*.25*gaitWeight,spread=.17+air*.3,swingArc=Math.min(armSwing,.6),carry=-.3*runBlend*gaitWeight;
+  poseArm(arms.model,arms.bones,'Left',.04+carry+sway+Math.cos(right.phase*Math.PI*2)*swingArc+air*.45,bend,spread);
+  poseArm(arms.model,arms.bones,'Right',.04+carry+sway+Math.cos(left.phase*Math.PI*2)*swingArc+air*.45,bend,spread);
  }
  if(window.__ACCRA_DEBUG__){
   window.__ACCRA_DEBUG__.gaitState={
