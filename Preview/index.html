@@ -45,7 +45,11 @@
 #mobile-controls .cluster{padding:9px;border:1px solid #e7d2aa35;border-radius:17px;background:linear-gradient(145deg,#081518eF,#101b1de8);box-shadow:0 10px 28px #0008;backdrop-filter:blur(10px)}
 #mobile-controls button{border:1px solid #e8d2aa55!important;border-radius:12px!important;background:linear-gradient(145deg,#243537,#111e20)!important;color:#f8ead4!important;font-weight:850!important;text-shadow:0 1px 3px #000!important;box-shadow:inset 0 1px #ffffff18,0 3px 8px #0006!important;touch-action:none;user-select:none;-webkit-user-select:none}
 #mobile-controls button:active,#mobile-controls button.is-pressed{transform:translateY(1px) scale(.96);background:linear-gradient(145deg,#9d7446,#5b422b)!important;border-color:#f3cb91!important}
-#mobile-controls .primary-actions button:first-child{background:linear-gradient(145deg,#9a7548,#5a402a)!important;border-color:#f1c88c!important}
+#mobile-controls #use-prompt{position:absolute!important;right:calc(100% + 10px);bottom:8px;width:76px;height:76px;min-height:0!important;padding:6px;border-radius:50%!important;background:linear-gradient(145deg,#b98d52,#6a4a2c)!important;border:2px solid #ffe0ad!important;font-size:11px!important;line-height:1.15;letter-spacing:.04em;box-shadow:0 0 0 5px #f1c88c33,0 10px 24px #000a!important;animation:use-pop .22s ease-out}
+#mobile-controls #use-prompt[hidden]{display:none!important}
+#mobile-controls #use-prompt.pressed{transform:scale(.93)}
+#mobile-controls .primary-actions [data-toggle]{grid-column:1/-1}
+@keyframes use-pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
 #mobile-controls .secondary-actions{border-radius:14px!important}
 #mobile-controls .look-hint{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);font-size:9px;letter-spacing:.1em;color:#f0dfc4}
 @media(max-width:760px),(pointer:coarse){
@@ -166,7 +170,7 @@
 <div id="hud"><div class="brand">ACCRA STREETS<span>COASTAL DISTRICT / PLAYABLE PREVIEW</span></div><canvas id="minimap" width="180" height="180" aria-label="Nearby street map"></canvas><div id="help"><strong>WASD</strong> Move<br><strong>SHIFT</strong> Sprint · <strong>SPACE</strong> Jump<br><strong>V</strong> First / third person<br><strong>E</strong> Interact · collect essence<br><strong>F</strong> Strike · <strong>G</strong> Bind weakened spirit<br><strong>Q</strong> Dodge · <strong>J</strong> Journal · <strong>R</strong> Tropical rain<br><strong>T</strong> Allies attack · <strong>H</strong> hold/follow</div><div id="cross"></div><div id="mission"><b>NEIGHBOURHOOD SURVIVAL</b>Build trust with residents, take on local work and explore after dark. Conquer folklore spirits, collect their essence and command them as allies.</div><div id="toast"></div></div>
 <div id="mobile-controls" aria-label="Touch game controls">
 <div class="cluster movement-cluster"><div class="analog-label">MOVE</div><div class="analog-stick" id="move-stick" role="application" aria-label="Drag joystick to move"><div class="analog-ring"></div><div class="analog-thumb" id="move-thumb"></div></div></div>
-<div class="cluster action-cluster"><div class="actions primary-actions"><button data-tap="KeyE">USE</button><button data-hold="Space">JUMP</button><button data-hold="ShiftLeft">RUN</button><button type="button" data-toggle="secondary" aria-expanded="false">MORE</button></div><div class="secondary-actions" hidden><button data-tap="KeyF">STRIKE</button><button data-tap="KeyG">BIND</button><button data-tap="KeyQ">DODGE</button><button data-tap="KeyV">CAMERA</button><button data-tap="KeyJ">JOURNAL</button><button data-tap="KeyR">RAIN</button><button data-tap="KeyT">ALLIES</button><button data-tap="KeyH">HOLD</button></div></div>
+<div class="cluster action-cluster"><button type="button" id="use-prompt" data-tap="KeyE" hidden></button><div class="actions primary-actions"><button data-hold="Space">JUMP</button><button data-hold="ShiftLeft">RUN</button><button type="button" data-toggle="secondary" aria-expanded="false">MORE</button></div><div class="secondary-actions" hidden><button data-tap="KeyF">STRIKE</button><button data-tap="KeyG">BIND</button><button data-tap="KeyQ">DODGE</button><button data-tap="KeyV">CAMERA</button><button data-tap="KeyJ">JOURNAL</button><button data-tap="KeyR">RAIN</button><button data-tap="KeyT">ALLIES</button><button data-tap="KeyH">HOLD</button></div></div>
 <div class="look-hint">DRAG OPEN SCREEN TO LOOK AROUND</div></div>
 <div id="boot-error" role="alert"><div class="error-card"><h2>THE STREET COULDN'T LOAD</h2><p id="boot-error-message">The browser couldn't start the 3D preview.</p><p>Check your connection, then reload. If this keeps happening, send us the message above.</p><button type="button" onclick="location.reload()">RELOAD GAME</button></div></div>
 <script>
@@ -1413,7 +1417,7 @@ let lastMovementHudState='',lastMovementHudSpeed=-1,lastMovementHudEnergy=-1,las
  if(nearShrineEntrance){title=coastalCacheQuest.claimed?'Hidden coastal shrine':'Sealed coastal arch';copy=coastalCacheQuest.claimed?'A forgotten grotto lies beyond the stone arch.':'The stone arch is sealed. The fisher may know its secret.';prompt=coastalCacheQuest.claimed?'E · Enter the hidden grotto':'Recover the fisher’s coastal cache';}
  if(nearShrineAltar){title='Ancient coastal altar';copy=neighbourhoodSocial.coastalShrineBlessing?'The spirit ward is bound to you.':'An old coastal presence waits at the altar.';prompt=neighbourhoodSocial.coastalShrineBlessing?'Ward active · +15 health · 20% resistance':'E · Receive the coastal ward';}
  const value=[title,copy,prompt,neighbourhoodSocial.reputation].join('|');if(value===lastStreetHudText)return;lastStreetHudText=value;
- document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
+ document.getElementById('street-hud-title').textContent=title;document.getElementById('street-hud-copy').textContent=copy;document.getElementById('street-hud-prompt').textContent=mobileDevice?prompt.replace(/^E\s*·\s*/,'TAP · '):prompt;document.getElementById('street-hud-reputation').textContent='LOCAL REPUTATION · '+(neighbourhoodSocial.reputation>0?'+':'')+neighbourhoodSocial.reputation;
 }
 function beginCommunityQuest(npcIndex){
  const quest=neighbourhoodSocial.communityQuest;
@@ -3197,7 +3201,42 @@ function recolorHero(index){
 }
 
 let yaw=0,pitch=0,third=true,locked=false,vy=0,onGround=true,coyoteTime=0,jumpBuffer=0,landingImpact=0,activeInteriorBuildingId=null,nightMode=false,worldHour=7,nightBlend=0,lastWorldClockMinute=-1,worldClockStartMs=(()=>{try{const key='accra-streets-world-clock-anchor-v1',saved=Number(localStorage.getItem(key));if(Number.isFinite(saved)&&saved>0&&saved<=Date.now())return saved;const now=Date.now();localStorage.setItem(key,String(now));return now;}catch{return Date.now();}})(),sprintRecoveryDelay=0;const keys={},horizontalVelocity=new THREE.Vector2();const smokeTestMode=new URLSearchParams(location.search).has('smoke');const toast=document.getElementById('toast');let toastTimer=0;
-function say(t){toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
+// Names what the E key would do right here, in the same order as the KeyE handler,
+// so touch players get a button only when there is something to use.
+const usePrompt=document.getElementById('use-prompt');
+const houseVerbs={light:'LIGHT',radio:'RADIO',fan:'FAN',photo:'LOOK',wardrobe:'WARDROBE',window:'WINDOW',stove:'STOVE',water:'WATER',drawer:'OPEN',book:'READ',mirror:'MIRROR'};
+// Things inside a home are only usable from inside it, not through its walls.
+function reachableItem(o){return o.houseId===undefined||o.houseId===activeInteriorBuildingId||(activeInteriorBuildingId===null&&Math.abs(player.position.x-(-58+o.houseId*9.5))<3.85&&player.position.z<-23-(o.houseId%2)*1.5+(10+(o.houseId%3)*2)/2-.2);}
+function nearbyAction(){
+ if(!document.body.classList.contains('game-active')||sleepState.phase!=='awake'||conversationPanel.style.display==='block')return '';
+ const px=player.position.x,pz=player.position.z,near=(x,z,r)=>Math.hypot(px-x,pz-z)<r;
+ let item=null,itemDistance=2;
+ for(const o of interactables){const d=Math.hypot(px-o.x,pz-o.z);if(d<itemDistance&&reachableItem(o)){item=o;itemDistance=d;}}
+ const itemAction=()=>!item||item.label.startsWith('Staircase:')?'':item.label.startsWith('Bed:')?(activeInteriorBuildingId===item.houseId?'SLEEP':''):item.houseAction?(houseVerbs[item.houseAction]||'LOOK'):item.label.includes('Shop counter')?'BUY WATER':item.label.includes('Sit down')?'REST':'LOOK';
+ if(activeInteriorBuildingId!==null){
+  const inside=colliders.find(c=>c.kind==='door'&&c.meta?.building===activeInteriorBuildingId);
+  return inside&&Math.hypot(px-inside.meta.x,pz-inside.meta.z)<=2.35?'LEAVE':itemAction();
+ }
+ if(activeVehicle)return 'GET OUT';
+ const door=colliders.find(c=>c.kind==='door'&&near(c.meta.x,c.meta.z,2.35));
+ if(door)return !door.meta.open?'OPEN DOOR':pz>door.meta.z-.45?'GO IN':'GO OUT';
+ if(traffic.some(t=>near(t.mesh.position.x,t.mesh.position.z,3.4)))return 'DRIVE';
+ if(lootDrops.some(d=>near(d.x,d.z,2.1)))return 'COLLECT';
+ if(folkloreCreatures.some(c=>c.alive&&c.mesh.visible&&near(c.mesh.position.x,c.mesh.position.z,4.2)))return 'SIZE UP';
+ if(item?.label==='Coastal shrine entrance')return !coastalCacheQuest.claimed?'LOOK':inCoastalShrine?'LEAVE':'ENTER';
+ if(item?.label==='Ancient coastal altar')return inCoastalShrine?'ALTAR':'LOOK';
+ if(coastalCacheQuest.status==='active'&&near(62,27,3.25))return 'RECOVER';
+ const atStop=near(8,1.2,3.2);
+ if(courierQuest.status==='carrying'&&atStop)return 'DELIVER';
+ if(pedestrians.some(p=>near(p.mesh.position.x,p.mesh.position.z,2.65)))return 'TALK';
+ return itemAction()||(atStop?'TROTRO':'');
+}
+let shownAction='';
+function updateUsePrompt(){
+ if(!usePrompt)return;const action=nearbyAction();if(action===shownAction)return;shownAction=action;
+ usePrompt.hidden=!action;usePrompt.textContent=action;usePrompt.setAttribute('aria-label',action?'Interact: '+action:'Interact');
+}
+function say(t){if(mobileDevice)t=String(t).replace(/W accelerate · S brake\/reverse · A\/D steer · E exit\./,'Use the stick to drive · tap GET OUT to leave.').replace(/press E( again)?/gi,'tap the button$1');toast.textContent=t;toast.style.opacity=1;toastTimer=2.2}
 const sleepState={phase:'awake',elapsed:0,houseId:null};
 const sleepOverlay=document.createElement('div');
 sleepOverlay.id='sleep-overlay';
@@ -3298,7 +3337,7 @@ document.addEventListener('keydown',e=>{if(sleepState.phase!=='awake'){e.prevent
  const nearbyVehicle=traffic.filter(t=>Math.hypot(player.position.x-t.mesh.position.x,player.position.z-t.mesh.position.z)<3.4).sort((a,b)=>Math.hypot(player.position.x-a.mesh.position.x,player.position.z-a.mesh.position.z)-Math.hypot(player.position.x-b.mesh.position.x,player.position.z-b.mesh.position.z))[0];
  if(activeVehicle){const vehicle=activeVehicle;player.position.set(vehicle.mesh.position.x,0,vehicle.mesh.position.z+2.1);vehicle.speed=0;vehicle.targetSpeed=vehicle.direction>0?5.2:-4.1;activeVehicle=null;player.visible=third&&!activeVehicle;say('Exited the vehicle. Press E beside a vehicle to drive again.');return;}
  if(!door&&nearbyVehicle){activeVehicle=nearbyVehicle;activeVehicle.speed=0;activeVehicle.targetSpeed=0;player.position.set(activeVehicle.mesh.position.x,0,activeVehicle.mesh.position.z);horizontalVelocity.set(0,0);player.visible=false;say('VEHICLE ENTERED · W accelerate · S brake/reverse · A/D steer · E exit.');return;}
- if(door){const m=door.meta;if(!m.open){m.open=true;m.doorLeaf.rotation.y=-Math.PI/2;m.doorLeaf.position.x=m.x-.66;say(['Door open · press E again or walk through to enter the home.','Shop open · press E again or walk through to browse.','Workshop open · press E again or walk through to enter.'][m.building%3]);}else{const outside=player.position.z>m.z-.45;if(outside){player.position.set(m.x,0,m.insideZ);horizontalVelocity.set(0,0);vy=0;onGround=true;activeInteriorBuildingId=m.building;say('You enter the building. Return to the entrance and press E to leave.');}else{player.position.set(m.x,0,m.exitZ+.42);horizontalVelocity.set(0,0);vy=0;onGround=true;activeInteriorBuildingId=null;say('You step outside.');}m.open=false;m.doorLeaf.rotation.y=0;m.doorLeaf.position.x=m.x;}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.filter(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0).sort((a,b)=>Math.hypot(player.position.x-a.x,player.position.z-a.z)-Math.hypot(player.position.x-b.x,player.position.z-b.z))[0];if(loot){playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);neighbourhoodSocial.spiritEssence=(neighbourhoodSocial.spiritEssence||0)+1;saveSocial();scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +1 spirit essence · +12 health · +35 stamina. Shrine bonds require 3 shards.');savePlayerProgress()}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(item&&item.label==='Coastal shrine entrance'){
+ if(door){const m=door.meta;if(!m.open){m.open=true;m.doorLeaf.rotation.y=-Math.PI/2;m.doorLeaf.position.x=m.x-.66;say(['Door open · press E again or walk through to enter the home.','Shop open · press E again or walk through to browse.','Workshop open · press E again or walk through to enter.'][m.building%3]);}else{const outside=player.position.z>m.z-.45;if(outside){player.position.set(m.x,0,m.insideZ);horizontalVelocity.set(0,0);vy=0;onGround=true;activeInteriorBuildingId=m.building;say('You enter the building. Return to the entrance and press E to leave.');}else{player.position.set(m.x,0,m.exitZ+.42);horizontalVelocity.set(0,0);vy=0;onGround=true;activeInteriorBuildingId=null;say('You step outside.');}m.open=false;m.doorLeaf.rotation.y=0;m.doorLeaf.position.x=m.x;}}else{const loot=lootDrops.find(d=>Math.hypot(player.position.x-d.x,player.position.z-d.z)<2.1);const spirit=folkloreCreatures.find(c=>c.alive&&c.mesh.visible&&Math.hypot(player.position.x-c.mesh.position.x,player.position.z-c.mesh.position.z)<4.2);const item=interactables.filter(o=>Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0&&reachableItem(o)).sort((a,b)=>Math.hypot(player.position.x-a.x,player.position.z-a.z)-Math.hypot(player.position.x-b.x,player.position.z-b.z))[0];if(loot){playerCombat.health=Math.min(playerCombat.maxHealth,playerCombat.health+12);playerCombat.stamina=Math.min(100,playerCombat.stamina+35);neighbourhoodSocial.spiritEssence=(neighbourhoodSocial.spiritEssence||0)+1;saveSocial();scene.remove(loot.mesh);lootDrops.splice(lootDrops.indexOf(loot),1);say('Essence claimed: +1 spirit essence · +12 health · +35 stamina. Shrine bonds require 3 shards.');savePlayerProgress()}else if(spirit)say(spirit.kind+' · '+Math.ceil(spirit.hp)+' / '+spirit.maxHp+' vitality. Press F to strike; Q to dodge.');else if(item&&item.label==='Coastal shrine entrance'){
  if(!coastalCacheQuest.claimed)say('The stone arch is sealed. The fisher may know how to open it.');
  else if(inCoastalShrine){inCoastalShrine=false;player.position.set(67.2,0,30);say('You leave the hidden grotto. The sea breeze returns.');}
  else{inCoastalShrine=true;player.position.set(66.4,0,31.2);neighbourhoodSocial.events++;saveSocial();say('HIDDEN COASTAL GROTTO · You found a forgotten shrine beyond the market path.');}
@@ -3903,7 +3942,7 @@ for(const t of traffic){
 }
 
 // Crowd agents follow sidewalk patrol lanes, steer around one another and react to the player/traffic.
-updateStreetInteractionHud();courierMarker.visible=courierQuest.status==='carrying';if(courierMarker.visible){const pulse=1+Math.sin(clock.elapsedTime*3.2)*.12;courierRing.scale.setScalar(pulse);courierPin.rotation.y=clock.elapsedTime*1.1;courierBeam.material.opacity=.12+.07*(.5+.5*Math.sin(clock.elapsedTime*2.4));}
+updateStreetInteractionHud();updateUsePrompt();courierMarker.visible=courierQuest.status==='carrying';if(courierMarker.visible){const pulse=1+Math.sin(clock.elapsedTime*3.2)*.12;courierRing.scale.setScalar(pulse);courierPin.rotation.y=clock.elapsedTime*1.1;courierBeam.material.opacity=.12+.07*(.5+.5*Math.sin(clock.elapsedTime*2.4));}
 pedestrianSimulationAccumulator+=dt;
 const runPedestrianSimulation=!mobileDevice||pedestrianSimulationAccumulator>=.12;
 const pedestrianDt=mobileDevice?Math.min(pedestrianSimulationAccumulator,.2):dt;

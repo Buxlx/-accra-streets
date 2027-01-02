@@ -74,3 +74,10 @@ under the ground, so the stretch now only applies below a 0.42 leg ratio and the
 
 Research behind the numbers: walk-to-run transition about 2 m/s (1.6 backward), head leads turns by
 0.2 to 0.6 s, speed drops from about 1.38 to 1.06 m/s in sharp turns, steady walking in about 3 steps.
+
+## Touch interact button
+
+The always-visible USE button is now `#use-prompt`, shown only when `nearbyAction()` finds
+something and labelled with the action. `nearbyAction` mirrors the order of the KeyE handler:
+change both together when adding an interaction. Items inside a home are only reachable from
+inside it (`reachableItem`), for keyboard too.
