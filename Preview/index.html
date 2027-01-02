@@ -256,7 +256,17 @@ showcaseHost.addEventListener('pointerdown',e=>{showcaseDragging=true;showcaseLa
 showcaseHost.addEventListener('pointermove',e=>{if(!showcaseDragging)return;const dx=e.clientX-showcaseLastX;showcaseLastX=e.clientX;showcasePivot.rotation.y+=dx*.012});
 showcaseHost.addEventListener('pointerup',()=>{showcaseDragging=false});
 showcaseHost.addEventListener('pointercancel',()=>{showcaseDragging=false});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8c0bc);scene.fog=new THREE.FogExp2(0xa8c0bc,.0058);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcc3b8);scene.fog=new THREE.FogExp2(0xbcc3b8,.0058);
+// A gradient sky: coastal blue overhead settling into a warm chalk haze. The horizon
+// always matches the fog and follows the day/night colour, so distance still blends.
+const skyUniforms={horizon:{value:new THREE.Color(0xbcc3b8)},zenith:{value:new THREE.Color(0x6492b4)}};
+const skyZenithTint=new THREE.Color().setRGB(.25,.52,.95),skyRainTint=new THREE.Color().setRGB(.68,.74,.8);
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,24,12),new THREE.ShaderMaterial({uniforms:skyUniforms,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,
+ vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'uniform vec3 horizon;uniform vec3 zenith;varying vec3 vDir;void main(){gl_FragColor=vec4(mix(horizon,zenith,smoothstep(0.01,0.5,vDir.y)),1.0);\n#include <colorspace_fragment>\n}'}));
+skyDome.renderOrder=-10;skyDome.frustumCulled=false;skyDome.userData.keepSeparate=true;
+skyDome.onBeforeRender=(r,sc,cam)=>{skyDome.position.copy(cam.position);skyDome.updateMatrixWorld();};
+scene.add(skyDome);
 // A procedural equirectangular environment gives every PBR surface a coherent
 // outdoor reflection source. It is generated once on the GPU-friendly canvas path;
 // this is not a fake claim of HDR ray tracing or an expensive real-time sky pass.
@@ -296,7 +306,7 @@ if(typeof PerformanceObserver!=='undefined'){
 // rAF is paused in hidden tabs on most browsers; do not count background time as a game hitch.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){qualityProfile.lastFrame=0;}else{qualityProfile.lastFrame=0;framePaceIndex=0;framePaceCount=0;framePaceSummaryElapsed=0;framePaceStutters=0;qualityProfile.frameP90Ms=0;qualityProfile.frameP99Ms=0;qualityProfile.refreshFrameMs=0;qualityProfile.refreshHz=0;qualityProfile.lastAdjust=performance.now();}});
 function updatePerformance(now){if(!qualityProfile.lastFrame){qualityProfile.lastFrame=now;return;}const rawElapsed=Math.max(1,now-qualityProfile.lastFrame),elapsed=Math.min(100,rawElapsed);qualityProfile.lastFrame=now;qualityProfile.frameMs=qualityProfile.frameMs?qualityProfile.frameMs*.9+elapsed*.1:elapsed;framePaceSamples[framePaceIndex]=rawElapsed;framePaceIndex=(framePaceIndex+1)%framePaceSamples.length;framePaceCount=Math.min(framePaceCount+1,framePaceSamples.length);framePaceSummaryElapsed+=rawElapsed;if(rawElapsed>50)framePaceStutters++;if(framePaceSummaryElapsed>=1000&&framePaceCount>=20){const sorted=Array.from(framePaceSamples.subarray(0,framePaceCount)).sort((a,b)=>a-b);qualityProfile.refreshFrameMs=sorted[Math.max(0,Math.floor((sorted.length-1)*.2))];qualityProfile.refreshHz=1000/Math.max(1,qualityProfile.refreshFrameMs);qualityProfile.frameP90Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.9)-1)];qualityProfile.frameP99Ms=sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*.99)-1)];qualityProfile.stutters=framePaceStutters;framePaceStutters=0;framePaceSummaryElapsed=0;}qualityProfile.samples++;qualityProfile.fps=1000/Math.max(1,qualityProfile.frameMs);if(document.body.classList.contains('game-active')&&qualityProfile.mode==='AUTO'&&now-qualityProfile.lastAdjust>900&&qualityProfile.samples>60&&framePaceCount>=60&&qualityProfile.refreshFrameMs>0){qualityProfile.lastAdjust=now;const oldScale=qualityProfile.scale;const gpuBound=gpuFrameTimer.ext?gpuFrameTimer.lastMs>13.8:false,cpuBound=lastFrameCpuMs>12.5;const p90=qualityProfile.frameP90Ms,p99=qualityProfile.frameP99Ms,refreshFrameMs=qualityProfile.refreshFrameMs;const target60FrameBudgetMs=1000/60;const overloaded=p90>target60FrameBudgetMs*1.08||p99>target60FrameBudgetMs*2.04;const comfortable=p90<target60FrameBudgetMs*.93&&p99<target60FrameBudgetMs*1.68;if(overloaded&&(gpuFrameTimer.ext?gpuBound:!cpuBound)){qualityProfile.scale=Math.max(qualityProfile.min,qualityProfile.scale-(p99>48?.12:.06));}else if(comfortable&&(!gpuFrameTimer.ext||gpuFrameTimer.lastMs<10.5)&&!cpuBound){qualityProfile.scale=Math.min(qualityProfile.max,qualityProfile.scale+.025);}if(Math.abs(oldScale-qualityProfile.scale)>.015){renderer.setPixelRatio(qualityProfile.scale);resizePostProcessing();}if(!mobileDevice){const shadowBudgetOk=p90<18.5&&p99<35;if(renderer.shadowMap.enabled!==shadowBudgetOk){renderer.shadowMap.enabled=shadowBudgetOk;sun.castShadow=shadowBudgetOk;sun.shadow.map?.dispose();sun.shadow.map=null;}}}if(qualityProfile.samples%30===0){const stable=qualityProfile.samples>60&&framePaceCount>=60&&qualityProfile.refreshFrameMs>0;perfHud.textContent=(stable?Math.round(qualityProfile.fps)+' FPS':'WARMING UP')+' · '+qualityProfile.scale.toFixed(2)+'×'+(stable?' · P90 '+Math.round(qualityProfile.frameP90Ms)+'ms · CPU '+Math.round(lastFrameCpuMs)+'ms'+(gpuFrameTimer.ext?' · GPU '+Math.round(gpuFrameTimer.lastMs)+'ms':'')+' · '+Math.round(qualityProfile.refreshHz)+'Hz':'');const pressure=qualityProfile.refreshFrameMs?qualityProfile.frameP90Ms/qualityProfile.refreshFrameMs:0;perfHud.style.color=pressure>1.35?'#ffb28d':pressure>1.15?'#f2d28c':'#bce9c9';}if(document.body.classList.contains('game-active'))evaluateAutoPostProcessing(now);}
-const hemiLight=new THREE.HemisphereLight(0xd9e8df,0x6b5140,2.0);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=!mobileDevice;sun.shadow.mapSize.set(mobileDevice?512:1024,mobileDevice?512:1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.018;sun.shadow.radius=2.2;sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=36;sun.shadow.camera.bottom=-36;sun.shadow.camera.near=.5;sun.shadow.camera.far=145;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);scene.add(sun.target);
+const hemiLight=new THREE.HemisphereLight(0xcfe2e4,0x7d5642,2.0);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffd29a,3.2);sun.position.set(-35,55,25);sun.castShadow=!mobileDevice;sun.shadow.mapSize.set(mobileDevice?512:1024,mobileDevice?512:1024);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.018;sun.shadow.radius=2.2;sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=36;sun.shadow.camera.bottom=-36;sun.shadow.camera.near=.5;sun.shadow.camera.far=145;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);scene.add(sun.target);
 // Screen-space AO and bloom are available on desktop HIGH/CINEMATIC tiers.
 // AUTO only enables them after sustained headroom; mobile keeps baked/material AO.
 let worldComposer=null,ssaoPass=null,bloomPass=null,outputPass=null,volumetricFogVolume=null;
@@ -513,7 +523,10 @@ function tileSurface(material,repeatX,repeatY){
  return material;
 }
 const plaster=[0xb98d70,0xd1b58c,0x8d9a83,0xc5a58e,0x9d7770,0xd4c6a5].map(c=>weathered(c));
-const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(0x9b896b,.99),18,12),road=tileSurface(weathered(0x353b3b,.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=chromePBR,leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
+// surfaceMaps darkens the colour it is given (it is linearised twice), so the road and
+// the red earth pre-encode theirs to show the tone written here: charcoal and laterite.
+const shownTone=hex=>new THREE.Color(hex).convertLinearToSRGB().getHex();
+const concrete=weathered(0x827f73),coastalSoil=tileSurface(weathered(shownTone(0x76573f),.99),18,12),road=tileSurface(weathered(shownTone(0x3a3d3e),.97),28,3),tar=mat(0x282f30),cream=mat(0xd9c6a0),blue=mat(0x276b83,.55),white=mat(0xd9ded7),dark=mat(0x202b2b),metal=chromePBR,leaf=mat(0x365d43),leaf2=mat(0x587449),orange=mat(0xc87838),awning=mat(0xd0a15f);
 coastalSoil.normalScale.set(.72,.72);coastalSoil.bumpScale=.052;coastalSoil.roughness=.985;
 road.normalScale.set(.68,.68);road.bumpScale=.028;road.roughness=.985;
 road.roughnessMap=makeRoughnessMap(.91,.13,43,false);road.roughnessMap.repeat.set(34,4);road.roughnessMap.needsUpdate=true;
@@ -565,7 +578,7 @@ function ground(){makeCoastalGround();box(0,.015,0,210,.12,15,road,false);box(0,
 ground();
 // Street-surface realism: patched asphalt, worn lane paint, inspection covers,
 // open roadside drains, paving joints and sagging overhead utility cables.
-const asphaltPatch=tileSurface(weathered(0x414342,.99),15,2),asphaltScar=tileSurface(weathered(0x252b2b,.995),19,2),pavingJoint=weathered(0x716e62,.985),drainMetal=mat(0x343d3b,.62,.55);
+const asphaltPatch=tileSurface(weathered(shownTone(0x343738),.99),15,2),asphaltScar=tileSurface(weathered(shownTone(0x2a2d2e),.995),19,2),pavingJoint=weathered(0x716e62,.985),drainMetal=mat(0x343d3b,.62,.55);
 for(let i=0;i<34;i++){
  const x=-68+i*4.1,z=((i*17)%11)-5.5;
  const patch=box(x,.083,z,1.2+(i%4)*.45,.012,.45+(i%3)*.2,asphaltPatch,false);
@@ -1033,14 +1046,69 @@ if(i%10===0){
  for(let q=-4;q<=4;q++)box(x+q*.34,1.5,frontZ+.6,.07,2.8,.10,archRoof,false);
 }
 box(x,h+.18,z,w+.2,.35,d+.2,archRoof);box(x,1.55,z+d/2+.08,w*.84,2.8,.16,dark);box(x,3.15,z+d/2+.18,w*.88,.18,.35,awning);for(let f=0;f<Math.floor(h/3.1);f++){for(let j=0;j<2;j++){const wx=x+(j-.5)*w*.48;box(wx,4.2+f*2.65,z+d/2+.12,1.35,1.35,.16,blue);box(wx,4.2+f*2.65,z+d/2+.23,1.48,.09,.1,white);box(wx,4.2+f*2.65,z+d/2+.25,.08,1.4,.1,metal);}}box(x,h+.5,z,w*.42,.35,d*.3,mat(0x827d6b));cyl(x+w*.27,h+.95,z,0.75,.75,.9,mat(0x8b9690),16);box(x-w*.25,1.7,z+d/2+.3,1.2,2.2,.15,mat(0x7c5137));}
+// Accra art direction: Tropical Modernism, where European modern design met Ghana's
+// climate and craft. Shade screens carry adinkra motifs (Adinkrahene: concentric
+// rings, leadership; Akoma: the heart, patience), awnings take strip-woven cloth
+// stripes, and shops are lettered by hand. All names are fictional.
+function artTexture(width,height,paint){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;paint(canvas.getContext('2d'));const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return texture;}
+function akomaPath(g,x,y,r){g.beginPath();g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.5,y-r*.05,x-r*.75,y-r*1.3,x,y-r*.42);g.bezierCurveTo(x+r*.75,y-r*1.3,x+r*1.5,y-r*.05,x,y+r);g.closePath();}
+function paintAdinkrahene(g,x,y,r){g.lineWidth=r*.18;for(const k of [.9,.57]){g.beginPath();g.arc(x,y,r*k,0,Math.PI*2);g.stroke();}g.beginPath();g.arc(x,y,r*.24,0,Math.PI*2);g.fill();}
+const signNames=['ADOM PROVISIONS','SANKOFA CUTS','NHYIRA PHONE CLINIC',"GOD'S TIME CHOP BAR",'AKWAABA COLD STORE','NO RUSH TAILORING','ODO FABRICS','NKƆSOƆ HARDWARE','SEA NEVER DRY FISH','ANIGYE JUICE BAR','PATIENCE PAYS PARTS','EBENEZER PRINTS','PEACE & LOVE SALON'];
+const signPaints=[['#2f5a5c','#f1e4c6','#17302f'],['#e6d6b0','#8c3b2a','#c79a4a'],['#2d4a73','#f0c75e','#16233a'],['#a85a45','#f4e6cc','#5a2b20'],['#d2a24a','#1f3a30','#f3e3bd']];
+const signAtlas=artTexture(640,80*signNames.length,g=>{
+ signNames.forEach((name,i)=>{const [back,ink,shade]=signPaints[i%signPaints.length],top=i*80;
+  g.fillStyle=back;g.fillRect(0,top,640,80);
+  for(let k=0;k<70;k++){g.fillStyle=k%2?'rgba(255,245,220,.07)':'rgba(30,20,15,.07)';g.fillRect((k*97+i*41)%640,top+(k*13)%78,26+(k*7)%60,2);}
+  g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(7,top+7,626,66);
+  g.strokeStyle=ink;g.fillStyle=ink;
+  if(i%2){for(const x of [40,600]){akomaPath(g,x,top+40,17);g.fill();}}else{for(const x of [40,600])paintAdinkrahene(g,x,top+40,22);}
+  let size=42;g.font='900 '+size+'px "Arial Black",Impact,system-ui,sans-serif';
+  while(g.measureText(name).width>500&&size>22){size-=2;g.font='900 '+size+'px "Arial Black",Impact,system-ui,sans-serif';}
+  g.textBaseline='middle';let x=320-g.measureText(name).width/2;
+  [...name].forEach((letter,k)=>{const y=top+42+Math.sin(k*2.3+i)*1.4;g.fillStyle=shade;g.fillText(letter,x+3,y+3);g.fillStyle=ink;g.fillText(letter,x,y);x+=g.measureText(letter).width;});
+ });
+});
+function signGeometry(row,width,height){const geometry=new THREE.PlaneGeometry(width,height),uv=geometry.attributes.uv,rows=signNames.length;for(let k=0;k<uv.count;k++)uv.setY(k,1-(row+1)/rows+uv.getY(k)/rows);return geometry;}
+const signGeometries=[];
+function hangSign(row,x,y,z,width,height,turn=0){const geometry=signGeometry(row%signNames.length,width,height);geometry.rotateY(turn);geometry.translate(x,y,z);signGeometries.push(geometry);}
+// Breeze blocks: one tile is two by two blocks, half a metre each.
+const breezeTexture=artTexture(256,256,g=>{
+ for(let row=0;row<2;row++)for(let col=0;col<2;col++){const x=col*128,y=row*128,cx=x+64,cy=y+64;
+  g.globalCompositeOperation='source-over';g.fillStyle='#f2ead9';g.fillRect(x,y,128,128);g.strokeStyle='#b9ab93';g.lineWidth=7;g.strokeRect(x+3,y+3,122,122);
+  g.globalCompositeOperation='destination-out';
+  if((row+col)%2===0){g.lineWidth=15;for(const r of [43,21]){g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();}
+   g.globalCompositeOperation='source-over';g.fillStyle='#f2ead9';g.fillRect(cx-4,y+8,8,112);g.fillRect(x+8,cy-4,112,8);}
+  else{akomaPath(g,cx,cy+3,44);g.fill();g.globalCompositeOperation='source-over';g.fillStyle='#f2ead9';akomaPath(g,cx,cy+3,20);g.fill();g.fillRect(cx-4,y+8,8,112);}
+ }
+ g.globalCompositeOperation='source-over';
+});
+breezeTexture.wrapS=breezeTexture.wrapT=THREE.RepeatWrapping;
+const breezeGeometries=[],breezeRecess=mat(0x3b2f28,.96);
+function breezeScreen(x,bottom,front,width,height,hex){
+ const geometry=new THREE.PlaneGeometry(width,height),uv=geometry.attributes.uv,tint=new THREE.Color(hex),colours=new Float32Array(uv.count*3);
+ for(let k=0;k<uv.count;k++){uv.setXY(k,uv.getX(k)*width,uv.getY(k)*height);tint.toArray(colours,k*3);}
+ geometry.setAttribute('color',new THREE.BufferAttribute(colours,3));geometry.translate(x,bottom+height/2,front+.23);breezeGeometries.push(geometry);
+ box(x,bottom+height/2,front+.06,width,height,.05,breezeRecess,false);
+ for(const side of [-1,1])box(x+side*(width/2+.06),bottom+height/2,front+.17,.12,height+.22,.24,cream,false);
+ for(const y of [bottom-.05,bottom+height+.05])box(x,y,front+.17,width+.24,.1,.24,cream,false);
+}
+// Strip-woven cloth: narrow warp strips with small weft blocks, in muted dyes.
+const wovenTexture=artTexture(256,256,g=>{
+ const strips=[['#9a5844',58],['#d9cfba',6],['#2f4658',20],['#b98d45',10],['#9a5844',40],['#d9cfba',6],['#45604c',26],['#1f2a2e',6]];let x=0,k=0;
+ while(x<256){const [colour,width]=strips[k%strips.length];g.fillStyle=colour;g.fillRect(x,0,width,256);
+  if(width>35)for(let y=(k%3)*20;y<256;y+=96){g.fillStyle='rgba(217,207,186,.55)';g.fillRect(x+6,y,width-12,4);g.fillRect(x+6,y+8,width-12,4);}
+  x+=width;k++;}
+});
+wovenTexture.wrapS=wovenTexture.wrapT=THREE.RepeatWrapping;wovenTexture.repeat.set(1,1);
+const wovenCloth=new THREE.MeshStandardMaterial({map:wovenTexture,roughness:.93});
 // Facade dressing pass: balconies, security grilles, shop signs, AC condensers and rain staining.
 const signBoards=[mat(0x263d3b),mat(0x6a3527),mat(0x304d62),mat(0x76502c)];
-const signInk=[mat(0xe6c58b),mat(0xf0dfbd),mat(0xd9b66f)];
 for(let i=0;i<13;i++){
  const x=-58+i*9.5,w=7.7,h=8+(i%4)*2.1,d=10+(i%3)*2,front=-23-(i%2)*1.5+d/2;
  // deep-set shop sign and individual lettering-like raised bars
  box(x,3.05,front+.22,w*.76,.72,.18,signBoards[i%signBoards.length]);
- for(let k=0;k<3+(i%3);k++)box(x-w*.28+k*w*.18,3.06,front+.34,.48,.055,.025,signInk[(i+k)%signInk.length],false);
+ const lowBalcony=i%3!==0;hangSign(i,x,lowBalcony?2.74:3.14,front+(lowBalcony?(i%10===0?1.56:1.36):.54),w*.76,w*.76/8);
+ if(i%2===1)breezeScreen(x,3.75,front,1.5,h-4.1,i%4===1?0xbc8266:0xddd1b8);
  // window security bars, sill ledges and projecting concrete shades
  for(let floor=0;floor<Math.floor(h/3.1);floor++)for(let side=0;side<2;side++){
   const wx=x+(side-.5)*w*.48,wy=4.2+floor*2.65;
@@ -1110,7 +1178,11 @@ for(let i=0;i<13;i++){
 // rooftop water tanks and antennas
 for(let i=0;i<9;i++){const x=-53+i*13;const t=cyl(x,12+(i%3)*1.1,-22,.9,.9,1.8,mat(0x586f78),18);t.scale.set(1,1,1.1);box(x,13.2+(i%3)*1.1,-22,1.95,.12,.12,metal)}
 // roadside kiosk + market stalls
-for(let i=0;i<5;i++){const x=-35+i*16;box(x,1.3,15,4.4,2.6,3.2,mat(i%2?0x8b6246:0x4e6c5c));box(x,2.75,15,4.8,.22,3.6,awning);box(x,1.6,13.35,3.5,1.1,.12,dark);for(let j=0;j<3;j++)cyl(x-1+j,1.2,13.2,.28,.28,.35,orange)}
+for(let i=0;i<5;i++){const x=-35+i*16;box(x,1.3,15,4.4,2.6,3.2,mat(i%2?0x8b6246:0x4e6c5c));box(x,2.75,15,4.8,.22,3.6,wovenCloth);box(x,2.5,13.22,4.8,.3,.06,wovenCloth,false);box(x,1.6,13.35,3.5,1.1,.12,dark);for(let j=0;j<3;j++)cyl(x-1+j,1.2,13.2,.28,.28,.35,orange);
+ hangSign(i*2,x,3.12,13.24,4,.5,Math.PI);hangSign(i*2,x,1.75,16.63,4,.5);}
+for(const [geometries,material] of [[signGeometries,new THREE.MeshStandardMaterial({map:signAtlas,roughness:.82})],[breezeGeometries,new THREE.MeshStandardMaterial({map:breezeTexture,vertexColors:true,roughness:.9,alphaTest:.5,side:THREE.DoubleSide})]]){
+ const art=new THREE.Mesh(mergeGeometries(geometries,false),material);art.receiveShadow=true;art.userData.keepSeparate=true;scene.add(art);geometries.forEach(g=>g.dispose());
+}
 // A weathered Ghanaian flag catches the sea breeze. Back-lit cloth gets a small
 // view-space subsurface term rather than an expensive transmission render pass.
 function makeFlagClothMaterial(texture){
@@ -3659,7 +3731,7 @@ try{if(renderer.capabilities.isWebGL2)gpuFrameTimer.ext=gpuFrameTimer.gl.getExte
 function pollGpuFrameTimer(){const {gl,ext,pending}=gpuFrameTimer;if(!ext||!pending.length)return;try{const disjoint=gl.getParameter(ext.GPU_DISJOINT_EXT);if(disjoint){for(const q of pending)gl.deleteQuery(q);pending.length=0;gpuFrameTimer.disjoint++;gpuFrameTimer.lastMs=0;return;}for(let i=pending.length-1;i>=0;i--){const q=pending[i];if(!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))continue;const ms=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;if(Number.isFinite(ms)&&ms>=0){gpuFrameTimer.lastMs=ms;gpuFrameTimer.averageMs=gpuFrameTimer.samples?gpuFrameTimer.averageMs*.85+ms*.15:ms;gpuFrameTimer.samples++;}gl.deleteQuery(q);pending.splice(i,1);}}catch(error){gpuFrameTimer.ext=null;gpuFrameTimer.lastMs=0;}}
 function beginGpuFrameTimer(){const t=gpuFrameTimer;if(!t.ext||t.active||t.pending.length>=3)return;try{t.active=t.gl.createQuery();if(t.active)t.gl.beginQuery(t.ext.TIME_ELAPSED_EXT,t.active);}catch(error){if(t.active)t.gl.deleteQuery(t.active);t.active=null;t.ext=null;}}
 function endGpuFrameTimer(){const t=gpuFrameTimer;if(!t.ext||!t.active)return;try{t.gl.endQuery(t.ext.TIME_ELAPSED_EXT);t.pending.push(t.active);t.active=null;}catch(error){if(t.active)t.gl.deleteQuery(t.active);t.active=null;t.ext=null;}}
-function resetPerformanceSampling(){qualityProfile.lastFrame=0;qualityProfile.frameMs=0;qualityProfile.frameP90Ms=0;qualityProfile.frameP99Ms=0;qualityProfile.refreshFrameMs=0;qualityProfile.refreshHz=0;qualityProfile.fps=0;qualityProfile.samples=0;qualityProfile.stutters=0;qualityProfile.lastAdjust=performance.now();framePaceSamples.fill(0);framePaceIndex=0;framePaceCount=0;framePaceSummaryElapsed=0;framePaceStutters=0;lastFrameCpuMs=0;lastFrameRenderSubmitMs=0;mobileAmbientAccumulator=0;mobileAmbientTicks=0;mainThreadFrameDiagnostics.count=0;mainThreadFrameDiagnostics.totalMs=0;mainThreadFrameDiagnostics.lastMs=0;mainThreadFrameDiagnostics.maxMs=0;mainThreadFrameDiagnostics.lastInvoker='';for(const q of gpuFrameTimer.pending){try{gpuFrameTimer.gl.deleteQuery(q);}catch(error){}}gpuFrameTimer.pending.length=0;gpuFrameTimer.lastMs=0;gpuFrameTimer.averageMs=0;gpuFrameTimer.samples=0;gpuFrameTimer.disjoint=0;autoGoodFrameWindows=0;autoPostQualified=false;lastAutoPostCheck=0;perfHud.textContent='WARMING UP · '+qualityProfile.scale.toFixed(2)+'×';setPostProcessingProfile('AUTO');}let cameraSolidColliders=colliders.filter(c=>c.kind==='wall'||c.kind==='door'),cameraSolidColliderSourceCount=colliders.length;const cameraScratch={target:new THREE.Vector3(),offset:new THREE.Vector3(),desired:new THREE.Vector3(),boom:new THREE.Vector3(),safe:new THREE.Vector3(),direction:new THREE.Vector3(),point:new THREE.Vector3(),look:new THREE.Vector3()};const nightSkyColor=new THREE.Color(0x172632),daySkyColor=new THREE.Color(0x9ab0ae),targetSkyColor=new THREE.Color(),coolSunColor=new THREE.Color(0x9bb8d8),warmSunColor=new THREE.Color(0xffd29a),targetSunColor=new THREE.Color(),adzeCenterScratch=new THREE.Vector3(),fireflyPositionScratch=new Float32Array(fireflySwarm.length*3);
+function resetPerformanceSampling(){qualityProfile.lastFrame=0;qualityProfile.frameMs=0;qualityProfile.frameP90Ms=0;qualityProfile.frameP99Ms=0;qualityProfile.refreshFrameMs=0;qualityProfile.refreshHz=0;qualityProfile.fps=0;qualityProfile.samples=0;qualityProfile.stutters=0;qualityProfile.lastAdjust=performance.now();framePaceSamples.fill(0);framePaceIndex=0;framePaceCount=0;framePaceSummaryElapsed=0;framePaceStutters=0;lastFrameCpuMs=0;lastFrameRenderSubmitMs=0;mobileAmbientAccumulator=0;mobileAmbientTicks=0;mainThreadFrameDiagnostics.count=0;mainThreadFrameDiagnostics.totalMs=0;mainThreadFrameDiagnostics.lastMs=0;mainThreadFrameDiagnostics.maxMs=0;mainThreadFrameDiagnostics.lastInvoker='';for(const q of gpuFrameTimer.pending){try{gpuFrameTimer.gl.deleteQuery(q);}catch(error){}}gpuFrameTimer.pending.length=0;gpuFrameTimer.lastMs=0;gpuFrameTimer.averageMs=0;gpuFrameTimer.samples=0;gpuFrameTimer.disjoint=0;autoGoodFrameWindows=0;autoPostQualified=false;lastAutoPostCheck=0;perfHud.textContent='WARMING UP · '+qualityProfile.scale.toFixed(2)+'×';setPostProcessingProfile('AUTO');}let cameraSolidColliders=colliders.filter(c=>c.kind==='wall'||c.kind==='door'),cameraSolidColliderSourceCount=colliders.length;const cameraScratch={target:new THREE.Vector3(),offset:new THREE.Vector3(),desired:new THREE.Vector3(),boom:new THREE.Vector3(),safe:new THREE.Vector3(),direction:new THREE.Vector3(),point:new THREE.Vector3(),look:new THREE.Vector3()};const nightSkyColor=new THREE.Color(0x172632),daySkyColor=new THREE.Color(0xb4beb6),targetSkyColor=new THREE.Color(),coolSunColor=new THREE.Color(0x9bb8d8),warmSunColor=new THREE.Color(0xffd29a),targetSunColor=new THREE.Color(),adzeCenterScratch=new THREE.Vector3(),fireflyPositionScratch=new Float32Array(fireflySwarm.length*3);
 
 /* TIDEMARK_SWARM_ECHO_V1
  * Local-neighbour boids + restrained supernatural perception echoes.
@@ -3776,6 +3848,7 @@ worldHour=currentWorldHour();nightMode=worldHour>=19||worldHour<6;
 const duskBlend=THREE.MathUtils.smoothstep(worldHour,17.5,20.5),dawnBlend=1-THREE.MathUtils.smoothstep(worldHour,4.5,7.5);nightBlend=Math.max(duskBlend,dawnBlend);
 targetSkyColor.lerpColors(daySkyColor,nightSkyColor,nightBlend);
 scene.background.lerp(targetSkyColor,1-Math.exp(-dt*1.8));scene.fog.color.lerp(targetSkyColor,1-Math.exp(-dt*1.8));
+skyUniforms.horizon.value.copy(scene.background);skyUniforms.zenith.value.copy(scene.background).multiply(raining?skyRainTint:skyZenithTint);
 const worldMinute=Math.floor(worldHour*60);if(worldMinute!==lastWorldClockMinute){lastWorldClockMinute=worldMinute;worldClockHud.textContent=formatWorldTime(worldHour)+' · ACCRA';}
 starMat.opacity=THREE.MathUtils.damp(starMat.opacity,nightBlend*.9,1.15,dt);
 moon.material.opacity=THREE.MathUtils.damp(moon.material.opacity,nightBlend,1.15,dt);

@@ -74,3 +74,13 @@ under the ground, so the stretch now only applies below a 0.42 leg ratio and the
 
 Research behind the numbers: walk-to-run transition about 2 m/s (1.6 backward), head leads turns by
 0.2 to 0.6 s, speed drops from about 1.38 to 1.06 m/s in sharp turns, steady walking in about 3 steps.
+
+## Art direction pass: Tropical Modernism (branch `claude/art-style`, awaiting owner approval)
+
+- Direction asked for by the owner: between African and Western, subtle but deep.
+- Gradient sky dome tied to the fog colour; cooler fill light, laterite bounce.
+- Adinkra breeze-block screens (Adinkrahene, Akoma) on alternate buildings, hand-painted
+  fictional shop names, strip-woven cloth awnings on the stalls. Signs and screens are
+  one merged mesh each.
+- `surfaceMaps` darkens its input (linearised twice). Road, patches and ground now
+  pre-encode with `shownTone`; other `weathered()` users are unchanged.
