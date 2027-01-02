@@ -2558,7 +2558,8 @@ async function attachDetailedResident(p){
     action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;
     action.setEffectiveWeight(key==='idle'?1:0);
     action.play();
-    action.time=((phaseSeed>>>((key==='walk'?5:11)))%1000)/1000*Math.max(.01,action.getClip().duration);
+    // Keep the same-foot contact phase aligned across Walk and Run; only Idle gets its own phase seed.
+     action.time=((phaseSeed>>>(key==='idle'?11:5))%1000)/1000*Math.max(.01,action.getClip().duration);
    }
    p.crowdIdleRate=.88+((phaseSeed>>>16)%25)/100;
    p.crowdWalkRate=.94+((phaseSeed>>>8)%19)/100;
@@ -2575,7 +2576,8 @@ async function attachDetailedResident(p){
      const previous=p.crowdActions?.run;
      const action=p.crowdMixer.clipAction(compatible.clip);
      action.setLoop(THREE.LoopRepeat,Infinity);action.enabled=true;action.setEffectiveWeight(0);action.play();
-     action.time=((phaseSeed>>>11)%1000)/1000*Math.max(.01,action.getClip().duration);
+     // The shared player Run take starts on the same normalized gait phase as the resident Walk take.
+      action.time=((phaseSeed>>>5)%1000)/1000*Math.max(.01,action.getClip().duration);
      p.crowdActions.run=action;p.crowdRunMode='retargeted-authored-run';
      if(previous&&previous!==action&&previous.getClip().name.startsWith('RunFallback_')){
       previous.stop();crowdRunFallbackCount=Math.max(0,crowdRunFallbackCount-1);
